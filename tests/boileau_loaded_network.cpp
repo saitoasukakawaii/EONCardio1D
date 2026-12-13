@@ -26,19 +26,56 @@ struct Inflow {
         return std::lerp(q[j-1],q[j],(phase-t[j-1])/(t[j]-t[j-1]));
     }
 };
+// Independent linear-taper elastic geometry, including native default wall thickness.
+struct Geometry {
+    std::string label;
+    double length, proximal, distal, young, external, diastolic, sigma, h0, hRatio;
+    std::size_t cells;
+    double radius(std::size_t j) const {return proximal+(distal-proximal)*(j+.5)/cells;}
+    double beta(std::size_t j) const {
+        const double r=radius(j);
+        const double h=h0>0?h0:(hRatio>0?hRatio*r:r*(.2802*std::exp(-505.3*r)+.1324*std::exp(-11.14*r)));
+        return young*h/((1.-sigma*sigma)*r);
+    }
+    double area0(std::size_t j) const {const double r=radius(j);return std::numbers::pi*r*r;}
+    double initialArea(std::size_t j,double p) const {
+        const double ratio=1.+(p-external-diastolic)/beta(j);
+        if(!(ratio>0))throw std::invalid_argument("initial pressure outside tube law: "+label);
+        return area0(j)*ratio*ratio;
+    }
+    double pressure(std::size_t j,double a) const {return external+diastolic+beta(j)*(std::sqrt(a/area0(j))-1.);}
+};
 int main(int argc,char** argv)try {
-    if(argc<5||argc>6)throw std::invalid_argument("usage: boileau-loaded-network ORIGINAL.yaml dx cycles output.csv [--parallel]");
+    if(argc<5)throw std::invalid_argument("usage: boileau-loaded-network ORIGINAL.yaml dx cycles output.csv [--parallel] [--balanced] [--strict-junction] [--initial-pressure PA] [--initial-load-pressure PA]");
     const fs::path path=argv[1];const double dx=std::stod(argv[2]);const int cycles=std::stoi(argv[3]);
     if(!std::isfinite(dx)||dx<=0||cycles<=0||cycles>100)throw std::invalid_argument("invalid grid/cycles");
+    bool parallel=false, balanced=false, strictJunction=false;double initialPressure=0.;std::optional<double> initialLoadPressure;
+    for(int i=5;i<argc;++i) {
+        const std::string arg=argv[i];
+        if(arg=="--parallel")parallel=true;
+        else if(arg=="--balanced")balanced=true;
+        else if(arg=="--strict-junction")strictJunction=true;
+        else if(arg=="--initial-pressure" && i+1<argc)initialPressure=std::stod(argv[++i]);
+        else if(arg=="--initial-load-pressure" && i+1<argc)initialLoadPressure=std::stod(argv[++i]);
+        else throw std::invalid_argument("unknown option: "+arg);
+    }
+    if(!std::isfinite(initialPressure)||(initialLoadPressure&&!std::isfinite(*initialLoadPressure)))throw std::invalid_argument("invalid initial pressure");
     auto cfg=YAML::LoadFile(path.string());auto vessels=cfg["network"];
     const double sigma=cfg["blood"]["sigma"].as<double>(.5);
     if(!std::isfinite(sigma)||std::abs(sigma)>=1.)throw std::invalid_argument("invalid Poisson ratio");
     std::map<std::size_t,Outlet> byNode;std::optional<Inflow> inlet;
-    std::vector<std::string> labels;
+    std::vector<Geometry> geometry;std::vector<std::string> labels;
     for(auto v:vessels){
-        if(!v["R0"]||!v["E"]||!v["h0"]||v["viscoelastic"].as<bool>(false)||v["phi_visco"]||v["k_tissue"]||v["vesselType"].as<std::string>("artery")!="artery")throw std::invalid_argument("benchmark driver requires uniform elastic geometry");
+        if(!v["E"]||(!v["R0"]&&(!v["Rp"]||!v["Rd"]))||v["xLists"]||v["RLists"]||v["hLists"]||v["viscoelastic"].as<bool>(false)||v["phi_visco"]||v["k_tissue"]||v["vesselType"].as<std::string>("artery")!="artery")throw std::invalid_argument("benchmark driver requires elastic uniform or linear-taper geometry");
+        const auto radiusType=v["radiusType"].as<std::string>("linear");
+        if(radiusType!="linear"&&radiusType!="LINEAR")throw std::invalid_argument("benchmark driver requires linear radius");
         labels.push_back(v["label"].as<std::string>());const double L=v["L"].as<double>();
-        const double cells=std::ceil(L/dx);if(!std::isfinite(cells)||cells>100000)throw std::invalid_argument("too many cells");v["M"]=std::max(4,int(cells));v["reconstruction"]="mc";v["Pinit"]=0.;
+        const double cells=std::ceil(L/dx);if(!std::isfinite(cells)||cells<1||cells>100000)throw std::invalid_argument("invalid cell count");
+        const int n=std::max(4,int(cells));v["M"]=n;v["reconstruction"]="mc";v["Pinit"]=initialPressure;
+        if(balanced)v["wellBalancedArtery"]=true;
+        const double rp=v["R0"]?v["R0"].as<double>():v["Rp"].as<double>();
+        const double rd=v["R0"]?rp:v["Rd"].as<double>();
+        geometry.push_back({labels.back(),L,rp,rd,v["E"].as<double>(),v["Pext"].as<double>(0.),v["Pd"].as<double>(0.),sigma,v["h0"].as<double>(0.),v["hR"].as<double>(0.),static_cast<std::size_t>(n)});
         if(v["inlet"].as<std::string>("")=="Q"){
             if(inlet)throw std::invalid_argument("one prescribed inflow supported");inlet.emplace(path.parent_path()/v["inlet file"].as<std::string>());v["inlet"]="external";
         }
@@ -48,15 +85,15 @@ int main(int argc,char** argv)try {
         if(type=="wk3")law={v["R1"].as<double>(),v["R2"].as<double>(),v["Cc"].as<double>(),p};
         else if(type=="resistance")law={0.,v["R_TOT"].as<double>(),0.,p};
         else throw std::invalid_argument("unsupported outlet "+type);
-        law.validate();if(!byNode.emplace(v["tn"].as<std::size_t>(),Outlet{law,p,0.}).second)throw std::invalid_argument("duplicate terminal");v["outletType"]="external";
+        law.validate();if(!byNode.emplace(v["tn"].as<std::size_t>(),Outlet{law,law.compliance>0?initialLoadPressure.value_or(p):p,0.}).second)throw std::invalid_argument("duplicate terminal");v["outletType"]="external";
     }
     if(!inlet||byNode.empty())throw std::invalid_argument("missing inlet or terminal loads");
     cfg["solver"]["Period"]=inlet->t.back();cfg["solver"]["Ccfl"]=.8;
-    if(argc==6&&std::string(argv[5])!="--parallel")throw std::invalid_argument("unknown option");
     #ifndef _OPENMP
-    if(argc==6)throw std::invalid_argument("parallel benchmark requires OpenMP build");
+    if(parallel)throw std::invalid_argument("parallel benchmark requires OpenMP build");
 #endif
-    cfg["solver"]["couplingParallel"]=argc==6;
+    cfg["solver"]["couplingParallel"]=parallel;
+    cfg["solver"]["couplingConservativeJunctions"]=strictJunction;
     CoupledNetwork net(cfg);std::vector<Outlet> loads;
     for(const auto& p:net.ports())if(p.end==End::outlet)loads.push_back(byNode.at(p.node));
     std::ofstream out(argv[4]);if(!out)throw std::runtime_error("cannot open CSV");
@@ -66,15 +103,23 @@ int main(int argc,char** argv)try {
     out<<'\n';
     auto storage=[&]{long double s=0;for(auto& l:loads)s+=l.law.compliance*l.pc;return s;};
     long double initial=net.volume()+storage(),in=0,distal=0;double maxDrift=0,maxPressure=0;
-    for(std::size_t j=0;j<vessels.size();++j){
-        const auto v=vessels[j];const double R=v["R0"].as<double>(),beta=v["E"].as<double>()*v["h0"].as<double>()/((1.-sigma*sigma)*R);
-        const double a=std::numbers::pi*R*R*std::pow(1.-(v["Pd"].as<double>(0.)+v["Pext"].as<double>(0.))/beta,2);
-        const auto f=net.committedFields().at(j);
-        if(std::any_of(f.area.begin(),f.area.end(),[&](double x){return std::abs(x-a)>1e-15*a;})||
-           std::any_of(f.flow.begin(),f.flow.end(),[](double q){return q!=0.;}))throw std::runtime_error("incorrect zero-pressure initial state");
+    const auto initialFields=net.committedFields();
+    long double independentInitial=storage();
+    for(std::size_t j=0;j<geometry.size();++j){
+        const auto& g=geometry[j];const auto& f=initialFields.at(j);
+        if(f.label!=g.label||f.area.size()!=g.cells||f.flow.size()!=g.cells)throw std::runtime_error("geometry order/shape mismatch");
+        for(std::size_t k=0;k<g.cells;++k){
+            const double a=g.initialArea(k,initialPressure);
+            if(std::abs(f.area[k]-a)>1e-12*a||f.flow[k]!=0.)throw std::runtime_error("incorrect initial pressure state: "+g.label);
+            independentInitial+=static_cast<long double>(a)*g.length/g.cells;
+        }
     }
+    if(std::abs(independentInitial-initial)>1e-12L*initial)throw std::runtime_error("initial geometry inventory mismatch");
+    std::size_t cellCount=0;for(const auto& g:geometry)cellCount+=g.cells;
+    std::cout<<"vessels="<<geometry.size()<<" cells="<<cellCount<<" outlets="<<loads.size()
+             <<" well_balanced="<<balanced<<" strict_junction="<<strictJunction<<"\n";
     // Explicit initial inventory enables independent recomputation of the ledger.
-    std::cout<<std::setprecision(17)<<"initial_inventory_m3="<<double(initial)<<'\n';
+    std::cout<<std::setprecision(17)<<"initial_pressure_pa="<<initialPressure<<" initial_inventory_m3="<<double(initial)<<'\n';
     std::size_t steps=0,rejects=0,iters=0;constexpr int samples=200;
     for(int beat=0;beat<cycles;++beat){
         for(int k=1;k<=samples;++k){
@@ -91,17 +136,16 @@ int main(int argc,char** argv)try {
             }
             out<<beat+1<<','<<phase<<','<<net.time()<<','<<net.volume()<<','<<double(storage())<<','<<double(in)<<','<<double(distal)<<','<<double(net.volume()+storage()-initial-in+distal);
             const auto fields=net.committedFields();for(std::size_t j=0;j<fields.size();++j){
-                const auto& f=fields[j];const auto v=vessels[j];const auto n=f.area.size();
+                const auto& f=fields[j];const auto& g=geometry[j];const auto n=f.area.size();
                 const double A=.5*(f.area[(n-1)/2]+f.area[n/2]),Q=.5*(f.flow[(n-1)/2]+f.flow[n/2]);
-                // Midpoint pressure uses the same uniform elastic tube law.
-                const double R=v["R0"].as<double>(),A0=std::numbers::pi*R*R;
-                const double beta=v["E"].as<double>()*v["h0"].as<double>()/((1.-sigma*sigma)*R);
-                const double pressure=v["Pd"].as<double>(0.)+v["Pext"].as<double>(0.)+beta*(std::sqrt(A/A0)-1.);
+                // Evaluate each central cell's pressure with its own geometry.
+                const double pressure=.5*(g.pressure((n-1)/2,f.area[(n-1)/2])+g.pressure(n/2,f.area[n/2]));
                 out<<','<<pressure<<','<<Q<<','<<A;
             }
             for(auto& l:loads)out<<','<<l.pc<<','<<l.q;out<<'\n';
         }
     }
-    out.close();if(!out||maxDrift>1e-12||maxPressure>1e-5)throw std::runtime_error("network ledger failed");
-    std::cout<<std::setprecision(17)<<"cycles="<<cycles<<" steps="<<steps<<" retries="<<rejects<<" Newton_iterations="<<iters<<" max_mass_drift_m3="<<maxDrift<<" max_pressure_residual_pa="<<maxPressure<<'\n';return 0;
+    out.close();if(!out)throw std::runtime_error("network CSV write failed");
+    std::cout<<std::setprecision(17)<<"cycles="<<cycles<<" steps="<<steps<<" retries="<<rejects<<" Newton_iterations="<<iters<<" max_mass_drift_m3="<<maxDrift<<" max_pressure_residual_pa="<<maxPressure<<'\n';
+    if(maxDrift>(strictJunction?1e-14:1e-12)||maxPressure>1e-5)throw std::runtime_error("network ledger failed");return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

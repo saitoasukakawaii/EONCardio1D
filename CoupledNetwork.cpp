@@ -131,6 +131,64 @@ PortSample resolve(Artery& v, End end, const PortCommand& command) {
     else { v.AMStar=result.area; v.QMStar=axial; }
     return result;
 }
+// Correct the mixed-unit legacy junction solve on its original subcritical
+// outgoing characteristics. In outward coordinates, dH/dQ = -c/A-R/rho
+// for H=p/rho+u^2/2-R*Q/rho. Solve the common-head Newton step using
+// diagonal admittances, with mass as an exact equation, not a small row in
+// a dimensionally unscaled system. No changes to the standalone solver.
+void refineInternalNodes(const VesselPlan& plan,const std::vector<NetNode>& nodes) {
+    for(const auto& node:nodes) {
+        if(node.boundaryType==NodeBase::COUPLED)continue;
+        struct Link {Artery* v;End end;double r,q;};
+        std::array<Link,4> links{};std::size_t n=0;
+        auto add=[&](int id,End end) {
+            auto& v=*plan.view().at(id);const bool inlet=end==End::inlet;
+            const double r=node.boundaryType==NodeBase::JUNCTIONRESISTANCE?(inlet?v.R_proximal:v.R_distal):0.;
+            links.at(n++)={&v,end,r,axialSign(end)*(inlet?v.Q0Star:v.QMStar)};
+        };
+        for(int id:node.fatherArteries)add(id,End::outlet);
+        for(int id:node.daughterArteries)add(id,End::inlet);
+        if(n<2)throw std::logic_error("invalid internal junction degree");
+        std::array<double,4> q{},head{},admittance{};
+        double mass=0,scale=0;
+        for(std::size_t j=0;j<n;++j){q[j]=links[j].q;mass+=q[j];scale+=std::abs(q[j]);}
+        const auto massTolerance=[](double qscale){return 1e-18+1e-12*qscale;};
+        // Already-qualified legacy fluxes need no correction.
+        if(std::isfinite(mass)&&std::isfinite(scale)&&std::abs(mass)<=massTolerance(scale))continue;
+        auto evaluate=[&](const std::array<double,4>& flow) {
+            double total=0,flowScale=0;
+            for(std::size_t j=0;j<n;++j){
+                const auto& l=links[j];const auto f=resolve(*l.v,l.end,{0,Control::outflow,flow[j]});
+                const double u=flow[j]/f.area;
+                head[j]=(f.pressure-l.r*flow[j])/l.v->rho+.5*u*u;
+                admittance[j]=1./(f.waveSpeed/f.area+l.r/l.v->rho);
+                if(!std::isfinite(head[j])||!std::isfinite(admittance[j])||admittance[j]<=0)throw std::runtime_error("invalid junction admittance");
+                total+=flow[j];flowScale+=std::abs(flow[j]);
+            }
+            const auto [lo,hi]=std::minmax_element(head.begin(),head.begin()+n);
+            const double htol=1e-10+1e-11*std::max(std::abs(*lo),std::abs(*hi));
+            return std::max(std::abs(total)/massTolerance(flowScale),(*hi-*lo)/htol);
+        };
+        double residual=evaluate(q);
+        for(int iter=0;residual>1. && iter<12;++iter){
+            // Shift the common-head unknown by head[0] to avoid loss of
+            // significance when the pressure offset dwarfs the corrections.
+            long double sum=0,weights=0;
+            for(std::size_t j=0;j<n;++j){sum+=q[j]+static_cast<long double>(admittance[j])*(head[j]-head[0]);weights+=admittance[j];}
+            const double dh=static_cast<double>(sum/weights);std::array<double,4> dq{};
+            for(std::size_t j=0;j<n;++j)dq[j]=admittance[j]*((head[j]-head[0])-dh);
+            bool accepted=false;
+            for(int ls=0;ls<16;++ls){auto candidate=q;
+                for(std::size_t j=0;j<n;++j)candidate[j]+=std::ldexp(dq[j],-ls);
+                try{const double next=evaluate(candidate);if(next<residual){q=candidate;residual=next;accepted=true;break;}}
+                catch(const std::runtime_error&){}
+            }
+            if(!accepted)throw std::runtime_error("conservative junction refinement failed");
+        }
+        if(residual>1.)throw std::runtime_error("conservative junction refinement iteration limit");
+        // The last successful evaluate published the actual face states.
+    }
+}
 } // namespace
 
 struct CoupledNetwork::Impl {
@@ -144,7 +202,7 @@ struct CoupledNetwork::Impl {
     std::vector<int> vesselIds;
     TimeInfo clock{};
     double acceptedVolume=0, acceptedDt=0;
-    bool parallel=false;
+    bool parallel=false, conservativeJunctions=false;
     struct Trial {
         std::vector<SavedVessel> saved;
         TimeInfo next{};
@@ -169,6 +227,7 @@ struct CoupledNetwork::Impl {
 #endif
         validateConfig(config);
         parallel=config["solver"]["couplingParallel"].as<bool>(false);
+        conservativeJunctions=config["solver"]["couplingConservativeJunctions"].as<bool>(false);
         clock.Period=config["solver"]["Period"].as<double>(1.0);
         clock.CFL=config["solver"]["Ccfl"].as<double>(0.9);
         if (!std::isfinite(clock.Period) || clock.Period<=0 || !std::isfinite(clock.CFL) ||
@@ -400,6 +459,7 @@ StepResult CoupledNetwork::trialImpl(double dt, std::span<const PortCommand> com
                     }
                 }
                 solveNodesInTeam(i.plan->data(),i.nodes,next,{},true);
+                if(i.conservativeJunctions)refineInternalNodes(*i.plan,i.nodes);
                 auditInternalNodes(*i.plan,i.nodes,h,i.clock.CFL);
                 for(std::size_t k=0;k<i.valves.size();++k) {
                     const auto& valve=i.valves[k];

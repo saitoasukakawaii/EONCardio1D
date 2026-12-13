@@ -1,0 +1,108 @@
+{
+  "matthys": {
+    "config_sha256": "31fccafe6c1a00dac66841ba21aceb49d0a721ceef5328b88efcf439d8fb450f",
+    "inflow_sha256": "a8ce9e6ebd26b5869fa3a27d695acc50f348034e9f8bfde817dc3988f3c4ef48",
+    "vessels": 37,
+    "outlets": 16,
+    "coarse": {
+      "sha256": "c0317ef0a7671d440d4b2185eebb238be749ca55ea65158bf08bba7a12130e39",
+      "cycles": 12,
+      "cells": 675,
+      "initial_inventory_m3": 0.0002588855200750532,
+      "max_sampled_balance_m3": 3.147434027815643e-13,
+      "first_cycle_sampled_balance_m3": 1.5416258832110126e-14,
+      "mass_gate_m3": 1e-12,
+      "mass_pass": true,
+      "periodic_gate": {
+        "max_relative_linf": 0.017334711225958605,
+        "channel": "load3_q",
+        "pass": false
+      }
+    },
+    "fine": {
+      "sha256": "1a6b47d3a69a402175a046b7c4e48a88518da7507a5e2c10880996e76b042e7b",
+      "cycles": 12,
+      "cells": 1325,
+      "initial_inventory_m3": 0.0002588927082276521,
+      "max_sampled_balance_m3": 1.412514202825399e-12,
+      "first_cycle_sampled_balance_m3": 5.89835712688563e-14,
+      "mass_gate_m3": 1e-12,
+      "mass_pass": false,
+      "periodic_gate": {
+        "max_relative_linf": 0.017367161215483207,
+        "channel": "load3_q",
+        "pass": false
+      }
+    },
+    "strict_fine_first_cycle": {
+      "sha256": "6f648067c9d25719b9c8ee2ccd3e56636860aa11faab732d2e442d3fac4afcac",
+      "cycles": 1,
+      "cells": 1325,
+      "initial_inventory_m3": 0.0002588927082276521,
+      "max_sampled_balance_m3": 3.9810548520952116e-19,
+      "first_cycle_sampled_balance_m3": 3.9810548520952116e-19,
+      "mass_gate_m3": 1e-14,
+      "mass_pass": true,
+      "periodic_gate": null
+    },
+    "legacy_grid_gate": {
+      "max_relative_l2": 0.331778565246872,
+      "channel": "Innominate_mid_q",
+      "pass": false
+    },
+    "literature_reproduction": "not established"
+  },
+  "adan": {
+    "config_sha256": "fb4d3aba208e26b3983f7486be98e2abe9330937c8ade8fdae38d98c0ac2bbd1",
+    "inflow_sha256": "dfd6912db1bb733eb491363acf06dbad0f9aab753b06fefb557b6388b58da5f0",
+    "vessels": 77,
+    "outlets": 31,
+    "coarse": {
+      "sha256": "9cdf33ace21a1f68665510d8c8729217b826560c2bf3e92476ba3504917c0326",
+      "cycles": 10,
+      "cells": 1187,
+      "initial_inventory_m3": 0.0002896809412889111,
+      "max_sampled_balance_m3": 2.3024643850582185e-12,
+      "first_cycle_sampled_balance_m3": 2.1478355728622896e-13,
+      "mass_gate_m3": 1e-12,
+      "mass_pass": false,
+      "periodic_gate": {
+        "max_relative_linf": 0.0011464875459569043,
+        "channel": "load3_q",
+        "pass": false
+      }
+    },
+    "fine": {
+      "sha256": "6574af9a05caa01174311dc4659ed91cdd847e23e8e14dc6fb0786c8b6a8d52f",
+      "cycles": 10,
+      "cells": 2284,
+      "initial_inventory_m3": 0.000289685396537324,
+      "max_sampled_balance_m3": 1.3264918135268144e-13,
+      "first_cycle_sampled_balance_m3": 1.76357917798433e-14,
+      "mass_gate_m3": 1e-12,
+      "mass_pass": true,
+      "periodic_gate": {
+        "max_relative_linf": 0.0004846780277149179,
+        "channel": "tibiofibular_trunk_L_mid_q",
+        "pass": true
+      }
+    },
+    "strict_fine_first_cycle": {
+      "sha256": "9e8df25ed104056a065b683cdb669c10fda15e476b7731cb85688ab87918cb91",
+      "cycles": 1,
+      "cells": 2284,
+      "initial_inventory_m3": 0.000289685396537324,
+      "max_sampled_balance_m3": 2.241926804792682e-17,
+      "first_cycle_sampled_balance_m3": 2.241926804792682e-17,
+      "mass_gate_m3": 1e-14,
+      "mass_pass": true,
+      "periodic_gate": null
+    },
+    "legacy_grid_gate": {
+      "max_relative_l2": 0.09040473601072048,
+      "channel": "left_gastric_mid_q",
+      "pass": false
+    },
+    "literature_reproduction": "not established"
+  }
+}
