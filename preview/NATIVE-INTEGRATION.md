@@ -1,11 +1,11 @@
-# Native baseline integration patch
+# Native integration overlay
 
-`native-baseline.patch.gz` contains the exact changes to existing files in the original supplied 1D archive (ArteryNode, VesselPlan, main, CMake and dependency discovery). It is not the full solver or the complete overlay. The full local v3 Git bundle includes the new native adapter, all tests and original data.
+The original 314-file source archive has not yet been imported. This preview branch preserves the new coupling headers and standalone test source, plus three exact gzip patches for the original archive:
 
-Apply only to the original source baseline, in a clean checkout:
-```sh
-gzip -dc native-baseline.patch.gz | git apply --check
-gzip -dc native-baseline.patch.gz | git apply
-```
+- native-baseline.patch.gz: changes to original CMake, VesselPlan, junctions, main and dependency discovery.
+- native-adapter.patch.gz: new CoupledNetwork.cpp.
+- native-tests.patch.gz: native network and closed-loop tests, vein test, YAML example and CI.
 
-This patch is not sufficient by itself: it requires the newly added adapter, headers and tests. Native build and integration validation remain blocked pending the complete import and dependencies. Do not merge the preview branch as a whole-network release.
+To reconstruct the implementation on an **unmodified original archive**, apply the three patches from an absolute path to this preview checkout; then copy include/eoncardio1d and tests/coupling_{adaptive,driver,exchange,junction,multiport,port}.cpp into the original checkout. Check patches before applying. The complete local v3 Git bundle is the preferred import path and also contains documentation and original commit history.
+
+The seven standalone local CTests pass. Native compilation is still blocked by missing development dependencies (Eigen, yaml-cpp and FFTW); full physiological validation and performance benchmarks are not complete. The 0D bridge uses backward Euler and Junction ports; it does not yet cover the RK4 backend. Do not merge the preview as a complete network release.
