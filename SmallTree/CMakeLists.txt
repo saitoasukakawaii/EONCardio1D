@@ -14,3 +14,22 @@ target_link_libraries(SmallTree PRIVATE PkgConfig::FFTW3)
 if(UNIX)
     target_link_libraries(SmallTree PRIVATE m)
 endif()
+
+# When a C++-only parent adds this subproject, the Fortran compiler's
+# implicit runtime information is scoped to our directory. Export the
+# extra libraries/directories on the static target explicitly, rather
+# than require all downstream C++ projects to enable Fortran themselves.
+set(_fortran_runtime ${CMAKE_Fortran_IMPLICIT_LINK_LIBRARIES})
+foreach(_lib IN LISTS CMAKE_CXX_IMPLICIT_LINK_LIBRARIES)
+    list(REMOVE_ITEM _fortran_runtime "${_lib}")
+endforeach()
+if(_fortran_runtime)
+    target_link_libraries(SmallTree INTERFACE ${_fortran_runtime})
+    set(_fortran_dirs ${CMAKE_Fortran_IMPLICIT_LINK_DIRECTORIES})
+    foreach(_dir IN LISTS CMAKE_CXX_IMPLICIT_LINK_DIRECTORIES)
+        list(REMOVE_ITEM _fortran_dirs "${_dir}")
+    endforeach()
+    if(_fortran_dirs)
+        target_link_directories(SmallTree INTERFACE ${_fortran_dirs})
+    endif()
+endif()
