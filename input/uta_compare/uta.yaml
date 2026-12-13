@@ -1,0 +1,41 @@
+project_name: uta
+write_results: ["P", "Q", "A", "u"]
+blood:
+  rho: 1060
+  mu: 4.0e-3
+tuneWindKessel:
+  Pd: 9500
+  Ps: 16800
+  tau: 1.79
+  deltaT: 0.1964
+  targetVessel: upper_thoracic_aorta
+  targetSide: outlet
+  maxIter: 100
+  tolerance: 0.01
+  periodicTol: 0.001
+  minCycles: 4
+  maxCycles: 40
+solver:
+  Ccfl: 0.9
+  cycles: 4
+  Period: 0.955
+  dt: 0.00005
+network:
+  - label: upper_thoracic_aorta
+    sn: 1
+    tn: 2
+    L: 24.137e-2
+    Rp: 1.2e-2
+    Rd: 1.2e-2
+    E: 400.0e3
+    h0: 1.2e-3
+    inlet: Q
+    inlet file: "uta_inlet.dat"
+    Pext: 0
+    Pd: 9500
+    gamma_profile: 9
+    R1: 1.1752e7
+    R2: 1.1167e8
+    Cc: 1.0163e-8
+    outletType: wk3
+    flowPercent: 1

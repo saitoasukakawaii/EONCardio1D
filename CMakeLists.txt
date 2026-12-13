@@ -1,0 +1,212 @@
+cmake_minimum_required(VERSION 3.16)
+project(HREATS-TFBLAB VERSION 0.1.0 LANGUAGES CXX)
+
+# Standalone characteristic tests are useful without YAML, Eigen or Fortran.
+option(EONCARDIO1D_ALLOW_FETCH_DEPS "Allow fetching missing Eigen and yaml-cpp" ON)
+option(EONCARDIO1D_PORT_TESTS_ONLY "Only build dependency-free coupling port tests" OFF)
+function(eon_add_port_tests)
+    foreach(kind port vein multiport exchange adaptive driver junction cycle)
+        add_executable(coupling-${kind}-check tests/coupling_${kind}.cpp)
+        target_compile_features(coupling-${kind}-check PRIVATE cxx_std_20)
+        target_include_directories(coupling-${kind}-check PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+        if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+            target_compile_options(coupling-${kind}-check PRIVATE -fno-fast-math)
+        endif()
+        add_test(NAME coupling-${kind} COMMAND coupling-${kind}-check)
+    endforeach()
+endfunction()
+if(EONCARDIO1D_PORT_TESTS_ONLY)
+    enable_testing()
+    eon_add_port_tests()
+    return()
+endif()
+
+enable_language(Fortran)
+
+if (${CMAKE_SYSTEM_NAME} MATCHES "Darwin")
+    set(MACOSX TRUE)
+endif()
+
+if(MACOSX)
+set(CMAKE_PREFIX_PATH ${HOMEBREW_PREFIX})
+endif()
+
+
+OPTION(BUILD_SHARED_LIBS "Build using shared libraries" OFF)
+option(HREATS_BUILD_TESTS "Build numerical and optimization checks for CTest" OFF)
+option(HREATS_NATIVE "Optimize Release builds for this CPU" ON)
+option(HREATS_STRICT_FP "Use strict floating point for reference runs" OFF)
+option(HREATS_HLL_SIMD "Vectorize the non-transport interior HLL loop" ON)
+option(HREATS_HLL_ALGEBRA "Use the factored non-transport HLL formula" OFF)
+option(HREATS_NODE_PLAN "Balance independent junction and boundary jobs" ON)
+OPTION (USE_OpenMP "Use OpenMP to enable <omp.h>" ON)
+OPTION(USE_ADIOS2 "Enable ADIOS2 support" OFF) # high performance I/O
+OPTION(USE_TRANSPORT "Enable transport equation" OFF) # 
+
+
+
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+    set_property(CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS
+            Debug
+            Release
+            RelWithDebInfo
+            MinSizeRel
+    )
+endif()
+
+message("\nFind third party packages...")
+file(GLOB _macro_files "cmake/*.cmake")
+foreach(_file ${_macro_files})
+  message(STATUS "Include ${_file}")
+  include(${_file})
+endforeach()
+message("\n")
+
+
+set(mySource VesselPlan.cpp NodePlan.cpp NetworkStorage.cpp RunOutput.cpp Artery.cpp ArteryNode.cpp boundaryConditions.cpp heartModel.cpp tuneWK.cpp CoupledNetwork.cpp)
+
+message("${CMAKE_BINARY_DIR}")
+
+
+
+# std::span for non-owning vessel fields
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_FLAGS_DEBUG "-g -Wall -O0")
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    if(HREATS_NATIVE)
+        string(APPEND CMAKE_CXX_FLAGS_RELEASE " -march=native -mtune=native")
+    endif()
+    if(HREATS_STRICT_FP)
+        string(APPEND CMAKE_CXX_FLAGS_RELEASE " -fno-fast-math -ffp-contract=off")
+    else()
+        string(APPEND CMAKE_CXX_FLAGS_RELEASE " -ffast-math -fno-finite-math-only")
+    endif()
+endif()
+
+add_subdirectory(SmallTree)
+list(APPEND EXTRA_LIBS SmallTree)
+
+add_library(eoncardio1d STATIC ${mySource})
+add_library(EON::Cardio1D ALIAS eoncardio1d)
+add_executable(${PROJECT_NAME} main.cpp)
+set(HREATS_FEATURES)
+# Preserve the original flux in strict reference builds and the transport solver.
+if(NOT USE_TRANSPORT AND NOT HREATS_STRICT_FP)
+    if(USE_OpenMP AND HREATS_HLL_SIMD)
+        list(APPEND HREATS_FEATURES HREATS_HLL_SIMD)
+    endif()
+    if(HREATS_HLL_ALGEBRA)
+        list(APPEND HREATS_FEATURES HREATS_HLL_ALGEBRA)
+    endif()
+endif()
+if(USE_OpenMP AND HREATS_NODE_PLAN AND NOT USE_TRANSPORT)
+    list(APPEND HREATS_FEATURES HREATS_NODE_PLAN)
+endif()
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    # Keep the WK parameter and convergence checks in standard floating-point mode.
+    set_property(SOURCE tuneWK.cpp APPEND PROPERTY COMPILE_OPTIONS "-fno-fast-math")
+endif()
+target_compile_definitions(eoncardio1d PRIVATE ${HREATS_FEATURES})
+target_compile_features(eoncardio1d PUBLIC cxx_std_20)
+target_include_directories(eoncardio1d PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_link_libraries(eoncardio1d PUBLIC yaml-cpp::yaml-cpp Eigen3::Eigen ${ADIOS2_LIBRARIES} ${PC_MUPARSER_LIBRARIES} ${EXTRA_LIBS})
+if(USE_OpenMP)
+    target_link_libraries(eoncardio1d PUBLIC OpenMP::OpenMP_CXX)
+endif()
+foreach(feature USE_TRANSPORT USE_ADIOS2 USE_MUPARSER)
+    if(${feature})
+        target_compile_definitions(eoncardio1d PUBLIC ${feature})
+    endif()
+endforeach()
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    set_property(SOURCE CoupledNetwork.cpp APPEND PROPERTY COMPILE_OPTIONS "-fno-fast-math")
+endif()
+target_compile_definitions(${PROJECT_NAME} PRIVATE ${HREATS_FEATURES})
+target_link_libraries(${PROJECT_NAME} PRIVATE EON::Cardio1D)
+
+set(EONCARDIO0D_SOURCE_DIR "" CACHE PATH "Optional EONCardio0D checkout for the closed-loop bridge")
+option(EONCARDIO0D_NUMERIC_ONLY "Link upstream 0D numerical sources without configuration parsers; validation only" OFF)
+if(EONCARDIO0D_SOURCE_DIR AND NOT TARGET EON::Cardio0D)
+    if(EONCARDIO0D_NUMERIC_ONLY)
+        add_library(eoncardio0d_numeric STATIC
+            "${EONCARDIO0D_SOURCE_DIR}/src/network.cpp"
+            "${EONCARDIO0D_SOURCE_DIR}/src/rk4.cpp"
+            "${EONCARDIO0D_SOURCE_DIR}/src/mynard.cpp"
+            "${EONCARDIO0D_SOURCE_DIR}/src/coronary.cpp")
+        target_include_directories(eoncardio0d_numeric PUBLIC "${EONCARDIO0D_SOURCE_DIR}/include")
+        target_compile_features(eoncardio0d_numeric PUBLIC cxx_std_17)
+        add_library(EON::Cardio0D ALIAS eoncardio0d_numeric)
+    else()
+        # The upstream C++17 API uses filesystem::u8string() as std::string.
+        # Do not let the 1D C++20 global default change upstream translation units.
+        function(eon_add_cardio0d_subproject)
+            set(CMAKE_CXX_STANDARD 17)
+            set(CMAKE_CXX_STANDARD_REQUIRED ON)
+            add_subdirectory("${EONCARDIO0D_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/cardio0d" EXCLUDE_FROM_ALL)
+        endfunction()
+        eon_add_cardio0d_subproject()
+    endif()
+endif()
+if(HREATS_BUILD_TESTS)
+    enable_testing()
+    add_executable(optimization-check tests/optimization.cpp NodePlan.cpp)
+    target_compile_definitions(optimization-check PRIVATE ${HREATS_FEATURES})
+    target_include_directories(optimization-check PRIVATE include)
+    target_link_libraries(optimization-check yaml-cpp::yaml-cpp Eigen3::Eigen ${ADIOS2_LIBRARIES} ${PC_MUPARSER_LIBRARIES})
+    add_test(NAME optimization COMMAND optimization-check)
+    add_executable(vein-check tests/vein.cpp)
+    target_include_directories(vein-check PRIVATE include)
+    add_test(NAME vein-law COMMAND vein-check)
+    eon_add_port_tests()
+    if(NOT USE_TRANSPORT AND NOT USE_ADIOS2)
+        add_executable(coupling-network-check tests/coupling_network.cpp)
+        target_link_libraries(coupling-network-check PRIVATE EON::Cardio1D)
+        add_test(NAME coupling-network COMMAND coupling-network-check)
+        set_tests_properties(coupling-network PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=2")
+        if(TARGET EON::Cardio0D)
+            add_executable(coupling-cardio0d-bridge-check tests/coupling_cardio0d_bridge.cpp)
+            target_link_libraries(coupling-cardio0d-bridge-check PRIVATE EON::Cardio1D EON::Cardio0D)
+            add_test(NAME coupling-cardio0d-bridge COMMAND coupling-cardio0d-bridge-check)
+            add_executable(coupling-rk4-bridge-check tests/coupling_rk4_bridge.cpp)
+            target_link_libraries(coupling-rk4-bridge-check PRIVATE EON::Cardio1D EON::Cardio0D)
+            add_test(NAME coupling-rk4-bridge COMMAND coupling-rk4-bridge-check)
+            add_executable(coupling-rk4-closed-loop-check tests/coupling_rk4_closed_loop.cpp)
+            target_link_libraries(coupling-rk4-closed-loop-check PRIVATE EON::Cardio1D EON::Cardio0D)
+            if(USE_OpenMP)
+                add_test(NAME coupling-rk4-closed-loop COMMAND coupling-rk4-closed-loop-check --parallel)
+                set_tests_properties(coupling-rk4-closed-loop PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=2;OMP_DYNAMIC=FALSE")
+            else()
+                add_test(NAME coupling-rk4-closed-loop COMMAND coupling-rk4-closed-loop-check)
+            endif()
+            add_executable(coupling-closed-loop-check tests/coupling_closed_loop.cpp)
+            target_link_libraries(coupling-closed-loop-check PRIVATE EON::Cardio1D EON::Cardio0D)
+            if(USE_OpenMP)
+                add_test(NAME coupling-closed-loop COMMAND coupling-closed-loop-check --parallel)
+                set_tests_properties(coupling-closed-loop PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=2;OMP_DYNAMIC=FALSE")
+            else()
+                add_test(NAME coupling-closed-loop COMMAND coupling-closed-loop-check)
+            endif()
+        endif()
+    endif()
+endif()
+
+# target_link_libraries(${PROJECT_NAME} yaml-cpp::yaml-cpp Eigen3::Eigen adios2::adios2 ${EXTRA_LIBS})
+# target_link_libraries(${PROJECT_NAME} ${YAML_CPP_LIBRARIES}  ${ADIOS2_LIBRARIES} ${EXTRA_LIBS})
+
+#
+#add_custom_command(
+#        TARGET ${PROJECT_NAME} POST_BUILD
+#        COMMAND ${CMAKE_COMMAND} -E copy_directory
+#        ${CMAKE_SOURCE_DIR}/input
+#        ${CMAKE_CURRENT_BINARY_DIR}/input)
+#
+#
+#
+#add_custom_target(run
+#        COMMAND ${PROJECT_NAME}
+#        DEPENDS ${PROJECT_NAME}
+#        COMMENT "Run ${TARGET} with ${CMAKE_BUILD_TYPE} configuration"
+#        WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
+#    )

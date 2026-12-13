@@ -1,0 +1,241 @@
+project_name: adan17
+write_results: ["P", "Q", "A"]
+blood:
+  rho: 1040.0
+  mu: 0.004
+tuneWindKessel:
+  Pd: 10922.4084845886
+  Ps: 16020.1032714251
+  Pm: 13869.7751282215
+  deltaT: 0.286625
+solver:
+  Ccfl: 0.99
+  cycles: 3
+  jump: 100
+  convergence_tolerance: 1.0
+network:
+  - label: aortic_arch_I
+    sn: 1
+    tn: 2
+    L: 0.0744137655
+    E: 225000.0
+    hR: 0.14
+    M: 25
+    Rp: 0.01595
+    Rd: 0.0129524399
+    gamma_profile: 2
+    Pext: 10000.0
+    inlet: Q
+    inlet file: adan56_inlet.dat
+  - label: brachiocephalic_trunk
+    sn: 2
+    tn: 3
+    L: 0.0473512778
+    E: 225000.0
+    hR: 0.14
+    M: 16
+    Rp: 0.00672809
+    Rd: 0.00615874
+    gamma_profile: 2
+    Pext: 10000.0
+    outletType: wk3
+    R_TOT: 946926486.7818804
+    Cc: 9.833420276e-11
+    flowPercent: 0.12139554
+  - label: aortic_arch_II
+    sn: 2
+    tn: 4
+    L: 0.0096038364
+    E: 225000.0
+    hR: 0.14
+    M: 3
+    Rp: 0.0129524399
+    Rd: 0.0125655749
+    gamma_profile: 2
+    Pext: 10000.0
+  - label: common_carotid_L
+    sn: 4
+    tn: 5
+    L: 0.1213190392
+    E: 225000.0
+    hR: 0.14
+    M: 40
+    Rp: 0.00447559
+    Rd: 0.00332624
+    gamma_profile: 2
+    Pext: 10000.0
+    outletType: wk3
+    R_TOT: 1791206168.4560754
+    Cc: 9.800685746e-11
+    flowPercent: 0.06987067
+  - label: aortic_arch_III
+    sn: 4
+    tn: 6
+    L: 0.0069785313
+    E: 225000.0
+    hR: 0.14
+    M: 2
+    Rp: 0.0125655749
+    Rd: 0.0122844634
+    gamma_profile: 2
+    Pext: 10000.0
+  - label: subclavian_L_I
+    sn: 6
+    tn: 7
+    L: 0.0493841253
+    E: 225000.0
+    hR: 0.14
+    M: 16
+    Rp: 0.00489563
+    Rd: 0.0034798354
+    gamma_profile: 2
+    Pext: 10000.0
+    outletType: wk3
+    R_TOT: 2044579779.754584
+    Cc: 1.180381948e-11
+    flowPercent: 0.04716205
+  - label: aortic_arch_IV
+    sn: 6
+    tn: 8
+    L: 0.0430576701
+    E: 225000.0
+    hR: 0.14
+    M: 14
+    Rp: 0.0122844634
+    Rd: 0.01055
+    gamma_profile: 2
+    Pext: 10000.0
+  - label: thoracic_aorta_I
+    sn: 8
+    tn: 9
+    L: 0.0098970813
+    E: 225000.0
+    hR: 0.14
+    M: 3
+    Rp: 0.01055
+    Rd: 0.010363805
+    gamma_profile: 2
+    Pext: 10000.0
+  - label: posterior_intercostal_T6_R
+    sn: 9
+    tn: 10
+    L: 0.1968810988
+    E: 225000.0
+    hR: 0.14
+    M: 65
+    Rp: 0.0014
+    Rd: 0.0014
+    outletType: wk3
+    R1: 24912692207.8
+    R2: 99650768831.3
+    Cc: 2.27362302e-12
+    flowPercent: 0.00103845
+    gamma_profile: 2
+    Pext: 10000.0
+  - label: thoracic_aorta_II
+    sn: 9
+    tn: 11
+    L: 0.0078803844
+    E: 225000.0
+    hR: 0.14
+    M: 2
+    Rp: 0.010363805
+    Rd: 0.0102155504
+    gamma_profile: 2
+    Pext: 10000.0
+  - label: posterior_intercostal_T6_L
+    sn: 11
+    tn: 12
+    L: 0.17803022
+    E: 225000.0
+    hR: 0.14
+    M: 59
+    Rp: 0.0014
+    Rd: 0.0014
+    outletType: wk3
+    R1: 25558317606.7
+    R2: 102233270427.0
+    Cc: 2.21618932e-12
+    flowPercent: 0.00101259
+    gamma_profile: 2
+    Pext: 10000.0
+  - label: thoracic_aorta_III
+    sn: 11
+    tn: 13
+    L: 0.0155559176
+    E: 225000.0
+    hR: 0.14
+    M: 5
+    Rp: 0.0102155504
+    Rd: 0.0099228951
+    gamma_profile: 2
+    Pext: 10000.0
+  - label: posterior_intercostal_T7_R
+    sn: 13
+    tn: 14
+    L: 0.2015603447
+    E: 225000.0
+    hR: 0.14
+    M: 67
+    Rp: 0.00155
+    Rd: 0.00155
+    outletType: wk3
+    R1: 23243370855.3
+    R2: 92973483421.3
+    Cc: 2.43691291e-12
+    flowPercent: 0.00111405
+    gamma_profile: 2
+    Pext: 10000.0
+  - label: thoracic_aorta_IV
+    sn: 13
+    tn: 15
+    L: 0.0053270486
+    E: 225000.0
+    hR: 0.14
+    M: 2
+    Rp: 0.0099228951
+    Rd: 0.0098226767
+    gamma_profile: 2
+    Pext: 10000.0
+  - label: posterior_intercostal_T7_L
+    sn: 15
+    tn: 16
+    L: 0.1851762417
+    E: 225000.0
+    hR: 0.14
+    M: 61
+    Rp: 0.00155
+    Rd: 0.00155
+    outletType: wk3
+    R1: 23442544272.4
+    R2: 93770177089.7
+    Cc: 2.41620832e-12
+    flowPercent: 0.00110479
+    gamma_profile: 2
+    Pext: 10000.0
+  - label: thoracic_aorta_V
+    sn: 15
+    tn: 17
+    L: 0.1215607465
+    E: 225000.0
+    hR: 0.14
+    M: 40
+    Rp: 0.0098226767
+    Rd: 0.00753574
+    gamma_profile: 2
+    Pext: 10000.0
+  - label: thoracic_aorta_VI
+    sn: 17
+    tn: 18
+    L: 0.0032476667
+    E: 225000.0
+    hR: 0.14
+    M: 1
+    Rp: 0.00753574
+    Rd: 0.0074949241
+    gamma_profile: 2
+    Pext: 10000.0
+    outletType: wk3
+    R_TOT: 159410166.43914655
+    Cc: 2.676139423e-11
+    flowPercent: 0.75730186

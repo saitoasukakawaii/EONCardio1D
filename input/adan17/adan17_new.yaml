@@ -1,0 +1,218 @@
+project_name: adan17
+write_results:
+  - P
+  - Q
+  - A
+blood:
+  rho: 1040.0
+  mu: 0.004
+solver:
+  Ccfl: 0.99
+  cycles: 3
+  jump: 100
+  convergence_tolerance: 1.0
+network:
+  - label: aortic_arch_I
+    sn: 1
+    tn: 2
+    L: 0.0744137655
+    E: 225000.0
+    M: 74
+    Rp: 0.01595
+    Rd: 0.0129524399
+    gamma_profile: 2
+    Pext: 10000.0
+    inlet: Q
+    inlet file: adan56_inlet.dat
+  - label: brachiocephalic_trunk
+    sn: 2
+    tn: 3
+    L: 0.0473512778
+    E: 225000.0
+    M: 47
+    Rp: 0.00672809
+    Rd: 0.00615874
+    gamma_profile: 2
+    Pext: 10000.0
+    outletType: wk3
+    Cc: 4.4984651090192781e-09
+    R1: 38667533.951083973
+    R2: 984090532.46816385
+  - label: aortic_arch_II
+    sn: 2
+    tn: 4
+    L: 0.0096038364
+    E: 225000.0
+    M: 9
+    Rp: 0.0129524399
+    Rd: 0.0125655749
+    gamma_profile: 2
+    Pext: 10000.0
+  - label: common_carotid_L
+    sn: 4
+    tn: 5
+    L: 0.1213190392
+    E: 225000.0
+    M: 121
+    Rp: 0.00447559
+    Rd: 0.00332624
+    gamma_profile: 2
+    Pext: 10000.0
+    outletType: wk3
+    Cc: 2.724887300679593e-09
+    R1: 152356103.08898878
+    R2: 1624616520.2209132
+  - label: aortic_arch_III
+    sn: 4
+    tn: 6
+    L: 0.0069785313
+    E: 225000.0
+    M: 6
+    Rp: 0.0125655749
+    Rd: 0.0122844634
+    gamma_profile: 2
+    Pext: 10000.0
+  - label: subclavian_L_I
+    sn: 6
+    tn: 7
+    L: 0.0493841253
+    E: 225000.0
+    M: 49
+    Rp: 0.00489563
+    Rd: 0.0034798354
+    gamma_profile: 2
+    Pext: 10000.0
+    outletType: wk3
+    Cc: 1.7743162354252205e-09
+    R1: 137600888.5631291
+    R2: 2494987554.100421
+  - label: aortic_arch_IV
+    sn: 6
+    tn: 8
+    L: 0.0430576701
+    E: 225000.0
+    M: 43
+    Rp: 0.0122844634
+    Rd: 0.01055
+    gamma_profile: 2
+    Pext: 10000.0
+  - label: thoracic_aorta_I
+    sn: 8
+    tn: 9
+    L: 0.0098970813
+    E: 225000.0
+    M: 9
+    Rp: 0.01055
+    Rd: 0.010363805
+    gamma_profile: 2
+    Pext: 10000.0
+  - label: posterior_intercostal_T6_R
+    sn: 9
+    tn: 10
+    L: 0.1968810988
+    E: 225000.0
+    M: 196
+    Rp: 0.0014
+    Rd: 0.0014
+    outletType: wk3
+    R1: 1050995240.9925953
+    R2: 118510146616.89218
+    Cc: 3.735458144976455e-11
+    gamma_profile: 2
+    Pext: 10000.0
+  - label: thoracic_aorta_II
+    sn: 9
+    tn: 11
+    L: 0.0078803844
+    E: 225000.0
+    M: 7
+    Rp: 0.010363805
+    Rd: 0.0102155504
+    gamma_profile: 2
+    Pext: 10000.0
+  - label: posterior_intercostal_T6_L
+    sn: 11
+    tn: 12
+    L: 0.17803022
+    E: 225000.0
+    M: 178
+    Rp: 0.0014
+    Rd: 0.0014
+    outletType: wk3
+    R1: 1050995240.9925953
+    R2: 121563555329.64354
+    Cc: 3.6416316653620686e-11
+    gamma_profile: 2
+    Pext: 10000.0
+  - label: thoracic_aorta_III
+    sn: 11
+    tn: 13
+    L: 0.0155559176
+    E: 225000.0
+    M: 15
+    Rp: 0.0102155504
+    Rd: 0.0099228951
+    gamma_profile: 2
+    Pext: 10000.0
+  - label: posterior_intercostal_T7_R
+    sn: 13
+    tn: 14
+    L: 0.2015603447
+    E: 225000.0
+    M: 201
+    Rp: 0.00155
+    Rd: 0.00155
+    outletType: wk3
+    R1: 840812220.22031701
+    R2: 110606849700.08888
+    Cc: 4.0023714050511286e-11
+    gamma_profile: 2
+    Pext: 10000.0
+  - label: thoracic_aorta_IV
+    sn: 13
+    tn: 15
+    L: 0.0053270486
+    E: 225000.0
+    M: 5
+    Rp: 0.0099228951
+    Rd: 0.0098226767
+    gamma_profile: 2
+    Pext: 10000.0
+  - label: posterior_intercostal_T7_L
+    sn: 15
+    tn: 16
+    L: 0.1851762417
+    E: 225000.0
+    M: 185
+    Rp: 0.00155
+    Rd: 0.00155
+    outletType: wk3
+    R1: 840812220.22031701
+    R2: 111540968717.62349
+    Cc: 3.9688528576718263e-11
+    gamma_profile: 2
+    Pext: 10000.0
+  - label: thoracic_aorta_V
+    sn: 15
+    tn: 17
+    L: 0.1215607465
+    E: 225000.0
+    M: 121
+    Rp: 0.0098226767
+    Rd: 0.00753574
+    gamma_profile: 2
+    Pext: 10000.0
+  - label: thoracic_aorta_VI
+    sn: 17
+    tn: 18
+    L: 0.0032476667
+    E: 225000.0
+    M: 5
+    Rp: 0.00753574
+    Rd: 0.0074949241
+    gamma_profile: 2
+    Pext: 10000.0
+    outletType: wk3
+    Cc: 3.1937126283440237e-08
+    R1: 25335312.089262608
+    R2: 138612875.97186333

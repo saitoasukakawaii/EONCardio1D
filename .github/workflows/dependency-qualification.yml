@@ -1,0 +1,56 @@
+name: Pinned native dependency qualification
+on:
+  push:
+    branches: [couple1d-interface-preview, main]
+    paths:
+      - '.github/workflows/dependency-qualification.yml'
+      - 'scripts/build-native-deps.sh'
+      - 'tests/dependency_smoke/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: jbeder/yaml-cpp
+          ref: f7320141120f720aecc4c32be25586e7da9eb978
+          path: upstream-yaml
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: saitoasukakawaii/EONCardio0D
+          ref: 01d285332ca03dda19558f3aeb7b230e3ce13f57
+          path: upstream-cardio0d
+          persist-credentials: false
+      - name: Stage verified sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p sources
+          curl --fail --location --retry 3 --proto '=https' https://www.fftw.org/fftw-3.3.11.tar.gz -o sources/fftw-3.3.11.tar.gz
+          echo '5630c24cdeb33b131612f7eb4b1a9934234754f9f388ff8617458d0be6f239a1  sources/fftw-3.3.11.tar.gz' | sha256sum -c -
+          test "$(git -C upstream-yaml rev-parse HEAD)" = f7320141120f720aecc4c32be25586e7da9eb978
+          test "$(git -C upstream-cardio0d rev-parse HEAD)" = 01d285332ca03dda19558f3aeb7b230e3ce13f57
+          git -C upstream-yaml archive --format=tar.gz --prefix=yaml-cpp-0.8.0/ HEAD > sources/yaml-cpp-0.8.0.tar.gz
+          git -C upstream-cardio0d archive --format=tar.gz --prefix=cardio0d/ HEAD src include > sources/cardio0d-numeric.tar.gz
+          (cd sources && sha256sum *.tar.gz > SHA256SUMS)
+          cat sources/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pinned-native-sources
+          path: sources/
+          retention-days: 14
+          if-no-files-found: error
+      - name: Build exact FFTW and yaml-cpp versions
+        run: bash scripts/build-native-deps.sh "$PWD/sources" "$PWD/deps" 4
+      - name: Compile and run C++ and Fortran consumers
+        run: |
+          export PKG_CONFIG_PATH="$PWD/deps/lib/pkgconfig:$PWD/deps/lib64/pkgconfig"
+          cmake -S tests/dependency_smoke -B dep-smoke -DCMAKE_PREFIX_PATH="$PWD/deps"
+          cmake --build dep-smoke --parallel 2
+          ctest --test-dir dep-smoke --output-on-failure

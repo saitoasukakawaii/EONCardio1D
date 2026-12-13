@@ -1,0 +1,111 @@
+The project name is: 'jcjWK9'.
+
+There is/are 9 artery/arteries.
+
+There are 10 nodes.
+
+Inlet node number: 1
+Outlet node number: 5
+Bifurcation node number: 4
+Merge node number: 0
+Conjunction node number: 0
+Trifurcation node number: 0
+
+The inlet of Artery AscendingAorta
+flow boundary
+
+The outletType of Artery Brachiocephalic is : wk3
+windkessel boundary
+
+The outletType of Artery LeftCommonCarotid is : wk3
+windkessel boundary
+
+The outletType of Artery ThoracicAortaB is : wk3
+windkessel boundary
+
+The outletType of Artery Intercostals is : wk3
+windkessel boundary
+
+The outletType of Artery LeftSubclavian is : wk3
+windkessel boundary
+
+--------------------------------------- current node is 1
+current node's daughter size: 1
+current node's daughter: 1 
+current node's daughter artery name: 'AscendingAorta' 
+current node's father size: 0
+current node's father: 
+current node's father artery name: 
+
+--------------------------------------- current node is 2
+current node's daughter size: 2
+current node's daughter: 2 3 
+current node's daughter artery name: 'AorticArchA' 'Brachiocephalic' 
+current node's father size: 1
+current node's father: 1 
+current node's father artery name: 'AscendingAorta' 
+
+--------------------------------------- current node is 3
+current node's daughter size: 2
+current node's daughter: 4 5 
+current node's daughter artery name: 'AorticArchB' 'LeftCommonCarotid' 
+current node's father size: 1
+current node's father: 2 
+current node's father artery name: 'AorticArchA' 
+
+--------------------------------------- current node is 4
+current node's daughter size: 0
+current node's daughter: 
+current node's daughter artery name: 
+current node's father size: 1
+current node's father: 3 
+current node's father artery name: 'Brachiocephalic' 
+
+--------------------------------------- current node is 5
+current node's daughter size: 2
+current node's daughter: 6 9 
+current node's daughter artery name: 'ThoracicAortaA' 'LeftSubclavian' 
+current node's father size: 1
+current node's father: 4 
+current node's father artery name: 'AorticArchB' 
+
+--------------------------------------- current node is 6
+current node's daughter size: 0
+current node's daughter: 
+current node's daughter artery name: 
+current node's father size: 1
+current node's father: 5 
+current node's father artery name: 'LeftCommonCarotid' 
+
+--------------------------------------- current node is 7
+current node's daughter size: 2
+current node's daughter: 7 8 
+current node's daughter artery name: 'ThoracicAortaB' 'Intercostals' 
+current node's father size: 1
+current node's father: 6 
+current node's father artery name: 'ThoracicAortaA' 
+
+--------------------------------------- current node is 8
+current node's daughter size: 0
+current node's daughter: 
+current node's daughter artery name: 
+current node's father size: 1
+current node's father: 7 
+current node's father artery name: 'ThoracicAortaB' 
+
+--------------------------------------- current node is 9
+current node's daughter size: 0
+current node's daughter: 
+current node's daughter artery name: 
+current node's father size: 1
+current node's father: 8 
+current node's father artery name: 'Intercostals' 
+
+--------------------------------------- current node is 10
+current node's daughter size: 0
+current node's daughter: 
+current node's daughter artery name: 
+current node's father size: 1
+current node's father: 9 
+current node's father artery name: 'LeftSubclavian' 
+

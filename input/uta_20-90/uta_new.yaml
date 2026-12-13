@@ -1,0 +1,33 @@
+project_name: uta
+outputDir: imposeFlow    # imposePressure imposeFlow
+write_results:
+  - P
+  - Q
+  - A
+  - u
+blood:
+  rho: 998.2
+  mu: 1.0e-3
+solver:
+  Ccfl: 0.9
+  cycles: 10
+  Period: 1.0
+  OUTPUTNSTEP: 1
+network:
+  - label: upper_thoracic_aorta
+    dx: 0.0001
+    sn: 1
+    tn: 2
+    L: 24.137e-2
+    E: 1055134.996
+    Rp: 1.5e-2
+    Rd: 1.0e-2
+    h0: 1.6e-3
+    inlet: Q
+    inlet file: uta_inlet_Q.dat
+    Pext: 0
+    gamma_profile: 9
+    R1: 33500428.851782314
+    R2: 128076551.14684159
+    Cc: 2.300076578726399e-09
+    outletType: wk3

@@ -1,0 +1,25 @@
+project_name: reflection
+write_results: ["P", "Q", "A", "u"]
+blood:
+  rho: 1060.0
+  mu: 4.0e-3
+solver:
+  Ccfl: 0.9
+  cycles: 4
+  dt: 5e-5
+  Period: 1.1
+  jump: 100
+  convergence_tolerance: 1.0
+network:
+  - label: common_carotid_artery
+    sn: 1
+    tn: 2
+    L: 126.0e-3
+    E: 700.0e3
+    R0: 2.6485e-3
+    h0: 0.24e-3
+    gamma_profile: 2
+    inlet: Q
+    inlet file: reflection_inlet.dat
+    outletType: reflection
+    RT: 0.5

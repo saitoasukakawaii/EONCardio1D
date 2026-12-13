@@ -1,0 +1,30 @@
+# Example pressure pulse around zero transmural pressure, SI units.
+# K = 33.333... Pa from Eq. (2.4). This is not a Riemann benchmark.
+project_name: vein
+write_results: [P, A, Q, U, C]
+blood:
+  rho: 1050.0
+  mu: 0.004
+  sigma: 0.5
+solver:
+  Ccfl: 0.55
+  cycles: 1
+  Period: 0.50
+  OUTPUTNSTEP: 1
+network:
+  - label: vein
+    sn: 1
+    tn: 2
+    vesselType: vein
+    L: 0.10
+    M: 100
+    R0: 0.003
+    E: 300000.0
+    hR: 0.1
+    Pext: 66.661
+    Pinit: 66.661
+    gamma_profile: 2
+    inlet: P
+    inlet file: inlet_pressure.dat
+    outletType: reflection
+    RT: 0

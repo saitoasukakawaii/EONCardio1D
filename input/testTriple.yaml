@@ -1,0 +1,50 @@
+project_name: cca
+inlet_file: "cca_inlet.dat"
+write_results: ["P", "Q", "A", "u"]
+blood:
+  rho: 1060.0
+  mu: 4.0e-3
+solver:
+  Ccfl: 0.9
+  cycles: 10
+  jump: 100
+  convergence_tolerance: 1.0
+network:
+  - label: aortic_arch_I
+    sn: 1                                 # proximal node
+    tn: 2                                 # distal node
+    L: 7.441377e-02                       # length (m)
+    E: 2.250000e+05                       # Young's modulus (Pa)
+    Rp: 1.595000e-02                      # proximal lumen radius (m)
+    Rd: 1.295244e-02                      # proximal lumen radius (m)
+    M: 74
+
+    inlet: Q
+    inlet file: adan56_inlet.dat
+    inlet number: 1
+  - label: brachiocephalic_trunk
+    sn: 2                                 # proximal node
+    tn: 3                                 # distal node
+    L: 4.735128e-02                       # length (m)
+    E: 2.250000e+05                       # Young's modulus (Pa)
+    Rp: 6.728090e-03                      # proximal lumen radius (m)
+    Rd: 6.158740e-03                      # proximal lumen radius (m)
+    M: 47
+
+  - label: aortic_arch_II
+    sn: 2                                 # proximal node
+    tn: 4                                 # distal node
+    L: 9.603836e-03                       # length (m)
+    E: 2.250000e+05                       # Young's modulus (Pa)
+    Rp: 1.295244e-02                      # proximal lumen radius (m)
+    Rd: 1.256557e-02                      # proximal lumen radius (m)
+    M: 9
+
+  - label: subclavian_R_I
+    sn: 2                                 # proximal node
+    tn: 5                                 # distal node
+    L: 1.574063e-02                       # length (m)
+    E: 2.250000e+05                       # Young's modulus (Pa)
+    Rp: 4.895630e-03                      # proximal lumen radius (m)
+    Rd: 4.177348e-03                      # proximal lumen radius (m)
+    M: 15

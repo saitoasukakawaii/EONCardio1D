@@ -1,0 +1,41 @@
+-- The CXX compiler identification is GNU 14.2.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- The Fortran compiler identification is GNU 14.2.0
+-- Detecting Fortran compiler ABI info
+-- Detecting Fortran compiler ABI info - done
+-- Check for working Fortran compiler: /usr/bin/gfortran - skipped
+
+Find third party packages...
+-- Include /mnt/data/cardio_import_repo/cmake/FIND_ADIOS2.cmake
+-- ADIOS2 support is disabled.
+-- Include /mnt/data/cardio_import_repo/cmake/FIND_EIGEN3.cmake
+CMake Warning at cmake/FIND_EIGEN3.cmake:1 (find_package):
+  By not providing "FindEigen3.cmake" in CMAKE_MODULE_PATH this project has
+  asked CMake to find a package configuration file provided by "Eigen3", but
+  CMake did not find one.
+
+  Could not find a package configuration file provided by "Eigen3" (requested
+  version 3.4) with any of the following names:
+
+    Eigen3Config.cmake
+    eigen3-config.cmake
+
+  Add the installation prefix of "Eigen3" to CMAKE_PREFIX_PATH or set
+  "Eigen3_DIR" to a directory containing one of the above files.  If "Eigen3"
+  provides a separate development package or SDK, be sure it has been
+  installed.
+Call Stack (most recent call first):
+  CMakeLists.txt:62 (include)
+
+
+CMake Error at cmake/FIND_EIGEN3.cmake:9 (message):
+  Missing Eigen3 3.4; install it or enable EONCARDIO1D_ALLOW_FETCH_DEPS
+Call Stack (most recent call first):
+  CMakeLists.txt:62 (include)
+
+
+-- Configuring incomplete, errors occurred!

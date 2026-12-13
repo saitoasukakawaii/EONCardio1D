@@ -1,0 +1,35 @@
+The project name is: 'cca'.
+
+There is/are 1 artery/arteries.
+
+There are 2 nodes.
+
+Inlet node number: 1
+Outlet node number: 1
+Bifurcation node number: 0
+Merge node number: 0
+Conjunction node number: 0
+Trifurcation node number: 0
+
+The inlet of Artery common_carotid_artery
+flow boundary
+
+The outletType of Artery common_carotid_artery is : wk3
+windkessel boundary
+
+--------------------------------------- current node is 1
+current node's daughter size: 1
+current node's daughter: 1 
+current node's daughter artery name: 'common_carotid_artery' 
+current node's father size: 0
+current node's father: 
+current node's father artery name: 
+
+--------------------------------------- current node is 2
+current node's daughter size: 0
+current node's daughter: 
+current node's daughter artery name: 
+current node's father size: 1
+current node's father: 1 
+current node's father artery name: 'common_carotid_artery' 
+

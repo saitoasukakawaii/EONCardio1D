@@ -1,0 +1,107 @@
+project_name: jcjWK9
+write_results: ["P", "Q", "A", "u"]
+blood:
+  rho: 1060
+  mu: 0.004
+tuneWindKessel:
+  Pd: 6206.2092207267
+  Ps: 14560.6752445973
+  deltaT: 0.1500244140625   # 0.300048828125-0.1500244140625
+solver:
+  Ccfl: 0.9
+  cycles: 4
+network:
+  - label: AscendingAorta
+    sn: 1
+    tn: 2
+    L: 0.04
+    Rp: 0.01525
+    Rd: 0.014199999999999999
+    gamma_profile: 9
+    Pext: 9999.15
+    inlet: Q
+    inlet file: jcjWK_inlet.dat
+  - label: AorticArchA
+    sn: 2
+    tn: 3
+    L: 0.03
+    Rp: 0.014199999999999999
+    Rd: 0.013420000000000001
+    gamma_profile: 9
+    Pext: 9999.15
+  - label: Brachiocephalic
+    sn: 2
+    tn: 4
+    L: 0.035
+    Rp: 0.0095
+    Rd: 0.006999999999999999
+    gamma_profile: 9
+    Pext: 9999.15
+    outletType: wk3
+    R_TOT: 1426687145.465288 
+    Cc: 1.3384e-11
+    flowPercent: 0.01752614
+  - label: AorticArchB
+    sn: 3
+    tn: 5
+    L: 0.04
+    Rp: 0.013420000000000001
+    Rd: 0.01246
+    gamma_profile: 9
+    Pext: 9999.15
+  - label: LeftCommonCarotid
+    sn: 3
+    tn: 6
+    L: 0.1925
+    Rp: 0.00525
+    Rd: 0.004
+    gamma_profile: 9
+    Pext: 9999.15
+    outletType: wk3
+    R_TOT: 6950000000.0 
+    Cc: 1.3384e-11
+    flowPercent: 0.01833695
+  - label: ThoracicAortaA
+    sn: 5
+    tn: 7
+    L: 0.055
+    Rp: 0.01246
+    Rd: 0.011240000000000002
+    gamma_profile: 9
+    Pext: 9999.15
+  - label: ThoracicAortaB
+    sn: 7
+    tn: 8
+    L: 0.105
+    Rp: 0.011240000000000002
+    Rd: 0.00924
+    gamma_profile: 9
+    Pext: 9999.15
+    outletType: wk3
+    R_TOT: 187608076.63513282
+    Cc: 3.9002999999999994e-11
+    flowPercent: 0.79270172
+  - label: Intercostals
+    sn: 7
+    tn: 9
+    L: 0.0725
+    Rp: 0.0063
+    Rd: 0.005
+    gamma_profile: 9
+    Pext: 9999.15
+    outletType: wk3
+    R_TOT: 1390000000.0
+    Cc: 1.3384e-10
+    flowPercent: 0.09848809
+  - label: LeftSubclavian
+    sn: 5
+    tn: 10
+    L: 0.035
+    Rp: 0.00425
+    Rd: 0.00407
+    gamma_profile: 9
+    Pext: 9999.15
+    outletType: wk3
+    R_TOT: 1795204422.0785022 
+    Cc: 2.2069e-12
+    flowPercent: 0.0729471

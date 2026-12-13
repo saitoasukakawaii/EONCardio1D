@@ -1,0 +1,28 @@
+project_name: uta
+outputDir: taperedhR_1D
+blood:
+  rho: 1060
+  mu: 4.0e-3
+solver:
+  Ccfl: 0.9
+  cycles: 21
+  Period: 0.955
+network:
+  - label: upper_thoracic_aorta
+    dx: 0.00005
+    sn: 1
+    tn: 2
+    L: 24.137e-2
+    Rp: 1.5e-2
+    Rd: 1.0e-2
+    E: 400.0e3
+    hR: 0.1
+    inlet: Q
+    inlet file: uta_inlet.dat
+    Pext: 0
+    Pd: 9500
+    gamma_profile: 9
+    R1: 15318802.926306386
+    R2: 110468334.00886711
+    Cc: 7.2359129728277197e-09
+    outletType: wk3

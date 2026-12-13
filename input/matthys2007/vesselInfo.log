@@ -1,0 +1,368 @@
+The project name is: 'Matthys2007'.
+
+There is/are 37 artery/arteries.
+
+There are 38 nodes.
+
+Inlet node number: 1
+Outlet node number: 16
+Bifurcation node number: 15
+Merge node number: 0
+Conjunction node number: 6
+Trifurcation node number: 0
+
+The inlet of Artery AscendingAorta
+flow boundary
+
+The outletType of Artery RightCarotid is : resistance
+resistance boundary
+
+The outletType of Artery RightRadial is : resistance
+resistance boundary
+
+The outletType of Artery RightUlnar is : resistance
+resistance boundary
+
+The outletType of Artery LeftCarotid is : resistance
+resistance boundary
+
+The outletType of Artery LeftRadial is : resistance
+resistance boundary
+
+The outletType of Artery LeftUlnar is : resistance
+resistance boundary
+
+The outletType of Artery Intercostals is : resistance
+resistance boundary
+
+The outletType of Artery Splenic is : resistance
+resistance boundary
+
+The outletType of Artery Gastric is : resistance
+resistance boundary
+
+The outletType of Artery Hepatic is : resistance
+resistance boundary
+
+The outletType of Artery LeftRenal is : resistance
+resistance boundary
+
+The outletType of Artery RightRenal is : resistance
+resistance boundary
+
+The outletType of Artery RightAnteriorTibial is : resistance
+resistance boundary
+
+The outletType of Artery RightPosteriorTibial is : resistance
+resistance boundary
+
+The outletType of Artery LeftPosteriorTibial is : resistance
+resistance boundary
+
+The outletType of Artery LeftAnteriorTibial is : resistance
+resistance boundary
+
+--------------------------------------- current node is 1
+current node's daughter size: 1
+current node's daughter: 1 
+current node's daughter artery name: 'AscendingAorta' 
+current node's father size: 0
+current node's father: 
+current node's father artery name: 
+
+--------------------------------------- current node is 2
+current node's daughter size: 2
+current node's daughter: 2 8 
+current node's daughter artery name: 'Innominate' 'AorticArchI' 
+current node's father size: 1
+current node's father: 1 
+current node's father artery name: 'AscendingAorta' 
+
+--------------------------------------- current node is 3
+current node's daughter size: 2
+current node's daughter: 3 4 
+current node's daughter artery name: 'RightCarotid' 'RightSubclavianI' 
+current node's father size: 1
+current node's father: 2 
+current node's father artery name: 'Innominate' 
+
+--------------------------------------- current node is 4
+current node's daughter size: 0
+current node's daughter: 
+current node's daughter artery name: 
+current node's father size: 1
+current node's father: 3 
+current node's father artery name: 'RightCarotid' 
+
+--------------------------------------- current node is 5
+current node's daughter size: 1
+current node's daughter: 5 
+current node's daughter artery name: 'RightSubclavianIi' 
+current node's father size: 1
+current node's father: 4 
+current node's father artery name: 'RightSubclavianI' 
+
+--------------------------------------- current node is 6
+current node's daughter size: 2
+current node's daughter: 6 7 
+current node's daughter artery name: 'RightRadial' 'RightUlnar' 
+current node's father size: 1
+current node's father: 5 
+current node's father artery name: 'RightSubclavianIi' 
+
+--------------------------------------- current node is 7
+current node's daughter size: 0
+current node's daughter: 
+current node's daughter artery name: 
+current node's father size: 1
+current node's father: 6 
+current node's father artery name: 'RightRadial' 
+
+--------------------------------------- current node is 8
+current node's daughter size: 0
+current node's daughter: 
+current node's daughter artery name: 
+current node's father size: 1
+current node's father: 7 
+current node's father artery name: 'RightUlnar' 
+
+--------------------------------------- current node is 9
+current node's daughter size: 2
+current node's daughter: 9 10 
+current node's daughter artery name: 'LeftCarotid' 'AorticArchIi' 
+current node's father size: 1
+current node's father: 8 
+current node's father artery name: 'AorticArchI' 
+
+--------------------------------------- current node is 10
+current node's daughter size: 0
+current node's daughter: 
+current node's daughter artery name: 
+current node's father size: 1
+current node's father: 9 
+current node's father artery name: 'LeftCarotid' 
+
+--------------------------------------- current node is 11
+current node's daughter size: 2
+current node's daughter: 11 15 
+current node's daughter artery name: 'LeftSubclavianI' 'ThoracicAortaI' 
+current node's father size: 1
+current node's father: 10 
+current node's father artery name: 'AorticArchIi' 
+
+--------------------------------------- current node is 12
+current node's daughter size: 1
+current node's daughter: 12 
+current node's daughter artery name: 'LeftSubclavianIi' 
+current node's father size: 1
+current node's father: 11 
+current node's father artery name: 'LeftSubclavianI' 
+
+--------------------------------------- current node is 13
+current node's daughter size: 2
+current node's daughter: 13 14 
+current node's daughter artery name: 'LeftRadial' 'LeftUlnar' 
+current node's father size: 1
+current node's father: 12 
+current node's father artery name: 'LeftSubclavianIi' 
+
+--------------------------------------- current node is 14
+current node's daughter size: 0
+current node's daughter: 
+current node's daughter artery name: 
+current node's father size: 1
+current node's father: 13 
+current node's father artery name: 'LeftRadial' 
+
+--------------------------------------- current node is 15
+current node's daughter size: 0
+current node's daughter: 
+current node's daughter artery name: 
+current node's father size: 1
+current node's father: 14 
+current node's father artery name: 'LeftUlnar' 
+
+--------------------------------------- current node is 16
+current node's daughter size: 2
+current node's daughter: 16 17 
+current node's daughter artery name: 'Intercostals' 'ThoracicAortaIi' 
+current node's father size: 1
+current node's father: 15 
+current node's father artery name: 'ThoracicAortaI' 
+
+--------------------------------------- current node is 17
+current node's daughter size: 0
+current node's daughter: 
+current node's daughter artery name: 
+current node's father size: 1
+current node's father: 16 
+current node's father artery name: 'Intercostals' 
+
+--------------------------------------- current node is 18
+current node's daughter size: 2
+current node's daughter: 18 23 
+current node's daughter artery name: 'CeliacI' 'AbdominalAortaI' 
+current node's father size: 1
+current node's father: 17 
+current node's father artery name: 'ThoracicAortaIi' 
+
+--------------------------------------- current node is 19
+current node's daughter size: 2
+current node's daughter: 19 22 
+current node's daughter artery name: 'CeliacIi' 'Hepatic' 
+current node's father size: 1
+current node's father: 18 
+current node's father artery name: 'CeliacI' 
+
+--------------------------------------- current node is 20
+current node's daughter size: 2
+current node's daughter: 20 21 
+current node's daughter artery name: 'Splenic' 'Gastric' 
+current node's father size: 1
+current node's father: 19 
+current node's father artery name: 'CeliacIi' 
+
+--------------------------------------- current node is 21
+current node's daughter size: 0
+current node's daughter: 
+current node's daughter artery name: 
+current node's father size: 1
+current node's father: 20 
+current node's father artery name: 'Splenic' 
+
+--------------------------------------- current node is 22
+current node's daughter size: 0
+current node's daughter: 
+current node's daughter artery name: 
+current node's father size: 1
+current node's father: 21 
+current node's father artery name: 'Gastric' 
+
+--------------------------------------- current node is 23
+current node's daughter size: 0
+current node's daughter: 
+current node's daughter artery name: 
+current node's father size: 1
+current node's father: 22 
+current node's father artery name: 'Hepatic' 
+
+--------------------------------------- current node is 24
+current node's daughter size: 2
+current node's daughter: 24 25 
+current node's daughter artery name: 'LeftRenal' 'AbdominalAortaIi' 
+current node's father size: 1
+current node's father: 23 
+current node's father artery name: 'AbdominalAortaI' 
+
+--------------------------------------- current node is 25
+current node's daughter size: 0
+current node's daughter: 
+current node's daughter artery name: 
+current node's father size: 1
+current node's father: 24 
+current node's father artery name: 'LeftRenal' 
+
+--------------------------------------- current node is 26
+current node's daughter size: 2
+current node's daughter: 26 27 
+current node's daughter artery name: 'RightRenal' 'AbdominalAortaIii' 
+current node's father size: 1
+current node's father: 25 
+current node's father artery name: 'AbdominalAortaIi' 
+
+--------------------------------------- current node is 27
+current node's daughter size: 0
+current node's daughter: 
+current node's daughter artery name: 
+current node's father size: 1
+current node's father: 26 
+current node's father artery name: 'RightRenal' 
+
+--------------------------------------- current node is 28
+current node's daughter size: 2
+current node's daughter: 28 31 
+current node's daughter artery name: 'RightIliac-femoralI' 'LeftIliac-femoralI' 
+current node's father size: 1
+current node's father: 27 
+current node's father artery name: 'AbdominalAortaIii' 
+
+--------------------------------------- current node is 29
+current node's daughter size: 1
+current node's daughter: 29 
+current node's daughter artery name: 'RightIliac-femoralIi' 
+current node's father size: 1
+current node's father: 28 
+current node's father artery name: 'RightIliac-femoralI' 
+
+--------------------------------------- current node is 30
+current node's daughter size: 1
+current node's daughter: 30 
+current node's daughter artery name: 'RightIliac-femoralIii' 
+current node's father size: 1
+current node's father: 29 
+current node's father artery name: 'RightIliac-femoralIi' 
+
+--------------------------------------- current node is 31
+current node's daughter size: 2
+current node's daughter: 34 35 
+current node's daughter artery name: 'RightAnteriorTibial' 'RightPosteriorTibial' 
+current node's father size: 1
+current node's father: 30 
+current node's father artery name: 'RightIliac-femoralIii' 
+
+--------------------------------------- current node is 32
+current node's daughter size: 1
+current node's daughter: 32 
+current node's daughter artery name: 'LeftIliac-femoralIi' 
+current node's father size: 1
+current node's father: 31 
+current node's father artery name: 'LeftIliac-femoralI' 
+
+--------------------------------------- current node is 33
+current node's daughter size: 1
+current node's daughter: 33 
+current node's daughter artery name: 'LeftIliac-femoralIii' 
+current node's father size: 1
+current node's father: 32 
+current node's father artery name: 'LeftIliac-femoralIi' 
+
+--------------------------------------- current node is 34
+current node's daughter size: 2
+current node's daughter: 36 37 
+current node's daughter artery name: 'LeftPosteriorTibial' 'LeftAnteriorTibial' 
+current node's father size: 1
+current node's father: 33 
+current node's father artery name: 'LeftIliac-femoralIii' 
+
+--------------------------------------- current node is 35
+current node's daughter size: 0
+current node's daughter: 
+current node's daughter artery name: 
+current node's father size: 1
+current node's father: 34 
+current node's father artery name: 'RightAnteriorTibial' 
+
+--------------------------------------- current node is 36
+current node's daughter size: 0
+current node's daughter: 
+current node's daughter artery name: 
+current node's father size: 1
+current node's father: 35 
+current node's father artery name: 'RightPosteriorTibial' 
+
+--------------------------------------- current node is 37
+current node's daughter size: 0
+current node's daughter: 
+current node's daughter artery name: 
+current node's father size: 1
+current node's father: 36 
+current node's father artery name: 'LeftPosteriorTibial' 
+
+--------------------------------------- current node is 38
+current node's daughter size: 0
+current node's daughter: 
+current node's daughter artery name: 
+current node's father size: 1
+current node's father: 37 
+current node's father artery name: 'LeftAnteriorTibial' 
+

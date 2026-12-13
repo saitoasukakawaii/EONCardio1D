@@ -1,0 +1,22 @@
+./build/*
+./cmake-build-*
+./cmake-build-*
+*.bk
+*.dat
+# Only the inlet profiles used by tests/regression.py.
+!input/adan17/adan56_inlet.dat
+!input/cca/cca_inlet.dat
+!input/cca_ST/cca_inlet.dat
+!input/uta_compare/uta_inlet.dat
+!input/validation/itrif/itrif_inlet.dat
+!input/vein/inlet_pressure.dat
+*.bp
+*.csv
+*.log
+.idea/*
+.vscode/*
+*.svg
+input/**/*Zhat*
+input/**/*Y*
+build/
+

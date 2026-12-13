@@ -1,0 +1,21 @@
+-- Configuring done (0.0s)
+-- Generating done (0.0s)
+-- Build files have been written to: /mnt/data/cardio-v2-port
+[ 25%] Built target coupling-port-check
+[ 62%] Built target coupling-exchange-check
+[ 75%] Built target coupling-multiport-check
+[100%] Built target coupling-vein-check
+Internal ctest changing into directory: /mnt/data/cardio-v2-port
+Test project /mnt/data/cardio-v2-port
+    Start 1: coupling-port
+1/4 Test #1: coupling-port ....................   Passed    0.00 sec
+    Start 2: coupling-vein
+2/4 Test #2: coupling-vein ....................   Passed    0.00 sec
+    Start 3: coupling-multiport
+3/4 Test #3: coupling-multiport ...............   Passed    0.00 sec
+    Start 4: coupling-exchange
+4/4 Test #4: coupling-exchange ................   Passed    0.00 sec
+
+100% tests passed, 0 tests failed out of 4
+
+Total Test time (real) =   0.01 sec

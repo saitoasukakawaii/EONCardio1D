@@ -1,0 +1,92 @@
+The project name is: 'PANYOUGUI'.
+
+There is/are 7 artery/arteries.
+
+There are 8 nodes.
+
+Inlet node number: 1
+Outlet node number: 4
+Bifurcation node number: 3
+Merge node number: 0
+Conjunction node number: 0
+Trifurcation node number: 0
+
+The inlet of Artery aorta1
+flow boundary
+
+The outletType of Artery aorta4 is : wk3
+windkessel boundary
+
+The outletType of Artery BA is : wk3
+windkessel boundary
+
+The outletType of Artery LCCA is : wk3
+windkessel boundary
+
+The outletType of Artery LSA is : wk3
+windkessel boundary
+
+--------------------------------------- current node is 1
+current node's daughter size: 1
+current node's daughter: 1 
+current node's daughter artery name: 'aorta1' 
+current node's father size: 0
+current node's father: 
+current node's father artery name: 
+
+--------------------------------------- current node is 2
+current node's daughter size: 2
+current node's daughter: 2 5 
+current node's daughter artery name: 'aorta2' 'BA' 
+current node's father size: 1
+current node's father: 1 
+current node's father artery name: 'aorta1' 
+
+--------------------------------------- current node is 3
+current node's daughter size: 2
+current node's daughter: 3 6 
+current node's daughter artery name: 'aorta3' 'LCCA' 
+current node's father size: 1
+current node's father: 2 
+current node's father artery name: 'aorta2' 
+
+--------------------------------------- current node is 4
+current node's daughter size: 2
+current node's daughter: 4 7 
+current node's daughter artery name: 'aorta4' 'LSA' 
+current node's father size: 1
+current node's father: 3 
+current node's father artery name: 'aorta3' 
+
+--------------------------------------- current node is 5
+current node's daughter size: 0
+current node's daughter: 
+current node's daughter artery name: 
+current node's father size: 1
+current node's father: 4 
+current node's father artery name: 'aorta4' 
+
+--------------------------------------- current node is 6
+current node's daughter size: 0
+current node's daughter: 
+current node's daughter artery name: 
+current node's father size: 1
+current node's father: 5 
+current node's father artery name: 'BA' 
+
+--------------------------------------- current node is 7
+current node's daughter size: 0
+current node's daughter: 
+current node's daughter artery name: 
+current node's father size: 1
+current node's father: 6 
+current node's father artery name: 'LCCA' 
+
+--------------------------------------- current node is 8
+current node's daughter size: 0
+current node's daughter: 
+current node's daughter artery name: 
+current node's father size: 1
+current node's father: 7 
+current node's father artery name: 'LSA' 
+
