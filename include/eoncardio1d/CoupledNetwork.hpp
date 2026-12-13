@@ -34,7 +34,14 @@ struct StepResult {
     }
 };
 
-struct VesselSnapshot { std::string label; Vector area, flow, previousArea; };
+struct VesselSnapshot {
+    std::string label;
+    Vector area, flow, previousArea;
+    // Physical cell centers and native static wall-law pressure (SI).
+    // staticPressurePa is empty for viscoelastic vessels: this diagnostic
+    // never presents an elastic-only value as their total wall pressure.
+    Vector positionM, staticPressurePa;
+};
 
 // A single transactional 1D network, with all terminal nodes marked external.
 // One command per port per step, in SI units. No implicit 0D coupling iteration

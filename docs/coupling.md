@@ -114,3 +114,7 @@ silently applied correction or a claim that every junction converges.
   EONCardio0D dynamic flow-injection ports, a shared-step coordinator and a
   closed-loop mass-balance benchmark. Then extend snapshots for history-bearing
   models, general multiport derivatives, subcycling and parallel execution.
+
+## GUI native field sampling
+
+`committedFields()` additionally exports native cell centers `positionM` and `staticPressurePa` from the actual arterial/venous wall law evaluated on committed cell area. Viscoelastic pressure is intentionally omitted until a full committed-history diagnostic is qualified. No pressure is reconstructed from interpolated endpoint values. The existing balanced taper test checks native reference pressure and spatial ordering; runtime qualification is pending CI.
