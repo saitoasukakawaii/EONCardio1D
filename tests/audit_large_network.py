@@ -19,13 +19,18 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def inventory(cfg, dx, pressure, load_pressure):
+def inventory(cfg, dx, pressure, load_pressure, mesh_plan=None):
     sigma = float(cfg['blood'].get('sigma', .5))
     values = []
     cells = 0
+    mesh_plan = {} if mesh_plan is None else mesh_plan.copy()
     for v in cfg['network']:
         length = float(v['L'])
         n = max(4, math.ceil(length/dx))
+        count = mesh_plan.pop(v['label'], n)
+        if type(count) is not int or count < n or count > 100000:
+            raise ValueError('invalid mesh count: ' + v['label'])
+        n = count
         cells += n
         rp = float(v['R0'] if 'R0' in v else v['Rp'])
         rd = rp if 'R0' in v else float(v['Rd'])
@@ -39,10 +44,12 @@ def inventory(cfg, dx, pressure, load_pressure):
             values.append(math.pi*r*r*ratio*ratio*length/n)
         if v.get('outletType') == 'wk3':
             values.append(float(v['Cc'])*load_pressure)
+    if mesh_plan:
+        raise ValueError("unknown vessels in mesh plan")
     return math.fsum(values), cells
 
 
-def audit(path, cfg, dx, period, cycles, pressure, load_pressure, strict):
+def audit(path, cfg, dx, period, cycles, pressure, load_pressure, strict, mesh_plan=None):
     x = np.genfromtxt(path, delimiter=',', names=True)
     if len(x) != cycles*200:
         raise ValueError(f'{path}: incomplete cycle records')
@@ -54,7 +61,7 @@ def audit(path, cfg, dx, period, cycles, pressure, load_pressure, strict):
         raise ValueError('cycle/time mismatch')
     if np.any(x['volume_1d'] <= 0) or any(np.any(x[n] <= 0) for n in x.dtype.names if n.endswith('_mid_area')):
         raise ValueError('nonpositive area or inventory')
-    initial,cells = inventory(cfg,dx,pressure,load_pressure)
+    initial,cells = inventory(cfg,dx,pressure,load_pressure,mesh_plan)
     balance = np.array([math.fsum([r['volume_1d'],r['storage_load'],-initial,-r['net_in'],r['net_distal']]) for r in x])
     if np.max(abs(balance-x['mass_error'])) > 1e-14:
         raise ValueError('independent ledger disagrees with exported ledger')

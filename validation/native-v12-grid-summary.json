@@ -1,0 +1,23 @@
+{
+  "full_audit_sha256": "5f120fc13b851d909b07394f36a3eefaf937b3f276183474dd5ffbf59fd42cc8",
+  "runs_columns": ["case", "mesh", "cells", "cycles", "steps", "retries", "max_sampled_balance_m3", "last_periodic_error", "csv_sha256", "log_sha256"],
+  "runs": [
+    ["matthys", "002", 2628, 24, 272838, 0, 2.1304572689340162e-17, 1.7895829224826957e-05, "bd121dccfe29cd4bd0ec362a79be69224440def858514c5356c479f7f2ff1d6e", "0ea6f16d912f76fb0806d0129e6de5fd7ce5ec73d36d0613541dcc93ee3d9adc"],
+    ["matthys", "local", 2293, 24, 311238, 0, 1.4582519219930035e-17, 1.7898001977222995e-05, "ce729638c526b5474b27b0d826b63e3506076ffad548c42f67016b08d7104f55", "921dde57a95044cb9b3e46473d5510f5584ab2643e2adf168eb47e278e8b0d63"],
+    ["adan", "002", 4494, 16, 170339, 0, 1.1343092535132798e-15, 1.8281306368741205e-05, "6f4e93c64d03e92fe28df7338042f268d451dc9b289d7f469d76574ddbcdcd95", "0f258b812f2101f5fd6afac612249476ee1728670580cef60cdf46d77c355d6e"],
+    ["adan", "local", 3642, 16, 335272, 0, 2.3863289816405953e-16, 1.7794669332442024e-05, "df77a72e2ba4e2aef773c73f67d78c7ec930974ca4475f556ae425a9487f83cb", "1f29768433889dc59ee82dcc89086de882c28f403f51314126997a1b35f8bd3e"]
+  ],
+  "comparisons_columns": ["case", "mesh_pair", "max_relative_l2_p", "max_relative_l2_q", "max_relative_l2_area", "max_relative_l2_all_channels", "worst_flow_vessel", "gate_1_percent"],
+  "comparisons": [
+    ["matthys", "008_vs_004", 0.0024672915834070904, 0.041363249752465664, 0.004425911880634549, 0.041363249752465664, "RightCarotid", false],
+    ["matthys", "004_vs_002", 0.0006833855051788366, 0.012394608929954249, 0.00036517419372421404, 0.012394608929954249, "RightCarotid", false],
+    ["matthys", "local_vs_002", 9.658343746940274e-05, 0.0012799544604653902, 2.3981715867909872e-05, 0.0012799544604653902, "LeftUlnar", true],
+    ["adan", "008_vs_004", 0.002519600987862741, 0.09096721994227534, 0.0026270926427523675, 0.09096721994227534, "left_gastric", false],
+    ["adan", "004_vs_002", 0.0010082204511319918, 0.04117313328050301, 0.0004008393091798549, 0.04117313328050301, "left_gastric", false],
+    ["adan", "local_vs_002", 0.0004150647981124746, 0.011185714592515023, 0.0001949822946394256, 0.011185714592515023, "left_gastric", false]
+  ],
+  "plan_sha256": {"matthys": "dcc6f96215ca7e1e350d0c6de9019603cb563b507f5265624ffab5eb69941225", "adan": "ac147ec0b92085f182b1f4e358abfea7497551a61ea9d910b3f242f54b0c6e55"},
+  "local_to_global_cellstep_ratio": {"matthys": 0.9953285290373022, "adan": 1.5951078972645696},
+  "limits": {"mass_m3": 1e-14, "periodic": 0.001, "grid_relative_l2": 0.01},
+  "interpretation": "All four new runs pass mass and two consecutive sampled periodic comparisons. Only Matthys local vs 2 mm passes the 1% difference gate; no certified mesh independence, formal convergence order, runtime speedup or literature closure."
+}
