@@ -1,6 +1,6 @@
-# Standalone interface preview (COUPLE1D-07)
+# Standalone interface preview (COUPLE1D-07, 15)
 
-This branch contains only the locally tested multiport algebra module and its independent synthetic test. The original 1D solver, transactional integration and 0D bridge are NOT imported here. It is not a production solver release and does not establish native network validation.
+This branch contains only the locally tested multiport algebra module, dimension-neutral hydraulic exchange contract and their independent synthetic tests. The original 1D solver, transactional integration and 0D bridge are NOT imported here. It is not a production solver release and does not establish native network validation.
 
 Build: `cmake -S preview -B build-preview && cmake --build build-preview && ctest --test-dir build-preview --output-on-failure`.
 
