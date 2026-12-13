@@ -182,9 +182,9 @@ if(HREATS_BUILD_TESTS)
         add_test(NAME coupling-mesh-plan COMMAND ${CMAKE_COMMAND}
             "-DEXE=$<TARGET_FILE:boileau-loaded-network>"
             "-DCONFIG=${CMAKE_CURRENT_SOURCE_DIR}/input/cca/cca.yaml"
-            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/mesh-plan-test"
+            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/mesh-plan-test" "-DPARALLEL=${USE_OpenMP}"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/check_mesh_plan.cmake")
-        set_tests_properties(coupling-mesh-plan PROPERTIES TIMEOUT 90)
+        set_tests_properties(coupling-mesh-plan PROPERTIES TIMEOUT 90 ENVIRONMENT "OMP_NUM_THREADS=2;OMP_DYNAMIC=FALSE")
         set(_loaded_parallel_arg)
         if(USE_OpenMP)
             set(_loaded_parallel_arg --parallel)

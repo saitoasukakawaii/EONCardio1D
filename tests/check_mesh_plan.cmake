@@ -3,9 +3,13 @@ if(NOT DEFINED EXE OR NOT DEFINED CONFIG OR NOT DEFINED WORK)
     message(FATAL_ERROR "missing mesh-plan test arguments")
 endif()
 file(MAKE_DIRECTORY "${WORK}")
+set(parallel_arg)
+if(PARALLEL)
+    set(parallel_arg --parallel)
+endif()
 file(WRITE "${WORK}/valid.yaml" "common_carotid_artery: 64\n")
 execute_process(COMMAND "${EXE}" "${CONFIG}" 0.004 1 "${WORK}/valid.csv"
-    --mesh-plan "${WORK}/valid.yaml" --balanced --strict-junction --direct-terminal
+    --mesh-plan "${WORK}/valid.yaml" --balanced --strict-junction --direct-terminal ${parallel_arg}
     RESULT_VARIABLE rc OUTPUT_VARIABLE log ERROR_VARIABLE err TIMEOUT 60)
 if(NOT rc EQUAL 0 OR NOT log MATCHES "mesh_cells \"common_carotid_artery\" 64" OR NOT EXISTS "${WORK}/valid.csv")
     message(FATAL_ERROR "valid mesh plan failed: ${rc}\n${log}\n${err}")
