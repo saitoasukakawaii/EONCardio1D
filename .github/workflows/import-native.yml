@@ -1,0 +1,29 @@
+name: Verify and import complete supplied native source
+on:
+  push:
+    branches: [native-import-staging-v5]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Import exact checked Git bundle into a new review branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          bundle="$RUNNER_TEMP/cardio-native.bundle"
+          cat import/part-{0,1,2,3,4,5} > "$bundle"
+          echo "55535fbe61011a7079cb34be639f7730d0fc9b8a0f880ed097ba4e6d75a0eb46  $bundle" | sha256sum -c -
+          git bundle verify "$bundle"
+          git fetch --no-tags "$bundle" refs/heads/main:refs/heads/verified-native
+          test "$(git rev-parse verified-native)" = f0ba26fe1cc767c7d666aa24cd73dd84c11c5f7c
+          git merge-base --is-ancestor 62882c6068e0a52c2960ab57749a72d0f401fa2e verified-native
+          git fsck --full --no-dangling
+          test "$(git ls-tree -r verified-native | wc -l)" = 355
+          git push origin verified-native:refs/heads/couple1d-native
