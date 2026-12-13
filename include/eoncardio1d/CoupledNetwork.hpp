@@ -25,6 +25,8 @@ struct StepResult {
     }
 };
 
+struct VesselSnapshot { std::string label; Vector area, flow, previousArea; };
+
 // A single transactional 1D network, with all terminal nodes marked external.
 // One command per port per step, in SI units. No implicit 0D coupling iteration
 // is performed here: a caller may repeat trialStep and only commit on convergence.
@@ -39,6 +41,8 @@ public:
     double volume() const noexcept;   // committed blood volume, m^3
     double maxDt() const noexcept;    // committed state CFL limit, including Ccfl
     bool hasTrial() const noexcept;
+    // Copies physical cell fields and viscoelastic history; never exposes a trial.
+    std::vector<VesselSnapshot> committedFields() const;
     StepResult trialStep(double dt, std::span<const PortCommand> commands);
     // Piecewise constant commands over an entire macro-step, with CFL subcycling.
     StepResult trialWindow(double dt, std::span<const PortCommand> commands,

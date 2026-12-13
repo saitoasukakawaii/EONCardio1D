@@ -31,7 +31,12 @@ void transactions(bool vein) {
     check(std::abs(r.volumeAfter-V)<1e-12*V,"rest volume");
     const double q=vein?1e-8:1e-7;
     const std::array commands{PortCommand{2,Control::outflow,0},PortCommand{1,Control::outflow,-q}};
+    net.rollback();
+    const auto original=net.committedFields();
     auto a=net.trialStep(dt,commands);
+    bool snapshotRejected=false;
+    try { (void)net.committedFields(); } catch(const std::logic_error&) {snapshotRejected=true;}
+    check(snapshotRejected,"uncommitted field snapshot exposed");
     check(net.time()==0 && net.volume()==V && net.hasTrial(),"trial mutated committed state");
     check(a.ports[0].fluxState.outflow==-q && a.ports[1].fluxState.outflow==0,"port orientation/order");
     check(std::abs(a.volumeAfter-V-dt*q)<1e-12*V,"finite-volume conservation");
@@ -42,7 +47,11 @@ void transactions(bool vein) {
     try { const std::array bad{PortCommand{1,Control::outflow,1.},PortCommand{2,Control::outflow,0}}; net.trialStep(dt,bad); }
     catch (const std::exception&) { failed=true; }
     check(failed && !net.hasTrial() && net.time()==0 && net.volume()==V,"failure rollback");
+    const auto recovered=net.committedFields();
+    check(original.size()==recovered.size() && original[0].area==recovered[0].area &&
+          original[0].flow==recovered[0].flow,"committed field snapshot did not roll back");
     const auto good=net.trialStep(dt,commands); net.commit();
+    check(net.committedFields()[0].area!=original[0].area,"commit did not update field snapshot");
     check(net.time()==dt && net.volume()==good.volumeAfter && !net.hasTrial(),"commit");
     net.trialStep(0.4*net.maxDt(),rest); net.rollback(); net.rollback();
     check(net.time()==dt && net.volume()==good.volumeAfter,"explicit rollback");

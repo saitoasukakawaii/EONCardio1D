@@ -183,3 +183,7 @@ python3 tests/audit_closed_loop.py closed-omp.csv
 ```
 
 The numerical-only option links the upstream production numerical source files without their YAML/JSON configuration parsers, for validation; regular integration can instead link the full EONCardio0D target.
+
+### v6 RK4 pressure coupling and phase convergence
+
+`include/eoncardio1d/RK4Coupling.hpp` provides a separate pressure-controlled RK4 bridge using actual integrated branch fluxes, including the upstream dynamic heart and valve models. It complements, rather than replaces, the BE flow-controlled adapter. `CycleMonitor.hpp` provides phase-matched waveform convergence and consecutive-cycle acceptance. See [native v6 qualification](validation/native-v6.md), [independent refinement audit](validation/native-v6-rk4-audit.json), and [20-cycle log](validation/native-v6-periodic.txt). The synthetic distributed benchmark is not a literature reproduction.

@@ -1,0 +1,29 @@
+Arteries number is: 2.
+Every node num of arteries is: [ [1, 2], [3, 4],  ].Max node number is: 4.
+construct artery artery!
+construct vein vein!
+cycle 1 error=unavailable worst_channel=0 stable=0 converged=0
+cycle 2 error=0.6784366446 worst_channel=116 stable=0 converged=0
+cycle 3 error=0.2960746389 worst_channel=118 stable=0 converged=0
+cycle 4 error=0.09397479893 worst_channel=107 stable=0 converged=0
+cycle 5 error=0.06728926861 worst_channel=107 stable=0 converged=0
+cycle 6 error=0.03673895695 worst_channel=107 stable=0 converged=0
+cycle 7 error=0.01923558686 worst_channel=120 stable=0 converged=0
+cycle 8 error=0.0130059319 worst_channel=120 stable=0 converged=0
+cycle 9 error=0.008694049853 worst_channel=120 stable=0 converged=0
+cycle 10 error=0.006905005124 worst_channel=107 stable=0 converged=0
+cycle 11 error=0.007047294338 worst_channel=107 stable=0 converged=0
+cycle 12 error=0.006286233292 worst_channel=107 stable=0 converged=0
+cycle 13 error=0.005226905314 worst_channel=107 stable=0 converged=0
+cycle 14 error=0.004163845352 worst_channel=107 stable=0 converged=0
+cycle 15 error=0.00322296559 worst_channel=107 stable=0 converged=0
+cycle 16 error=0.002443683235 worst_channel=107 stable=0 converged=0
+cycle 17 error=0.001824087174 worst_channel=107 stable=0 converged=0
+cycle 18 error=0.001344961143 worst_channel=107 stable=0 converged=0
+cycle 19 error=0.0009818609999 worst_channel=107 stable=1 converged=0
+cycle 20 error=0.0007109065954 worst_channel=107 stable=2 converged=1
+Mynard RK4 synthetic closed loop: time=16 steps=80591 n1=80591 n0=400591 rejected=0 max_drift_m3=8.378714388968e-16 max_port_exchange_m3=1.8994558332223e-17 max_static_work_J=3.173791914365e-13
+valve 0 opening [0,0.99999201744606]
+valve 1 opening [0,0.99999995572421]
+valve 2 opening [0,0.99996788463567]
+valve 3 opening [0,0.99999609986252]

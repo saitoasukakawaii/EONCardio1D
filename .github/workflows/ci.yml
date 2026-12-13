@@ -1,0 +1,33 @@
+name: Native C++ and Fortran validation
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        openmp: ["ON", "OFF"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: saitoasukakawaii/EONCardio0D
+          ref: 01d285332ca03dda19558f3aeb7b230e3ce13f57
+          path: upstream-cardio0d
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y gfortran pkg-config libeigen3-dev libyaml-cpp-dev libfftw3-dev libjsoncpp-dev
+      - run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+            -DHREATS_BUILD_TESTS=ON -DHREATS_NATIVE=OFF -DHREATS_STRICT_FP=ON \
+            -DUSE_OpenMP=${{ matrix.openmp }} -DEONCARDIO1D_ALLOW_FETCH_DEPS=OFF \
+            -DEONCARDIO0D_SOURCE_DIR="$PWD/upstream-cardio0d" -DBUILD_TESTING=OFF
+      - run: cmake --build build --parallel 2
+      - run: ctest --test-dir build --output-on-failure

@@ -187,6 +187,16 @@ double CoupledNetwork::time() const noexcept { return impl->clock.tstart; }
 double CoupledNetwork::volume() const noexcept { return impl->acceptedVolume; }
 double CoupledNetwork::maxDt() const noexcept { return impl->acceptedDt; }
 bool CoupledNetwork::hasTrial() const noexcept { return impl->trial.has_value(); }
+std::vector<VesselSnapshot> CoupledNetwork::committedFields() const {
+    if(hasTrial())throw std::logic_error("rollback or commit before sampling committed fields");
+    std::vector<VesselSnapshot> snapshots;snapshots.reserve(impl->plan->view().size());
+    for(const auto* v:impl->plan->view()) {
+        VesselSnapshot s{v->name,Vector(v->Aold.begin(),v->Aold.end()),Vector(v->Qold.begin(),v->Qold.end()),{}};
+        if(v->visco)s.previousArea=v->visco->previousArea;
+        snapshots.push_back(std::move(s));
+    }
+    return snapshots;
+}
 void CoupledNetwork::rollback() noexcept {
     auto& i=*impl;
     if (!i.trial) return;
