@@ -1,0 +1,111 @@
+{
+  "accepted_seeds": [
+    "RightCarotid"
+  ],
+  "deferred_seeds": [],
+  "baseline": {
+    "cells": 1325,
+    "predicted_min_cfl_s": 0.00017238333987189185,
+    "bottleneck": "CeliacIi",
+    "synchronous_cell_updates_per_s": 15372715.263373885,
+    "dyadic_cell_updates_per_s": 7732765.828708448,
+    "dyadic_ticks": 4
+  },
+  "global_target": {
+    "cells": 2628,
+    "predicted_min_cfl_s": 9.850476564108106e-05,
+    "bottleneck": "CeliacIi",
+    "synchronous_cell_updates_per_s": 53357824.525476605,
+    "dyadic_cell_updates_per_s": 34566855.50023741,
+    "dyadic_ticks": 4
+  },
+  "planned": {
+    "cells": 1422,
+    "predicted_min_cfl_s": 0.00017238333987189185,
+    "bottleneck": "CeliacIi",
+    "synchronous_cell_updates_per_s": 16498114.041145409,
+    "dyadic_cell_updates_per_s": 9432466.044621108,
+    "dyadic_ticks": 4
+  },
+  "max_sync_work": 53357824.525476605,
+  "min_predicted_cfl_s": 8.619166993594593e-05,
+  "profile_sha256": "f1c49153d8f32c557796be003a56b8225e60eaeb680b8352b541802107410e13",
+  "config_sha256": "31fccafe6c1a00dac66841ba21aceb49d0a721ceef5328b88efcf439d8fb450f",
+  "plan_sha256": "13d9dfbbf63b54e960d4494c1f5680a03b430c3f647c5db22f7301f4597730c5",
+  "baseline_waveforms": {
+    "cycles": 24,
+    "periodic": [
+      {
+        "channel": "LeftPosteriorTibial_mid_q",
+        "error": 2.7112410482204387e-05
+      },
+      {
+        "channel": "LeftPosteriorTibial_mid_q",
+        "error": 1.753816491263354e-05
+      }
+    ],
+    "sha256": "a501fd2aaf0cd5000c63d967d193ab767d01a24344e6a7b938fdcb9b8e7e54e7"
+  },
+  "target_waveforms": {
+    "cycles": 24,
+    "periodic": [
+      {
+        "channel": "LeftPosteriorTibial_mid_q",
+        "error": 2.7664981714216092e-05
+      },
+      {
+        "channel": "LeftPosteriorTibial_mid_q",
+        "error": 1.7895829224826957e-05
+      }
+    ],
+    "sha256": "bd121dccfe29cd4bd0ec362a79be69224440def858514c5356c479f7f2ff1d6e"
+  },
+  "scores": {
+    "AscendingAorta": 0.0008163166244395093,
+    "Innominate": 0.005472116070493722,
+    "RightCarotid": 0.012394608929954249,
+    "RightSubclavianI": 0.0012784014276919203,
+    "RightSubclavianIi": 0.0016449403140203875,
+    "RightRadial": 0.002089932133268402,
+    "RightUlnar": 0.0018395711106134497,
+    "AorticArchI": 0.0017559128580785682,
+    "LeftCarotid": 0.007494074177747528,
+    "AorticArchIi": 0.002209135290805787,
+    "LeftSubclavianI": 0.0016961561705893023,
+    "LeftSubclavianIi": 0.002443375262110422,
+    "LeftRadial": 0.002060927589581976,
+    "LeftUlnar": 0.002587607208890784,
+    "ThoracicAortaI": 0.002805726140513863,
+    "Intercostals": 0.0037952726764792746,
+    "ThoracicAortaIi": 0.002758539793930265,
+    "CeliacI": 0.004179082790783032,
+    "CeliacIi": 0.003365819394041052,
+    "Splenic": 0.0021828436932034563,
+    "Gastric": 0.0046497636763772505,
+    "Hepatic": 0.006080710572281197,
+    "AbdominalAortaI": 0.0037469344962180583,
+    "LeftRenal": 0.005331747011401696,
+    "AbdominalAortaIi": 0.004126351387821201,
+    "RightRenal": 0.008345716437094626,
+    "AbdominalAortaIii": 0.0036549904299369488,
+    "RightIliac-femoralI": 0.0033419490754803415,
+    "RightIliac-femoralIi": 0.004006739092331671,
+    "RightIliac-femoralIii": 0.0026831366009884925,
+    "LeftIliac-femoralI": 0.003422564256897667,
+    "LeftIliac-femoralIi": 0.0028768445061462034,
+    "LeftIliac-femoralIii": 0.002695133615029849,
+    "RightAnteriorTibial": 0.003286599375875515,
+    "RightPosteriorTibial": 0.003975893972655126,
+    "LeftPosteriorTibial": 0.003631873575610214,
+    "LeftAnteriorTibial": 0.002817561420544275
+  },
+  "policy": {
+    "threshold": 0.01,
+    "hops": 1,
+    "budget": 1.0,
+    "min_cfl_ratio": 0.5,
+    "base_dx": 0.004,
+    "target_dx": 0.002
+  },
+  "interpretation": "Sampled wave-speed proxy and offline mesh suggestion; no measured speedup or certified grid error."
+}

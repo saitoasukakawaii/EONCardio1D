@@ -517,6 +517,208 @@ StepResult CoupledNetwork::trialImpl(double dt, std::span<const PortCommand> com
         return result;
     } catch (...) { rollback(); throw; }
 }
+std::vector<VesselCfl> CoupledNetwork::committedCfl() const {
+    if(hasTrial())throw std::logic_error("CFL diagnostics require committed state");
+    std::vector<VesselCfl> out;
+    for(auto* v:impl->plan->view())out.push_back({v->name,static_cast<std::size_t>(v->M),impl->clock.CFL*v->getMinDtLocal()});
+    return out;
+}
+LocalStepResult CoupledNetwork::trialLocalWindow(double dt,std::span<const PortCommand> commands,
+                                                double fraction,std::size_t maxTicks) {
+    return trialLocalImpl(dt,commands,fraction,maxTicks,{});
+}
+LocalStepResult CoupledNetwork::trialLocalLoadedWindow(double dt,double input,std::span<const Outlet> loads,
+                                                      double fraction,std::size_t maxTicks) {
+    rollback();
+    const auto count=std::count_if(ports().begin(),ports().end(),[](const auto& p){return p.end==End::outlet;});
+    if(loads.empty()||loads.size()!=static_cast<std::size_t>(count)||ports().size()!=loads.size()+1||!std::isfinite(input))
+        throw std::invalid_argument("LTS requires one inlet and one R/RCR load per outlet");
+    for(const auto& l:loads){l.law.validate();if(!std::isfinite(l.pc)||!std::isfinite(l.q))throw std::invalid_argument("invalid LTS load state");}
+    std::vector<PortCommand> commands;
+    for(const auto& p:ports())commands.push_back({p.node,p.end==End::inlet?Control::outflow:Control::impedance,p.end==End::inlet?-input:0.});
+    return trialLocalImpl(dt,commands,fraction,maxTicks,loads);
+}
+LocalStepResult CoupledNetwork::trialLocalImpl(double dt,std::span<const PortCommand> commands,
+                                              double fraction,std::size_t maxTicks,std::span<const Outlet> loads) {
+    rollback();auto& i=*impl;const auto& vessels=i.plan->view();
+    const double start=time(),target=start+dt;
+    if(!std::isfinite(target)||target<=start||!i.valves.empty())
+        throw std::invalid_argument("LTS requires representable time and elastic network without valves");
+    if(commands.size()!=i.ports.size())throw std::invalid_argument("one LTS command per port required");
+    std::vector<const PortCommand*> ordered(i.ports.size(),nullptr);
+    for(const auto& command:commands) {
+        const auto pos=std::find_if(i.ports.begin(),i.ports.end(),[&](const PortInfo& p){return p.node==command.node;});
+        if(pos==i.ports.end()||ordered[pos-i.ports.begin()]||!std::isfinite(command.value)||
+           (command.control!=Control::pressure&&command.control!=Control::outflow&&command.control!=Control::absorbing&&
+            (loads.empty()||command.control!=Control::impedance)))
+            throw std::invalid_argument("invalid LTS port command; held pressure, flow or absorbing only");
+        ordered[pos-i.ports.begin()]=&command;
+    }
+    Vector limits;std::size_t maxCells=0,totalCells=0;
+    for(auto* v:vessels) {
+        if(v->visco)throw std::invalid_argument("LTS viscoelastic history is not qualified");
+        limits.push_back(i.clock.CFL*v->getMinDtLocal());
+        maxCells=std::max(maxCells,static_cast<std::size_t>(v->M));totalCells+=v->M;
+    }
+    const auto schedule=planLocalTime(dt,limits,fraction,maxTicks);
+    if(schedule.ticks>std::numeric_limits<std::uint64_t>::max()-i.clock.step||
+       totalCells>std::numeric_limits<std::size_t>::max()/schedule.ticks)
+        throw std::runtime_error("LTS step or work count overflow");
+    int workers=1;
+#ifdef _OPENMP
+    if(i.parallel)workers=std::min(omp_get_max_threads(),static_cast<int>(vessels.size()));
+#endif
+    std::vector<Workspace> scratch;for(int k=0;k<workers;++k)scratch.emplace_back(maxCells);
+    std::vector<std::exception_ptr> errors(vessels.size());
+    auto forVessels=[&](auto action) {
+        std::fill(errors.begin(),errors.end(),nullptr);
+#ifdef _OPENMP
+#pragma omp parallel for schedule(static) num_threads(workers) if(workers>1)
+#endif
+        for(int k=0;k<static_cast<int>(vessels.size());++k) {
+            try {
+                int worker=0;
+#ifdef _OPENMP
+                worker=omp_get_thread_num();
+#endif
+                action(static_cast<std::size_t>(k),scratch[worker]);
+            }catch(...){errors[k]=std::current_exception();}
+        }
+        for(auto& e:errors)if(e)std::rethrow_exception(e);
+    };
+    std::vector<BoundaryFluxRegister> registers(vessels.size());
+    Vector localH(vessels.size()),localResidual(vessels.size());
+    Impl::Trial saved;saved.next=i.clock;saved.saved.reserve(vessels.size());
+    for(auto* v:vessels)saved.saved.emplace_back(*v);
+    i.trial.emplace(std::move(saved));
+    try {
+        LocalStepResult result{};auto& r=result.step;
+        r.startTime=start;r.endTime=target;r.volumeBefore=volume();r.ports.resize(i.ports.size());
+        for(const auto& l:loads)result.loads.push_back({l});
+        std::vector<long double> distal(loads.size(),0.L);
+        result.vesselUpdates.assign(vessels.size(),0);
+        result.synchronousCellUpdates=totalCells*schedule.ticks;
+        auto& clock=i.trial->next;
+        for(std::size_t tick=0;tick<schedule.ticks;++tick) {
+            const double a=windowEndpoint(start,dt,tick,schedule.ticks),b=windowEndpoint(start,dt,tick+1,schedule.ticks),h=b-a;
+            if(!std::isfinite(h)||h<=0||a!=clock.tstart)throw std::runtime_error("unrepresentable LTS microtick");
+            forVessels([&](std::size_t k,Workspace& work) {
+                const auto stride=schedule.stride(k);if(tick%stride)return;
+                auto& v=*vessels[k];const double step=windowEndpoint(start,dt,tick+stride,schedule.ticks)-a;
+                if(!std::isfinite(step)||step<=0||step>i.clock.CFL*v.getMinDtLocal())
+                    throw std::runtime_error("local vessel CFL violation");
+                localH[k]=step;v.dataToOld();
+                v.reconstructCellBoundaryValue(v.Qold,v.Aold,
+#ifdef USE_TRANSPORT
+                    v.Psi,
+#endif
+                    step,work.reconstruction);
+                for(int j=0;j<v.M;++j) {
+                    if(!std::isfinite(v.cellAl_hat[j])||v.cellAl_hat[j]<=0||
+                       !std::isfinite(v.cellAr_hat[j])||v.cellAr_hat[j]<=0||
+                       !std::isfinite(v.cellQl_hat[j])||!std::isfinite(v.cellQr_hat[j]))
+                        throw std::runtime_error("invalid LTS reconstructed state");
+                    for(int side=0;side<2;++side) {
+                        const int face=j+side;const double area=side?v.cellAr_hat[j]:v.cellAl_hat[j];
+                        const double q=side?v.cellQr_hat[j]:v.cellQl_hat[j];
+                        const double speed=std::abs(q/area)+v.getWaveSpeed(area,v.A0Interface[face],v.betaInterface[face],v.rho);
+                        if(!std::isfinite(speed)||speed<=0||step>i.clock.CFL*v.dx/speed)
+                            throw std::runtime_error("LTS reconstructed face CFL violation");
+                    }
+                }
+            });
+            clock.tstart=b;clock.dt=h;++clock.step;
+            solveNodesInTeam(i.plan->data(),i.nodes,clock,{},true);
+            // Mandatory strict internal mass balance for asynchronous updates.
+            refineInternalNodes(*i.plan,i.nodes);
+            auditInternalNodes(*i.plan,i.nodes,h,i.clock.CFL);
+            std::size_t loadIndex=0;
+            for(std::size_t k=0;k<i.ports.size();++k) {
+                const auto& port=i.ports[k];auto command=*ordered[k];
+                if(command.control==Control::impedance) {
+                    const auto& l=result.loads.at(loadIndex).final;
+                    const auto affine=trialLoad(l.law,l.pc,0.,h);
+                    command.value=affine.pressure;command.impedance=affine.dPressureDFlow;
+                }
+                const auto sample=resolve(*vessels[i.vesselIds[k]],port.end,command);
+                if(command.control==Control::impedance) {
+                    auto& e=result.loads.at(loadIndex);auto& l=e.final;
+                    const auto state=trialLoad(l.law,l.pc,sample.outflow,h);
+                    const double dp=std::abs(sample.pressure-state.pressure);
+                    const double volume=h*sample.outflow;
+                    if(!std::isfinite(dp)||dp>1e-5||std::abs(volume-state.storageChange-state.distalVolume)>1e-18+1e-12*std::abs(volume))
+                        throw std::runtime_error("local R/RCR microtick closure failed");
+                    e.maxPressureResidual=std::max(e.maxPressureResidual,dp);
+                    distal[loadIndex]+=state.distalVolume;l.pc=state.nextPc;l.q=sample.outflow;
+                    ++loadIndex;
+                }
+                auto& e=r.ports[k];e.node=port.node;e.fluxState=sample;
+                e.outwardVolume+=h*sample.outflow;e.meanPressure+=h*sample.pressure;
+                e.outwardPressureWork+=h*sample.pressure*sample.outflow;
+                const double s=2.*((a-start)+.5*h)/(target-start)-1.;
+                e.outwardMoment+=s*h*sample.outflow;
+            }
+            // All connected domains see this one common node evaluation.
+            // Check the full local interval against the strongest face speed.
+            for(std::size_t k=0;k<vessels.size();++k) {
+                auto& v=*vessels[k];
+                const auto speed=[&](int face,double area,double q) {
+                    if(!std::isfinite(area)||area<=0||!std::isfinite(q))throw std::runtime_error("invalid LTS face state");
+                    const double c=v.getWaveSpeed(area,v.A0Interface[face],v.betaInterface[face],v.rho);
+                    const double s=std::abs(q/area)+c;
+                    if(!std::isfinite(c)||c<=0||!std::isfinite(s)||localH[k]>i.clock.CFL*v.dx/s)
+                        throw std::runtime_error("local face CFL violation");
+                };
+                speed(0,v.A0Star,v.Q0Star);speed(v.M,v.AMStar,v.QMStar);
+                registers[k].add(h,{v.Q0Star,v.QMStar,
+                    v.getFluxMomentum(v.Q0Star,v.A0Star,v.A0Interface[0],v.betaInterface[0],v.rho),
+                    v.getFluxMomentum(v.QMStar,v.AMStar,v.A0Interface[v.M],v.betaInterface[v.M],v.rho)});
+            }
+            forVessels([&](std::size_t k,Workspace& work) {
+                if((tick+1)%schedule.stride(k))return;
+                const auto average=registers[k].finish(localH[k]);
+                auto& v=*vessels[k];
+                const auto inventory=[&] {long double vol=0;for(double a:v.Aold)vol+=static_cast<long double>(a)*v.dx;return vol;};
+                const long double before=inventory();v.solverEuler(localH[k],work.euler,&average);
+                const long double after=inventory();
+                const double residual=double(after-before+static_cast<long double>(localH[k])*(average.rightA-average.leftA));
+                if(!std::isfinite(residual)||std::abs(residual)>1e-19+1e-12L*std::max(before,after))
+                    throw std::runtime_error("LTS vessel flux-register inventory failed");
+                localResidual[k]=std::max(localResidual[k],std::abs(residual));
+                ++result.vesselUpdates[k];
+            });
+            i.plan->validateState(clock);++r.substeps;
+        }
+        if(result.vesselUpdates!=schedule.updates||clock.tstart!=target)
+            throw std::logic_error("incomplete LTS synchronization");
+        for(std::size_t k=0;k<vessels.size();++k) {
+            result.cellUpdates+=result.vesselUpdates[k]*vessels[k]->M;
+            result.maxLocalVolumeResidual=std::max(result.maxLocalVolumeResidual,localResidual[k]);
+        }
+        for(auto& e:r.ports) {
+            r.outwardVolume+=e.outwardVolume;e.meanPressure/=(target-start);
+            if(!std::isfinite(e.outwardVolume)||!std::isfinite(e.meanPressure)||
+               !std::isfinite(e.outwardPressureWork)||!std::isfinite(e.outwardMoment))
+                throw std::runtime_error("nonfinite LTS port integral");
+        }
+        // Recompute each RCR inventory from actual endpoint pressures.
+        std::size_t loadIndex=0;
+        for(std::size_t k=0;k<i.ports.size();++k)if(!loads.empty()&&i.ports[k].end==End::outlet) {
+            auto& e=result.loads.at(loadIndex);const auto& l=loads[loadIndex];
+            e.distalVolume=double(distal[loadIndex]);e.storageChange=l.law.compliance*(e.final.pc-l.pc);
+            const double volume=r.ports[k].outwardVolume;
+            if(!std::isfinite(e.distalVolume)||!std::isfinite(e.storageChange)||
+               std::abs(volume-e.storageChange-e.distalVolume)>1e-16+1e-11*std::abs(volume))
+                throw std::runtime_error("local R/RCR macro inventory failed");
+            ++loadIndex;
+        }
+        r.volumeAfter=i.currentVolume();r.volumeResidual=r.volumeAfter-r.volumeBefore+r.outwardVolume;
+        const double tolerance=1e-18+1e-11*std::max(r.volumeBefore,r.volumeAfter);
+        if(!std::isfinite(r.volumeResidual)||std::abs(r.volumeResidual)>tolerance)
+            throw std::runtime_error("LTS synchronization inventory failed");
+        i.trial->volume=r.volumeAfter;i.trial->maxDt=i.limit();return result;
+    }catch(...){rollback();throw;}
+}
 Matrix CoupledNetwork::flowResponse(double dt,const Vector& flows,const Vector& scales,double fraction) {
     rollback();
     try {

@@ -46,16 +46,24 @@ struct Geometry {
     double pressure(std::size_t j,double a) const {return external+diastolic+beta(j)*(std::sqrt(a/area0(j))-1.);}
 };
 int main(int argc,char** argv)try {
-    if(argc<5)throw std::invalid_argument("usage: boileau-loaded-network ORIGINAL.yaml dx cycles output.csv [--parallel] [--balanced] [--strict-junction] [--direct-terminal] [--initial-pressure PA] [--initial-load-pressure PA] [--mesh-plan YAML]");
+    if(argc<5)throw std::invalid_argument("usage: boileau-loaded-network ORIGINAL.yaml dx cycles output.csv [--parallel] [--balanced] [--strict-junction] [--direct-terminal] [--initial-pressure PA] [--initial-load-pressure PA] [--mesh-plan YAML] [--local-time FACTOR] [--cfl-profile CSV]");
     const fs::path path=argv[1];const double dx=std::stod(argv[2]);const int cycles=std::stoi(argv[3]);
     if(!std::isfinite(dx)||dx<=0||cycles<=0||cycles>100)throw std::invalid_argument("invalid grid/cycles");
-    bool parallel=false, balanced=false, strictJunction=false, directTerminal=false;double initialPressure=0.;std::optional<double> initialLoadPressure;std::optional<fs::path> meshPlan;
+    bool parallel=false, balanced=false, strictJunction=false, directTerminal=false;double initialPressure=0.;std::optional<double> initialLoadPressure;std::optional<fs::path> meshPlan,cflProfile;double localFactor=0.;
     for(int i=5;i<argc;++i) {
         const std::string arg=argv[i];
         if(arg=="--parallel")parallel=true;
         else if(arg=="--balanced")balanced=true;
         else if(arg=="--strict-junction")strictJunction=true;
         else if(arg=="--direct-terminal")directTerminal=true;
+        else if(arg=="--local-time" && i+1<argc) {
+            if(localFactor!=0.)throw std::invalid_argument("duplicate LTS factor");
+            localFactor=std::stod(argv[++i]);
+            if(!std::isfinite(localFactor)||localFactor<1.||localFactor>64.)throw std::invalid_argument("LTS factor must be in [1,64]");
+        }
+        else if(arg=="--cfl-profile" && i+1<argc) {
+            if(cflProfile)throw std::invalid_argument("duplicate CFL profile");cflProfile=argv[++i];
+        }
         else if(arg=="--mesh-plan" && i+1<argc) {
             if(meshPlan)throw std::invalid_argument("duplicate mesh plan");meshPlan=argv[++i];
         }
@@ -63,6 +71,8 @@ int main(int argc,char** argv)try {
         else if(arg=="--initial-load-pressure" && i+1<argc)initialLoadPressure=std::stod(argv[++i]);
         else throw std::invalid_argument("unknown option: "+arg);
     }
+    if(localFactor>0.&&(!strictJunction||!directTerminal))throw std::invalid_argument("LTS benchmark requires strict junction and direct terminal options");
+    if(cflProfile&&*cflProfile==fs::path(argv[4]))throw std::invalid_argument("CFL profile must differ from trajectory file");
     if(!std::isfinite(initialPressure)||(initialLoadPressure&&!std::isfinite(*initialLoadPressure)))throw std::invalid_argument("invalid initial pressure");
     auto cfg=YAML::LoadFile(path.string());auto vessels=cfg["network"];
     std::map<std::string,int> cellOverrides;
@@ -142,20 +152,35 @@ int main(int argc,char** argv)try {
     if(meshPlan)for(const auto& g:geometry)std::cout<<"mesh_cells "<<std::quoted(g.label)<<' '<<g.cells<<'\n';
     // Explicit initial inventory enables independent recomputation of the ledger.
     std::cout<<std::setprecision(17)<<"initial_pressure_pa="<<initialPressure<<" initial_inventory_m3="<<double(initial)<<'\n';
-    std::size_t steps=0,rejects=0,iters=0,networkTrials=0;constexpr int samples=200;
+    std::size_t steps=0,rejects=0,iters=0,networkTrials=0,localTicks=0,cellUpdates=0,allFastUpdates=0;constexpr int samples=200;
+    const auto cflStart=net.committedCfl();auto cflMin=cflStart;
+    double maxLocalMass=0.;
+    const auto recordCfl=[&]{if(cflProfile){auto now=net.committedCfl();for(std::size_t i=0;i<now.size();++i)cflMin[i].limit=std::min(cflMin[i].limit,now[i].limit);}};
     for(int beat=0;beat<cycles;++beat){
         for(int k=1;k<=samples;++k){
             const double phase=double(k)/samples,target=(beat+phase)*inlet->t.back();
             while(net.time()<target){
-                const double dt=std::min(.75*net.maxDt(),target-net.time());
-                auto r=retryStep(net.time(),dt,[&](double h){return directTerminal?advanceLoadedNetworkDirect(net,loads,h,inlet->at(net.time()+.5*h)):advanceLoadedNetwork(net,loads,h,inlet->at(net.time()+.5*h));},RetryPolicy{std::min(dt,1e-13),.5,16});
-                ++steps;rejects+=r.rejectedAttempts;iters+=r.result.iterations;networkTrials+=r.result.networkTrials;
-                std::size_t j=0;for(std::size_t p=0;p<net.ports().size();++p){
-                    const auto& port=r.result.step.ports[p];if(net.ports()[p].end==End::inlet)in-=port.outwardVolume;
-                    else{distal+=r.result.loads[j].distalVolume;maxPressure=std::max(maxPressure,std::abs(port.meanPressure-r.result.loads[j++].pressure));}
+                const double dt=std::min((localFactor>0.?localFactor:.75)*net.maxDt(),target-net.time());
+                if(localFactor>0.) {
+                    auto r=retryStep(net.time(),dt,[&](double h){return advanceLoadedNetworkLocal(net,loads,h,inlet->at(net.time()+.5*h));},RetryPolicy{std::min(dt,1e-13),.5,16});
+                    const auto& t=r.result;++steps;rejects+=r.rejectedAttempts;++networkTrials;
+                    localTicks+=t.step.substeps;cellUpdates+=t.cellUpdates;allFastUpdates+=t.synchronousCellUpdates;
+                    maxLocalMass=std::max(maxLocalMass,t.maxLocalVolumeResidual);
+                    std::size_t j=0;for(std::size_t p=0;p<net.ports().size();++p){
+                        if(net.ports()[p].end==End::inlet)in-=t.step.ports[p].outwardVolume;
+                        else{distal+=t.loads[j].distalVolume;maxPressure=std::max(maxPressure,t.loads[j++].maxPressureResidual);}
+                    }
+                }else {
+                    auto r=retryStep(net.time(),dt,[&](double h){return directTerminal?advanceLoadedNetworkDirect(net,loads,h,inlet->at(net.time()+.5*h)):advanceLoadedNetwork(net,loads,h,inlet->at(net.time()+.5*h));},RetryPolicy{std::min(dt,1e-13),.5,16});
+                    ++steps;rejects+=r.rejectedAttempts;iters+=r.result.iterations;networkTrials+=r.result.networkTrials;
+                    std::size_t j=0;for(std::size_t p=0;p<net.ports().size();++p){
+                        const auto& port=r.result.step.ports[p];if(net.ports()[p].end==End::inlet)in-=port.outwardVolume;
+                        else{distal+=r.result.loads[j].distalVolume;maxPressure=std::max(maxPressure,std::abs(port.meanPressure-r.result.loads[j++].pressure));}
+                    }
                 }
                 maxDrift=std::max(maxDrift,double(std::abs(net.volume()+storage()-initial-in+distal)));
             }
+            recordCfl();
             out<<beat+1<<','<<phase<<','<<net.time()<<','<<net.volume()<<','<<double(storage())<<','<<double(in)<<','<<double(distal)<<','<<double(net.volume()+storage()-initial-in+distal);
             const auto fields=net.committedFields();for(std::size_t j=0;j<fields.size();++j){
                 const auto& f=fields[j];const auto& g=geometry[j];const auto n=f.area.size();
@@ -169,5 +194,12 @@ int main(int argc,char** argv)try {
     }
     out.close();if(!out)throw std::runtime_error("network CSV write failed");
     std::cout<<std::setprecision(17)<<"cycles="<<cycles<<" steps="<<steps<<" retries="<<rejects<<" Newton_iterations="<<iters<<" accepted_step_network_trials="<<networkTrials<<" max_mass_drift_m3="<<maxDrift<<" max_pressure_residual_pa="<<maxPressure<<'\n';
+    if(localFactor>0.)std::cout<<"local_time_factor="<<localFactor<<" microticks="<<localTicks<<" cell_updates="<<cellUpdates<<" all_fast_updates="<<allFastUpdates<<" max_local_mass_m3="<<maxLocalMass<<'\n';
+    if(cflProfile) {
+        std::ofstream profile(*cflProfile);if(!profile)throw std::runtime_error("cannot open CFL profile");
+        profile<<std::setprecision(17)<<"label,cells,initial_limit_s,sampled_min_limit_s\n";
+        for(std::size_t k=0;k<cflStart.size();++k)profile<<std::quoted(cflStart[k].label)<<','<<cflStart[k].cells<<','<<cflStart[k].limit<<','<<cflMin[k].limit<<'\n';
+        profile.close();if(!profile)throw std::runtime_error("CFL profile write failed");
+    }
     if(maxDrift>(strictJunction?1e-14:1e-12)||maxPressure>1e-5)throw std::runtime_error("network ledger failed");return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

@@ -4,6 +4,8 @@
 #include "Exchange.hpp"
 #include "PressureWaveform.hpp"
 #include "VenousValve.hpp"
+#include "LocalTime.hpp"
+#include "TerminalLoad.hpp"
 #include <memory>
 #include <span>
 #include <string>
@@ -34,6 +36,18 @@ struct StepResult {
     }
 };
 
+struct VesselCfl { std::string label; std::size_t cells; double limit; };
+struct LocalLoadResult {
+    Outlet final;
+    double distalVolume=0, storageChange=0, maxPressureResidual=0;
+};
+struct LocalStepResult {
+    StepResult step;
+    std::vector<std::size_t> vesselUpdates;
+    std::size_t cellUpdates=0, synchronousCellUpdates=0;
+    double maxLocalVolumeResidual=0;
+    std::vector<LocalLoadResult> loads; // ordered by outlet, populated only for loaded LTS
+};
 struct VesselSnapshot { std::string label; Vector area, flow, previousArea; };
 
 // A single transactional 1D network, with all terminal nodes marked external.
@@ -57,6 +71,19 @@ public:
     void restoreCommitted(const std::string& payload);
     // Copies physical cell fields and viscoelastic history; never exposes a trial.
     std::vector<VesselSnapshot> committedFields() const;
+    // Local CFL diagnostics at committed state only.
+    std::vector<VesselCfl> committedCfl() const;
+    // Experimental dyadic LTS: frozen local Hancock predictors,
+    // shared microtick node solves, separately integrated A/Q boundary fluxes.
+    // Elastic vessels, stateless held external conditions only. No higher
+    // order or stability claim beyond the tested regime. Entire window rolls back.
+    LocalStepResult trialLocalWindow(double dt,std::span<const PortCommand> commands,
+                                     double fraction=.5,std::size_t maxTicks=1024);
+    // One prescribed inward flow, ordered R/RCR loads at all outlets.
+    // Input loads are immutable. Evolve copies at every shared microtick;
+    // caller must publish final loads together with the accepted network.
+    LocalStepResult trialLocalLoadedWindow(double dt,double input,std::span<const Outlet> loads,
+                                           double fraction=.5,std::size_t maxTicks=1024);
     StepResult trialStep(double dt, std::span<const PortCommand> commands);
     // Piecewise constant commands over an entire macro-step, with CFL subcycling.
     StepResult trialWindow(double dt, std::span<const PortCommand> commands,
@@ -77,6 +104,8 @@ private:
     StepResult trialImpl(double dt, std::span<const PortCommand> commands,
                          bool subcycle, double cflFraction, std::size_t maxSubsteps,
                          const PressureWaveform* waveform=nullptr);
+    LocalStepResult trialLocalImpl(double dt,std::span<const PortCommand> commands,
+                                  double fraction,std::size_t maxTicks,std::span<const Outlet> loads);
     struct Impl;
     std::unique_ptr<Impl> impl;
 };

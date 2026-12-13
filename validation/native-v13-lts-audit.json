@@ -1,0 +1,96 @@
+{
+  "matthys": {
+    "parallel_raw_sha256": "079c7e40087ee7e72960d33fb8ae715def4eac225d736118dfd355f1e0db5aad",
+    "vessels": 37,
+    "outlets": 16,
+    "cells": 1325,
+    "period_s": 0.827,
+    "macro_steps": 2400,
+    "microticks": 9600,
+    "retries": 0,
+    "cell_updates": 6397945,
+    "same_microgrid_all_fast_updates": 12720000,
+    "work_ratio": 0.5029830974842767,
+    "independent_sampled_mass_m3": 1.5424046453027182e-17,
+    "max_solver_mass_m3": 1.542693579490683e-17,
+    "max_local_mass_m3": 1.4889578182349111e-21,
+    "max_terminal_pressure_residual_pa": 1.059743226505816e-08,
+    "first_cycle_worst_relative_l2": {
+      "p": {
+        "channel": "RightRenal_mid_p",
+        "relative_l2": 0.00017702469881992501
+      },
+      "q": {
+        "channel": "RightRenal_mid_q",
+        "relative_l2": 0.001738673402035465
+      },
+      "area": {
+        "channel": "RightRenal_mid_area",
+        "relative_l2": 1.6360031700981134e-05
+      },
+      "terminal": {
+        "channel": "load13_q",
+        "relative_l2": 0.000495954009837109
+      }
+    },
+    "cfl_profile_estimate": {
+      "cells": 1325,
+      "predicted_min_cfl_s": 0.00017238333987189185,
+      "bottleneck": "CeliacIi",
+      "synchronous_cell_updates_per_s": 15372715.263373885,
+      "dyadic_cell_updates_per_s": 7732765.828708448,
+      "dyadic_ticks": 4
+    },
+    "raw_sha256": "079c7e40087ee7e72960d33fb8ae715def4eac225d736118dfd355f1e0db5aad",
+    "log_sha256": "8df9f2b3279bde7ba35b33c66cc3972b2d7f14ad85c30fa952a2a9088ba6c4da",
+    "reference_sha256": "a501fd2aaf0cd5000c63d967d193ab767d01a24344e6a7b938fdcb9b8e7e54e7",
+    "interpretation": "one-cycle comparison, changed temporal grid and forcing quadrature; work proxy, not timing"
+  },
+  "adan": {
+    "parallel_raw_sha256": "18e350e515fadbb24946d29c19964786a7a8fcdb66375dec26cd1d78e321c6bc",
+    "vessels": 77,
+    "outlets": 31,
+    "cells": 2284,
+    "period_s": 1.0,
+    "macro_steps": 4031,
+    "microticks": 15877,
+    "retries": 0,
+    "cell_updates": 14449346,
+    "same_microgrid_all_fast_updates": 36263068,
+    "work_ratio": 0.3984590051784918,
+    "independent_sampled_mass_m3": 3.2559946492455305e-17,
+    "max_solver_mass_m3": 3.256271920186858e-17,
+    "max_local_mass_m3": 2.2771345223047194e-21,
+    "max_terminal_pressure_residual_pa": 1.1736119631677866e-08,
+    "first_cycle_worst_relative_l2": {
+      "p": {
+        "channel": "tibiofibular_trunk_L_mid_p",
+        "relative_l2": 0.000275766362424216
+      },
+      "q": {
+        "channel": "left_gastric_mid_q",
+        "relative_l2": 0.008424340179036375
+      },
+      "area": {
+        "channel": "tibiofibular_trunk_L_mid_area",
+        "relative_l2": 0.00010572230379955863
+      },
+      "terminal": {
+        "channel": "load3_q",
+        "relative_l2": 0.0016130979496820996
+      }
+    },
+    "cfl_profile_estimate": {
+      "cells": 2284,
+      "predicted_min_cfl_s": 0.00010880525064079307,
+      "bottleneck": "thoracic_aorta_VI",
+      "synchronous_cell_updates_per_s": 41983268.02334826,
+      "dyadic_cell_updates_per_s": 13271418.350638108,
+      "dyadic_ticks": 4
+    },
+    "raw_sha256": "18e350e515fadbb24946d29c19964786a7a8fcdb66375dec26cd1d78e321c6bc",
+    "log_sha256": "d15420624a290c99fbdf8a24f9db453e054878804c8cc58410149b442a3806ae",
+    "reference_sha256": "ddf1b07b07507511874b0822c4115030a9bb06c4782be8066c9ce69c34d52c6b",
+    "interpretation": "one-cycle comparison, changed temporal grid and forcing quadrature; work proxy, not timing"
+  }
+}

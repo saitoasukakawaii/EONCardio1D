@@ -228,3 +228,16 @@ The existing outer-Newton driver remains the default/reference. Select
 See [v11 methods and qualification](validation/native-v11.md) and
 [raw-data audit metrics](validation/native-v11-large-audit.json). Long strict
 mass and sampled periodic gates passed; the 1% grid flow gate remains open.
+
+### Experimental native LTS (v13)
+
+`trialLocalWindow()` and `advanceLoadedNetworkLocal()` provide synchronized
+macro-windows with dyadic per-vessel steps and conservative shared microtick
+boundary flux registers. The opt-in benchmark option `--local-time 2` uses
+native R/RCR updates on the same microticks; use with
+`--strict-junction --balanced --direct-terminal`. `--cfl-profile FILE` exports
+phase-sampled local CFL limits for the offline `tests/plan_cfl_budget.py` tool.
+The established synchronous default is unchanged. See
+[algorithm, limits and independent evidence](validation/native-v13.md).
+Elastic LTS is experimental; long-cycle, general waveform/0D coupling and
+higher-order time qualification remain open.
