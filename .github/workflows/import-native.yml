@@ -26,4 +26,21 @@ jobs:
           git merge-base --is-ancestor 62882c6068e0a52c2960ab57749a72d0f401fa2e verified-native
           git fsck --full --no-dangling
           test "$(git ls-tree -r verified-native | wc -l)" = 355
-          git push origin verified-native:refs/heads/couple1d-native
+          # The Actions token cannot create workflow files. Import the source
+          # snapshots only; an authorized GitHub API commit adds CI separately.
+          original="$(git rev-list --all --grep='^Import original EONCardio1D source and supplied examples unchanged
+)"
+          test "$(git ls-tree -r "$original" | wc -l)" = 314
+          git worktree add --detach "$RUNNER_TEMP/native-source" 62882c6068e0a52c2960ab57749a72d0f401fa2e
+          cd "$RUNNER_TEMP/native-source"
+          git config user.name "EONCardio1D source import"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git read-tree --reset -u "$original"
+          git diff --cached --quiet "$original"
+          git commit -m "Import all 314 original supplied files unchanged"
+          git read-tree --reset -u verified-native
+          git rm -r -- .github/workflows
+          git commit -m "Import complete validated v5 source snapshot; CI via authorized API"
+          test "$(git ls-tree -r HEAD | wc -l)" = 353
+          git diff --quiet verified-native HEAD -- . ':!.github/workflows'
+          git push origin HEAD:refs/heads/couple1d-native
