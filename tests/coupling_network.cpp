@@ -1,0 +1,124 @@
+#include "eoncardio1d/CoupledNetwork.hpp"
+#include <yaml-cpp/yaml.h>
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <iostream>
+using namespace eon::cardio1d;
+void check(bool ok, const char* msg) { if (!ok) throw std::runtime_error(msg); }
+YAML::Node config(bool vein=false) {
+    auto c=YAML::Load(R"(
+blood: {rho: 1060, mu: 0.004, sigma: 0.5}
+solver: {Period: 1.0, Ccfl: 0.5}
+network:
+  - {label: tube, sn: 1, tn: 2, L: 0.1, M: 20, R0: 0.003, E: 700000, h0: 0.0003, Pd: 10000, inlet: external, outletType: external}
+)");
+    if (vein) {
+        auto v=c["network"][0]; v["vesselType"]="vein"; v["Pd"]=0;
+        v["Pext"]=66.661; v["Pinit"]=60.;
+    }
+    return c;
+}
+void transactions(bool vein) {
+    CoupledNetwork net(config(vein));
+    check(net.ports().size()==2 && net.ports()[0].end==End::inlet && net.ports()[1].end==End::outlet,"port topology");
+    const auto V=net.volume(), dt=0.4*net.maxDt();
+    const double p=vein?60.:10000.;
+    const std::array rest{PortCommand{1,Control::pressure,p},PortCommand{2,Control::pressure,p}};
+    auto r=net.trialStep(dt,rest);
+    check(std::abs(r.ports[0].fluxState.outflow)<1e-14,"rest inlet");
+    check(std::abs(r.ports[1].fluxState.outflow)<1e-14,"rest outlet");
+    check(std::abs(r.volumeAfter-V)<1e-12*V,"rest volume");
+    const double q=vein?1e-8:1e-7;
+    const std::array commands{PortCommand{2,Control::outflow,0},PortCommand{1,Control::outflow,-q}};
+    auto a=net.trialStep(dt,commands);
+    check(net.time()==0 && net.volume()==V && net.hasTrial(),"trial mutated committed state");
+    check(a.ports[0].fluxState.outflow==-q && a.ports[1].fluxState.outflow==0,"port orientation/order");
+    check(std::abs(a.volumeAfter-V-dt*q)<1e-12*V,"finite-volume conservation");
+    check(std::abs(a.volumeResidual)<1e-12*V,"volume residual");
+    auto b=net.trialStep(dt,commands);
+    check(a.volumeAfter==b.volumeAfter && a.ports[0].fluxState.pressure==b.ports[0].fluxState.pressure,"repeatability");
+    bool failed=false;
+    try { const std::array bad{PortCommand{1,Control::outflow,1.},PortCommand{2,Control::outflow,0}}; net.trialStep(dt,bad); }
+    catch (const std::exception&) { failed=true; }
+    check(failed && !net.hasTrial() && net.time()==0 && net.volume()==V,"failure rollback");
+    const auto good=net.trialStep(dt,commands); net.commit();
+    check(net.time()==dt && net.volume()==good.volumeAfter && !net.hasTrial(),"commit");
+    net.trialStep(0.4*net.maxDt(),rest); net.rollback(); net.rollback();
+    check(net.time()==dt && net.volume()==good.volumeAfter,"explicit rollback");
+}
+void implicitRCR() {
+    CoupledNetwork net(config());
+    constexpr double Rp=1e8, Rd=1e9, C=1e-10, Pv=8000.;
+    double Pc=10000., q=0.;
+    for (int step=0;step<20;++step) {
+        const double dt=0.35*net.maxDt();
+        bool accepted=false;
+        for (int iter=0;iter<15;++iter) {
+            const std::array commands{PortCommand{1,Control::outflow,-1e-7},PortCommand{2,Control::outflow,q}};
+            auto r=net.trialStep(dt,commands);
+            const auto& out=r.ports[1].fluxState;
+            const double denom=1+dt/(C*Rd);
+            const double nextPc=(Pc+dt*(q+Pv/Rd)/C)/denom;
+            const double residual=out.pressure-(nextPc+Rp*q);
+            if (std::abs(residual)<1e-6) {
+                check(std::abs(C*(nextPc-Pc)-dt*(q-(nextPc-Pv)/Rd))<1e-16,"RCR mass");
+                check(std::abs(r.volumeResidual)<1e-12*r.volumeBefore,"coupled mass");
+                Pc=nextPc; net.commit(); accepted=true; break;
+            }
+            q-=residual/(out.dPressureDOutflow-Rp-dt/(C*denom));
+        }
+        check(accepted,"RCR Newton did not converge");
+    }
+}
+void macroTransactions(bool vein,bool visco,bool parallel) {
+    auto cfg=config(vein);
+    cfg["solver"]["couplingParallel"]=parallel;
+    if(visco) {
+        cfg["solver"]["couplingElasticViscoPorts"]=true;
+        cfg["network"][0]["viscoelastic"]=true;
+    }
+    CoupledNetwork net(cfg);
+    const double dt=2.1*net.maxDt(), V=net.volume(), q=vein?1e-8:1e-7;
+    const std::array commands{PortCommand{1,Control::outflow,-q},PortCommand{2,Control::outflow,0}};
+    auto a=net.trialWindow(dt,commands,0.4);
+    check(a.substeps>1 && net.time()==0 && net.volume()==V,"macro transaction");
+    check(std::abs(a.ports[0].outwardVolume+dt*q)<1e-12*V,"per-port integrated flux");
+    check(std::abs(a.volumeResidual)<1e-11*V,"macro volume balance");
+    auto b=net.trialWindow(dt,commands,0.4);
+    check(a.volumeAfter==b.volumeAfter && a.ports[0].meanPressure==b.ports[0].meanPressure,"macro repeatability");
+    bool failed=false;
+    try { net.trialWindow(dt,commands,0.4,1); } catch(const std::runtime_error&) {failed=true;}
+    check(failed && !net.hasTrial() && net.time()==0 && net.volume()==V,"partial macro rollback");
+    auto J=net.flowResponse(dt,Vector{-q,0},Vector{q,q},0.4);
+    check(J.size()==2 && J[0].size()==2 && J[0][0]<0 && J[1][1]<0 && !net.hasTrial(),"native response");
+    auto c=net.trialWindow(dt,commands,0.4);
+    check(c.volumeAfter==a.volumeAfter && c.ports[0].meanPressure==a.ports[0].meanPressure,"rollback including history");
+    net.commit(); check(net.time()==dt && net.volume()==c.volumeAfter,"macro commit");
+}
+void parallelComparison() {
+    auto c=YAML::Load(R"(
+blood: {rho: 1060, mu: 0.004, sigma: 0.5}
+solver: {Period: 1.0, Ccfl: 0.5}
+network:
+  - {label: tube1, sn: 1, tn: 2, L: 0.05, M: 10, R0: 0.003, E: 700000, h0: 0.0003, Pd: 10000, inlet: external}
+  - {label: tube2, sn: 2, tn: 3, L: 0.05, M: 10, R0: 0.003, E: 700000, h0: 0.0003, Pd: 10000, outletType: external}
+)");
+    CoupledNetwork serial(c);
+    c["solver"]["couplingParallel"]=true;
+    CoupledNetwork parallel(c);
+    const std::array cmd{PortCommand{1,Control::outflow,-1e-7},PortCommand{3,Control::outflow,0}};
+    for(int j=0;j<3;++j) {
+        double dt=1.2*std::min(serial.maxDt(),parallel.maxDt());
+        auto a=serial.trialWindow(dt,cmd,0.4),b=parallel.trialWindow(dt,cmd,0.4);
+        check(a.substeps==b.substeps && a.volumeAfter==b.volumeAfter,"parallel volume equivalence");
+        for(std::size_t k=0;k<a.ports.size();++k)
+            check(a.ports[k].meanPressure==b.ports[k].meanPressure,"parallel pressure equivalence");
+        serial.commit();parallel.commit();
+    }
+}
+int main() try { transactions(false); transactions(true); implicitRCR();
+    macroTransactions(false,false,false); macroTransactions(true,false,false);
+    macroTransactions(false,true,false); macroTransactions(false,false,true); parallelComparison();
+    std::cout<<"coupled network checks passed\n"; return 0;
+} catch(const std::exception& e) { std::cerr<<e.what()<<'\n'; return 1; }

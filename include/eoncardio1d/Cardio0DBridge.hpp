@@ -2,6 +2,8 @@
 #include "ClosedLoop.hpp"
 #include <eoncardio0d/cardio.hpp>
 #include <numeric>
+#include <exception>
+#include <type_traits>
 #include <optional>
 #include <set>
 
@@ -31,8 +33,9 @@ public:
         for(const auto& node:config.nodes)
             if(node.activation==Activation::pressure || node.qsource!=0)
                 throw std::invalid_argument("closed 0D bridge cannot contain fixed pressure or external sources");
-        std::set<std::size_t> used;
+        std::set<std::size_t> used, usedPorts;
         for(const auto& p:ports) {
+            if(!usedPorts.insert(p.node).second) throw std::invalid_argument("duplicate 1D port ID");
             const auto b=std::find_if(bindings.begin(),bindings.end(),[&](const auto& x){return x.port==p.node;});
             if(b==bindings.end()) throw std::invalid_argument("missing 0D binding");
             const auto node=std::find_if(config.nodes.begin(),config.nodes.end(),[&](const auto& n){return n.name==b->node0d;});
@@ -51,6 +54,11 @@ public:
     void rollback() noexcept {pending.reset();}
     void commit() {
         if(!pending) throw std::logic_error("no 0D trial to commit");
+        commitPrepared();
+    }
+    void commitPrepared() noexcept {
+        static_assert(std::is_nothrow_move_assignable_v<eon::cardio::State>);
+        if(!pending) std::terminate();
         accepted=std::move(*pending); acceptedTime=pendingTime; pending.reset();
     }
     LumpedTrial trialStep(double dt,const Vector& flow1d) {

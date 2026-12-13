@@ -49,6 +49,8 @@ public:
                         double cflFraction=0.8);
     void rollback() noexcept;
     void commit();
+    // Internal two-phase commit contract: call only after hasTrial() is true.
+    void commitPrepared() noexcept;
 private:
     StepResult trialImpl(double dt, std::span<const PortCommand> commands,
                          bool subcycle, double cflFraction, std::size_t maxSubsteps);

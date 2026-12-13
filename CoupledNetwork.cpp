@@ -1,0 +1,304 @@
+#include "eoncardio1d/CoupledNetwork.hpp"
+#include "VesselPlan.h"
+#include "eoncardio1d/JunctionAudit.hpp"
+#include <array>
+#include <climits>
+#include <exception>
+#include <cmath>
+#include <limits>
+#include <optional>
+#include <set>
+
+namespace eon::cardio1d {
+namespace {
+// All these arrays are owned by NetworkStorage. Preserve the allocation and
+// restore contents, never invalidate any of the Artery spans.
+auto mutableFields(Artery& v) {
+    return std::array{v.Aold,v.Qold,v.U,v.c,v.P,v.WSS,v.deltaA,v.deltaQ,
+                      v.cellAl_hat,v.cellAr_hat,v.cellQl_hat,v.cellQr_hat};
+}
+struct SavedVessel {
+    std::array<std::vector<double>,12> fields;
+    std::vector<double> previousArea;
+    double a0,am,q0,qm,maxSpeed,c0d;
+    int badCell;
+    explicit SavedVessel(Artery& v) : a0(v.A0Star),am(v.AMStar),q0(v.Q0Star),qm(v.QMStar),
+        maxSpeed(v.maxCharacteristicSpeed),c0d(v.C0D),badCell(v.badCell) {
+        auto f=mutableFields(v);
+        for (std::size_t i=0;i<f.size();++i) fields[i].assign(f[i].begin(),f[i].end());
+        if (v.visco) previousArea=v.visco->previousArea;
+    }
+    void restore(Artery& v) const noexcept {
+        auto f=mutableFields(v);
+        for (std::size_t i=0;i<f.size();++i) std::copy(fields[i].begin(),fields[i].end(),f[i].begin());
+        if (v.visco) std::copy(previousArea.begin(),previousArea.end(),v.visco->previousArea.begin());
+        v.A0Star=a0; v.AMStar=am; v.Q0Star=q0; v.QMStar=qm;
+        v.maxCharacteristicSpeed=maxSpeed; v.C0D=c0d; v.badCell=badCell;
+    }
+};
+void validateConfig(const YAML::Node& cfg) {
+    const auto net=cfg["network"];
+    if (!net.IsSequence() || net.size()==0 || net.size()>INT_MAX/2)
+        throw std::invalid_argument("expected nonempty network");
+    if (!cfg["solver"].IsMap() || cfg["Pressurization"] || cfg["tuneWindKessel"] ||
+        cfg["testCase"].as<std::string>("default")!="default")
+        throw std::invalid_argument("coupling requires an ordinary network and solver map");
+    std::vector<std::array<int,2>> degree(2*net.size()+1);
+    std::set<std::string> labels;
+    int maxId=0;
+    for (const auto& v : net) {
+        const auto name=v["label"].as<std::string>();
+        const int sn=v["sn"].as<int>(), tn=v["tn"].as<int>();
+        if (name.empty() || !labels.insert(name).second || sn==tn || sn<1 || tn<1 ||
+            sn>=static_cast<int>(degree.size()) || tn>=static_cast<int>(degree.size()))
+            throw std::invalid_argument("invalid vessel label or node IDs");
+        if (v["stenosis"].as<bool>(false) || v["pressurization"].as<bool>(false))
+            throw std::invalid_argument("coupling does not support dynamic stenosis/pressurization");
+        for (auto key : {"R_proximal","R_distal"}) {
+            const double r=v[key].as<double>(0.0);
+            if (!std::isfinite(r) || r<0) throw std::invalid_argument("invalid junction resistance");
+        }
+        ++degree[sn][1]; ++degree[tn][0]; maxId=std::max({maxId,sn,tn});
+    }
+    for (int id=1;id<=maxId;++id) {
+        const auto [in,out]=degree[id];
+        if (!((in==0 && out==1) || (in==1 && out<=3) || (in==2 && out==1)))
+            throw std::invalid_argument("unsupported or missing topology node "+std::to_string(id));
+    }
+    for (const auto& v : net) {
+        const int sn=v["sn"].as<int>(), tn=v["tn"].as<int>();
+        if ((v["viscoelastic"].as<bool>(false) || v["phi_visco"]) &&
+            !cfg["solver"]["couplingElasticViscoPorts"].as<bool>(false))
+            throw std::invalid_argument("viscoelastic coupling requires explicit elastic-interface opt-in");
+        if ((degree[sn][0]==0 && v["inlet"].as<std::string>("")!="external") ||
+            (degree[tn][1]==0 && v["outletType"].as<std::string>("")!="external"))
+            throw std::invalid_argument("all terminal nodes must be explicitly external");
+    }
+}
+// Legacy junction kernels only print some root failures. Independently
+// check the actual numerical-flux states before the finite-volume update.
+void auditInternalNodes(const VesselPlan& plan,const std::vector<NetNode>& nodes,double dt,double cfl) {
+    for(const auto& node:nodes) {
+        if(node.boundaryType==NodeBase::COUPLED) continue;
+        std::array<JunctionFace,4> faces{};
+        std::size_t count=0;
+        auto add=[&](int id,bool inlet) {
+            auto& v=*plan.view().at(id);
+            const int cell=inlet?0:v.M-1,face=inlet?0:v.M;
+            const double sign=inlet?-1.:1.;
+            const double a=inlet?v.A0Star:v.AMStar, q=sign*(inlet?v.Q0Star:v.QMStar);
+            if(!std::isfinite(a) || a<=0 || !std::isfinite(q))
+                throw std::runtime_error("invalid junction flux state");
+            const double ai=inlet?v.cellAl_hat[cell]:v.cellAr_hat[cell];
+            const double qi=sign*(inlet?v.cellQl_hat[cell]:v.cellQr_hat[cell]);
+            const double c=v.getWaveSpeed(a,v.A0Interface[face],v.betaInterface[face],v.rho);
+            const double p=v.getPressure(a,v.A0Interface[face],v.betaInterface[face],v.Pext[cell],v.Pdiastole);
+            const double r=node.boundaryType==NodeBase::JUNCTIONRESISTANCE?(inlet?v.R_proximal:v.R_distal):0.;
+            const double head=(p-r*q)/v.rho+0.5*(q/a)*(q/a);
+            const double speed=std::abs(q/a)+c;
+            if(!std::isfinite(speed) || speed<=0 || dt>cfl*v.dx/speed)
+                throw std::runtime_error("internal junction face CFL violation");
+            faces.at(count++)={a,q,c,q/a+v.characteristic(a,face),qi/ai+v.characteristic(ai,face),head};
+        };
+        for(int id:node.fatherArteries) add(id,false);
+        for(int id:node.daughterArteries) add(id,true);
+        auditJunction(std::span<const JunctionFace>(faces.data(),count));
+    }
+}
+PortSample resolve(Artery& v, End end, const PortCommand& command) {
+    const bool inlet=end==End::inlet;
+    const int face=inlet?0:v.M, cell=inlet?0:v.M-1;
+    const double a=inlet?v.cellAl_hat[cell]:v.cellAr_hat[cell];
+    const double q=inlet?v.cellQl_hat[cell]:v.cellQr_hat[cell];
+    const auto result=solvePort(end,command.control,command.value,a,q,v.rho,
+        [&](double x){return v.characteristic(x,face);},
+        [&](double x){return v.getWaveSpeed(x,v.A0Interface[face],v.betaInterface[face],v.rho);},
+        [&](double x){return v.getPressure(x,v.A0Interface[face],v.betaInterface[face],v.Pext[cell],v.Pdiastole);},
+        [&](double p){return v.getAfromP(p,v.A0Interface[face],v.betaInterface[face],v.Pext[cell],v.Pdiastole);});
+    const double axial=axialSign(end)*result.outflow;
+    if (inlet) { v.A0Star=result.area; v.Q0Star=axial; }
+    else { v.AMStar=result.area; v.QMStar=axial; }
+    return result;
+}
+} // namespace
+
+struct CoupledNetwork::Impl {
+    std::unique_ptr<VesselPlan> plan;
+    std::vector<NetNode> nodes;
+    std::vector<PortInfo> ports;
+    std::vector<int> vesselIds;
+    TimeInfo clock{};
+    double acceptedVolume=0, acceptedDt=0;
+    bool parallel=false;
+    struct Trial {
+        std::vector<SavedVessel> saved;
+        TimeInfo next{};
+        double volume=0, maxDt=0;
+    };
+    std::optional<Trial> trial;
+    double currentVolume() const {
+        long double volume=0;
+        for (auto* v : plan->view()) for (double a : v->Aold) volume+=static_cast<long double>(a)*v->dx;
+        const double result=static_cast<double>(volume);
+        if (!std::isfinite(result) || result<=0) throw std::runtime_error("invalid network volume");
+        return result;
+    }
+    double limit() const {
+        const double dt=clock.CFL*getMinDtGlobal(plan->data(),static_cast<int>(plan->view().size()));
+        if (!std::isfinite(dt) || dt<=0) throw std::runtime_error("invalid committed CFL limit");
+        return dt;
+    }
+    explicit Impl(const YAML::Node& config) {
+#if defined(USE_TRANSPORT) || defined(USE_ADIOS2)
+        throw std::invalid_argument("transactional adapter requires transport and ADIOS2 disabled");
+#endif
+        validateConfig(config);
+        parallel=config["solver"]["couplingParallel"].as<bool>(false);
+        clock.Period=config["solver"]["Period"].as<double>(1.0);
+        clock.CFL=config["solver"]["Ccfl"].as<double>(0.9);
+        if (!std::isfinite(clock.Period) || clock.Period<=0 || !std::isfinite(clock.CFL) ||
+            clock.CFL<=0 || clock.CFL>1)
+            throw std::invalid_argument("invalid coupling clock");
+        clock.tmstps=1; // external ports have no fixed-period history
+        makeTopology(config["network"],nodes);
+        setJunctionsType(config,nodes);
+        plan=std::make_unique<VesselPlan>(config);
+        for(const auto* v:plan->view()) if(v->visco) {
+            for(double cv:v->visco->Cv) if(!std::isfinite(cv) || cv<0)
+                throw std::invalid_argument("invalid viscoelastic diffusion coefficient in coupling");
+        }
+        for (std::size_t i=0;i<nodes.size();++i) {
+            auto& n=nodes[i];
+            if (n.nodeType!=NodeBase::INLET && n.nodeType!=NodeBase::OUTLET) continue;
+            const bool inlet=n.nodeType==NodeBase::INLET;
+            const int v=inlet?n.daughterArteries.front():n.fatherArteries.front();
+            n.boundaryType=NodeBase::COUPLED;
+            vesselIds.push_back(v);
+            ports.push_back({i+1,plan->view()[v]->name,inlet?End::inlet:End::outlet});
+        }
+        if (ports.empty()) throw std::invalid_argument("no external ports");
+        acceptedVolume=currentVolume(); acceptedDt=limit();
+    }
+};
+CoupledNetwork::CoupledNetwork(const YAML::Node& config) : impl(std::make_unique<Impl>(config)) {}
+CoupledNetwork::~CoupledNetwork()=default;
+const std::vector<PortInfo>& CoupledNetwork::ports() const noexcept { return impl->ports; }
+double CoupledNetwork::time() const noexcept { return impl->clock.tstart; }
+double CoupledNetwork::volume() const noexcept { return impl->acceptedVolume; }
+double CoupledNetwork::maxDt() const noexcept { return impl->acceptedDt; }
+bool CoupledNetwork::hasTrial() const noexcept { return impl->trial.has_value(); }
+void CoupledNetwork::rollback() noexcept {
+    auto& i=*impl;
+    if (!i.trial) return;
+    for (std::size_t v=0;v<i.trial->saved.size();++v) i.trial->saved[v].restore(*i.plan->view()[v]);
+    i.trial.reset();
+}
+void CoupledNetwork::commit() {
+    if (!hasTrial()) throw std::logic_error("no trial to commit");
+    commitPrepared();
+}
+void CoupledNetwork::commitPrepared() noexcept {
+    auto& i=*impl;
+    if (!i.trial) std::terminate();
+    i.clock=i.trial->next; i.acceptedVolume=i.trial->volume; i.acceptedDt=i.trial->maxDt;
+    i.trial.reset();
+}
+StepResult CoupledNetwork::trialStep(double dt, std::span<const PortCommand> commands) {
+    return trialImpl(dt,commands,false,1.,1);
+}
+StepResult CoupledNetwork::trialWindow(double dt, std::span<const PortCommand> commands,
+                                       double cflFraction, std::size_t maxSubsteps) {
+    return trialImpl(dt,commands,true,cflFraction,maxSubsteps);
+}
+StepResult CoupledNetwork::trialImpl(double dt, std::span<const PortCommand> commands,
+    bool subcycle,double cflFraction,std::size_t maxSubsteps) {
+    rollback(); // all trials start from the same accepted state
+    auto& i=*impl;
+    const double target=time()+dt;
+    if (!std::isfinite(dt) || dt<=0 || (!subcycle && dt>i.acceptedDt) ||
+        !std::isfinite(target) || target<=time() || !std::isfinite(cflFraction) ||
+        cflFraction<=0 || cflFraction>1 || !maxSubsteps)
+        throw std::invalid_argument("invalid trial time or CFL violation");
+    if (commands.size()!=i.ports.size()) throw std::invalid_argument("one command per port required");
+    std::vector<const PortCommand*> ordered(i.ports.size(),nullptr);
+    for (const auto& command : commands) {
+        const auto pos=std::find_if(i.ports.begin(),i.ports.end(),[&](const PortInfo& p){return p.node==command.node;});
+        if (pos==i.ports.end() || ordered[pos-i.ports.begin()] || !std::isfinite(command.value))
+            throw std::invalid_argument("unknown, duplicate or nonfinite port command");
+        ordered[pos-i.ports.begin()]=&command;
+    }
+    Impl::Trial saved;
+    saved.next=i.clock;
+    saved.saved.reserve(i.plan->view().size());
+    for (auto* v : i.plan->view()) saved.saved.emplace_back(*v);
+    i.trial.emplace(std::move(saved));
+    try {
+        StepResult result{time(),target,volume(),0,0,0,{}};
+        result.ports.resize(i.ports.size());
+        double limit=i.acceptedDt;
+        while (i.trial->next.tstart<target) {
+            auto& next=i.trial->next;
+            if (result.substeps>=maxSubsteps || next.step==std::numeric_limits<std::uint64_t>::max())
+                throw std::runtime_error("substep limit reached");
+            const double remaining=target-next.tstart;
+            const double h=subcycle?std::min(remaining,cflFraction*limit):dt;
+            const double end=(!subcycle || h>=remaining)?target:next.tstart+h;
+            if (!std::isfinite(h) || h<=0 || end<=next.tstart)
+                throw std::runtime_error("substep time failed to advance");
+            next.dt=h; next.tstart=end; ++next.step;
+            auto boundaries=[&] {
+                for (auto* v : i.plan->view()) {
+                    for (int j=0;j<v->M;++j) {
+                        if (!std::isfinite(v->cellAl_hat[j]) || v->cellAl_hat[j]<=0 ||
+                            !std::isfinite(v->cellAr_hat[j]) || v->cellAr_hat[j]<=0 ||
+                            !std::isfinite(v->cellQl_hat[j]) || !std::isfinite(v->cellQr_hat[j]))
+                            throw std::runtime_error(v->name+": invalid reconstructed state");
+                    }
+                }
+                solveNodesInTeam(i.plan->data(),i.nodes,next,{},true);
+                auditInternalNodes(*i.plan,i.nodes,h,i.clock.CFL);
+                for (std::size_t k=0;k<i.ports.size();++k) {
+                    const auto& port=i.ports[k];
+                    const auto sample=resolve(*i.plan->view()[i.vesselIds[k]],port.end,*ordered[k]);
+                    const auto& v=*i.plan->view()[i.vesselIds[k]];
+                    const double faceLimit=i.clock.CFL*v.dx/(std::abs(sample.outflow/sample.area)+sample.waveSpeed);
+                    if (!std::isfinite(faceLimit) || h>faceLimit)
+                        throw std::runtime_error("external face CFL violation; retry with a smaller dt/fraction");
+                    auto& r=result.ports[k]; r.node=port.node; r.fluxState=sample;
+                    r.outwardVolume+=h*sample.outflow; r.meanPressure+=h*sample.pressure;
+                    r.outwardPressureWork+=h*sample.pressure*sample.outflow;
+                }
+            };
+            if (i.parallel) i.plan->advanceOneStepChecked(h,boundaries);
+            else i.plan->advanceOneStepSerial(h,boundaries);
+            i.plan->validateState(next);
+            limit=i.limit(); ++result.substeps;
+        }
+        for (auto& r:result.ports) {
+            result.outwardVolume+=r.outwardVolume; r.meanPressure/=dt;
+            if (!std::isfinite(r.outwardVolume) || !std::isfinite(r.meanPressure) || !std::isfinite(r.outwardPressureWork))
+                throw std::runtime_error("invalid integrated port response");
+        }
+        result.volumeAfter=i.currentVolume();
+        result.volumeResidual=result.volumeAfter-result.volumeBefore+result.outwardVolume;
+        if (!std::isfinite(result.volumeResidual)) throw std::runtime_error("invalid volume balance");
+        i.trial->volume=result.volumeAfter; i.trial->maxDt=limit;
+        return result;
+    } catch (...) { rollback(); throw; }
+}
+Matrix CoupledNetwork::flowResponse(double dt,const Vector& flows,const Vector& scales,double fraction) {
+    rollback();
+    try {
+        finiteVector(flows,ports().size()); finiteVector(scales,ports().size());
+        auto evaluate=[&](const Vector& q) {
+            std::vector<PortCommand> commands;
+            for (std::size_t k=0;k<q.size();++k) commands.push_back({ports()[k].node,Control::outflow,q[k]});
+            auto trial=trialWindow(dt,commands,fraction);
+            Vector p; for(const auto& r:trial.ports) p.push_back(r.meanPressure);
+            return p;
+        };
+        auto J=responseJacobian(flows,scales,evaluate);
+        rollback(); return J;
+    } catch (...) { rollback(); throw; }
+}
+} // namespace eon::cardio1d

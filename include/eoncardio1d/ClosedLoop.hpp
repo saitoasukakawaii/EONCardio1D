@@ -4,8 +4,8 @@
 
 namespace eon::cardio1d {
 // Dimension-neutral hydraulic driver. Adapters supply trialWindow/trialStep,
-// committed time/volume, port ordering, rollback and a non-failing prepared
-// commit. No dependency on the concrete 0D solver or YAML parser.
+// committed time/volume, port ordering, rollback and commitPrepared() noexcept.
+// The caller must exclusively own both adapters until the transaction ends. No dependency on the concrete 0D solver or YAML parser.
 struct LumpedTrial { Vector pressure; double volumeBefore, volumeAfter, inwardVolume, residual; };
 struct CoupledStep { StepResult distributed; LumpedTrial lumped; NewtonResult nonlinear; double totalResidual; double pressureWorkResidual; };
 
@@ -17,6 +17,10 @@ inline CoupledStep advanceClosedLoop(Distributed& one,Lumped& zero,double dt,
                                      const Vector& guess,const Vector& flowScale,
                                      const Vector& pressureScale,double cflFraction=0.8,
                                      double pressureTolerance=1e-8,double volumeTolerance=1e-10) {
+    static_assert(noexcept(one.commitPrepared()) && noexcept(zero.commitPrepared()),
+                  "both prepared commits must be non-throwing");
+    static_assert(noexcept(one.rollback()) && noexcept(zero.rollback()),
+                  "both rollbacks must be non-throwing");
     one.rollback(); zero.rollback();
     const double t=one.time(), end=t+dt;
     if(!std::isfinite(t) || t!=zero.time() || !std::isfinite(dt) || dt<=0 ||
@@ -45,6 +49,7 @@ inline CoupledStep advanceClosedLoop(Distributed& one,Lumped& zero,double dt,
         };
         auto n=interfaceNewton(guess,flowScale,pressureScale,residual,pressureTolerance);
         const auto r=residual(n.x); // re-evaluate exact accepted candidate
+        finiteVector(r,n.x.size());
         for(std::size_t k=0;k<r.size();++k)
             if(std::abs(r[k]/pressureScale[k])>pressureTolerance)
                 throw std::runtime_error("replayed interface pressure residual");
@@ -63,18 +68,39 @@ inline CoupledStep advanceClosedLoop(Distributed& one,Lumped& zero,double dt,
            std::abs(a.outwardVolume-b.inwardVolume)>volumeTolerance ||
            std::abs(total)>volumeTolerance || !one.hasTrial() || !zero.hasTrial())
             throw std::runtime_error("coupled volume balance failed");
-        double workResidual=0;
+        // Port transfers are not merely global mass diagnostics: every constant
+        // commanded flux must be integrated correctly, even when the two ports
+        // cancel. Use a separate tight, scale-aware exchange tolerance.
+        const auto closeExchange=[](long double a,long double b,long double scale,long double floor) {
+            return std::isfinite(a) && std::isfinite(b) && std::isfinite(scale) &&
+                std::abs(a-b)<=floor+1e-9L*scale;
+        };
+        long double workResidual=0, sumPortVolume=0, sumExpectedVolume=0, volumeScale=0;
         for(std::size_t k=0;k<r.size();++k) {
             const PortWindowExchange lumped{a.startTime,a.endTime,-dt*n.x[k],b.pressure[k],-dt*n.x[k]*b.pressure[k]};
             const auto balance=compareExchange(a.exchange(k),lumped);
-            if(std::abs(balance.volume)>volumeTolerance || !std::isfinite(balance.pressureWork))
-                throw std::runtime_error("individual port exchange mismatch");
+            const auto& p=a.ports[k];
+            const long double v=static_cast<long double>(dt)*n.x[k];
+            const long double vScale=std::max(std::abs(v),std::abs(static_cast<long double>(p.outwardVolume)));
+            if(!closeExchange(p.outwardVolume,v,vScale,1e-18L) ||
+               std::abs(balance.volume)>volumeTolerance)
+                throw std::runtime_error("individual port volume exchange mismatch");
+            const long double expectedWork=static_cast<long double>(p.meanPressure)*p.outwardVolume;
+            const long double wScale=std::max(std::abs(expectedWork),std::abs(static_cast<long double>(p.outwardPressureWork)));
+            // q is constant on this window, so integral(p*q dt)=mean(p)*integral(q dt).
+            if(!closeExchange(p.outwardPressureWork,expectedWork,wScale,1e-12L) ||
+               !std::isfinite(balance.pressureWork))
+                throw std::runtime_error("individual port static pressure work mismatch");
+            sumPortVolume+=p.outwardVolume; sumExpectedVolume+=v; volumeScale+=vScale;
             workResidual+=std::abs(balance.pressureWork);
         }
-        // Contract: after successful hasTrial() checks both commits are
-        // non-failing state moves in a single-threaded caller.
-        one.commit(); zero.commit();
-        return {std::move(a),std::move(b),std::move(n),total,workResidual};
+        if(!closeExchange(a.outwardVolume,sumPortVolume,volumeScale,1e-18L) ||
+           !closeExchange(b.inwardVolume,sumExpectedVolume,volumeScale,1e-18L) ||
+           !std::isfinite(static_cast<double>(workResidual)))
+            throw std::runtime_error("aggregate port exchange mismatch");
+        // No throwing operation between the two prepared commits.
+        one.commitPrepared(); zero.commitPrepared();
+        return {std::move(a),std::move(b),std::move(n),total,static_cast<double>(workResidual)};
     } catch (...) {one.rollback(); zero.rollback(); throw;}
 }
 // Retry an entire rejected window, not a partial 1D substep. The caller
