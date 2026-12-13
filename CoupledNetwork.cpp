@@ -220,8 +220,16 @@ StepResult CoupledNetwork::trialWindow(double dt, std::span<const PortCommand> c
                                        double cflFraction, std::size_t maxSubsteps) {
     return trialImpl(dt,commands,true,cflFraction,maxSubsteps);
 }
+StepResult CoupledNetwork::trialPressureWaveform(double dt,const PressureWaveform& pressure,
+    std::size_t substeps,double cflFraction) {
+    rollback(); pressure.validate(ports().size());
+    if(substeps<2||substeps>10000)throw std::invalid_argument("invalid 1D waveform substep count");
+    std::vector<PortCommand> commands;commands.reserve(ports().size());
+    for(std::size_t k=0;k<ports().size();++k)commands.push_back({ports()[k].node,Control::pressure,pressure.center[k]});
+    return trialImpl(dt,commands,true,cflFraction,substeps,&pressure);
+}
 StepResult CoupledNetwork::trialImpl(double dt, std::span<const PortCommand> commands,
-    bool subcycle,double cflFraction,std::size_t maxSubsteps) {
+    bool subcycle,double cflFraction,std::size_t maxSubsteps,const PressureWaveform* waveform) {
     rollback(); // all trials start from the same accepted state
     auto& i=*impl;
     const double target=time()+dt;
@@ -251,8 +259,16 @@ StepResult CoupledNetwork::trialImpl(double dt, std::span<const PortCommand> com
             if (result.substeps>=maxSubsteps || next.step==std::numeric_limits<std::uint64_t>::max())
                 throw std::runtime_error("substep limit reached");
             const double remaining=target-next.tstart;
-            const double h=subcycle?std::min(remaining,cflFraction*limit):dt;
-            const double end=(!subcycle || h>=remaining)?target:next.tstart+h;
+            double h=subcycle?std::min(remaining,cflFraction*limit):dt;
+            double end=(!subcycle || h>=remaining)?target:next.tstart+h;
+            double coordinate=0.;
+            if(waveform) {
+                end=windowEndpoint(time(),dt,result.substeps+1,maxSubsteps);
+                h=end-next.tstart;
+                coordinate=midpointCoordinate(result.substeps,maxSubsteps);
+                const double eps=4*std::numeric_limits<double>::epsilon()*std::max(std::abs(end),std::abs(next.tstart));
+                if(h>cflFraction*limit+eps)throw std::runtime_error("shared waveform grid violates 1D CFL limit");
+            }
             if (!std::isfinite(h) || h<=0 || end<=next.tstart)
                 throw std::runtime_error("substep time failed to advance");
             next.dt=h; next.tstart=end; ++next.step;
@@ -269,7 +285,9 @@ StepResult CoupledNetwork::trialImpl(double dt, std::span<const PortCommand> com
                 auditInternalNodes(*i.plan,i.nodes,h,i.clock.CFL);
                 for (std::size_t k=0;k<i.ports.size();++k) {
                     const auto& port=i.ports[k];
-                    const auto sample=resolve(*i.plan->view()[i.vesselIds[k]],port.end,*ordered[k]);
+                    auto command=*ordered[k];
+                    if(waveform) command.value=waveform->at(k,coordinate);
+                    const auto sample=resolve(*i.plan->view()[i.vesselIds[k]],port.end,command);
                     const auto& v=*i.plan->view()[i.vesselIds[k]];
                     const double faceLimit=i.clock.CFL*v.dx/(std::abs(sample.outflow/sample.area)+sample.waveSpeed);
                     if (!std::isfinite(faceLimit) || h>faceLimit)
@@ -277,6 +295,7 @@ StepResult CoupledNetwork::trialImpl(double dt, std::span<const PortCommand> com
                     auto& r=result.ports[k]; r.node=port.node; r.fluxState=sample;
                     r.outwardVolume+=h*sample.outflow; r.meanPressure+=h*sample.pressure;
                     r.outwardPressureWork+=h*sample.pressure*sample.outflow;
+                    if(waveform) r.outwardMoment+=coordinate*h*sample.outflow;
                 }
             };
             if (i.parallel) i.plan->advanceOneStepChecked(h,boundaries);
@@ -286,9 +305,10 @@ StepResult CoupledNetwork::trialImpl(double dt, std::span<const PortCommand> com
         }
         for (auto& r:result.ports) {
             result.outwardVolume+=r.outwardVolume; r.meanPressure/=dt;
-            if (!std::isfinite(r.outwardVolume) || !std::isfinite(r.meanPressure) || !std::isfinite(r.outwardPressureWork))
+            if (!std::isfinite(r.outwardVolume) || !std::isfinite(r.meanPressure) || !std::isfinite(r.outwardPressureWork) || !std::isfinite(r.outwardMoment))
                 throw std::runtime_error("invalid integrated port response");
         }
+        if(waveform && result.substeps!=maxSubsteps)throw std::runtime_error("incomplete waveform grid");
         result.volumeAfter=i.currentVolume();
         result.volumeResidual=result.volumeAfter-result.volumeBefore+result.outwardVolume;
         if (!std::isfinite(result.volumeResidual)) throw std::runtime_error("invalid volume balance");

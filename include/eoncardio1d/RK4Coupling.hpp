@@ -13,6 +13,7 @@ struct PressureTrial {
     double startTime, endTime, volumeBefore, volumeAfter, inwardVolume, residual;
     Vector pressure, portInwardVolume;
     std::size_t substeps;
+    Vector portInwardMoment, portInwardPressureWork;
 };
 
 // RK4 compatibility adapter: pressure nodes are external hydraulic ports,
@@ -78,20 +79,31 @@ public:
         if(!pending) std::terminate();
         accepted=std::move(*pending);clock=pendingTime;pending.reset();
     }
+    double maxStep() const noexcept {return stepLimit;}
+    PressureTrial trialPressureWaveform(double dt,const PressureWaveform& waveform,std::size_t n) {
+        rollback(); waveform.validate(indices.size());
+        if(n<2||n>substepLimit)throw std::invalid_argument("invalid RK4 waveform substeps");
+        return trialPressureImpl(dt,waveform.center,&waveform,n);
+    }
     PressureTrial trialPressureWindow(double dt,const Vector& pressure) {
+        return trialPressureImpl(dt,pressure,nullptr,0);
+    }
+private:
+    PressureTrial trialPressureImpl(double dt,const Vector& pressure,const PressureWaveform* waveform,std::size_t requested) {
         rollback();finiteVector(pressure,indices.size());
         const double end=clock+dt;
         if(!std::isfinite(dt)||dt<=0||!std::isfinite(end)||end<=clock)
             throw std::invalid_argument("invalid RK4 trial window");
         auto config=cfg;
         for(std::size_t k=0;k<indices.size();++k) config.nodes[indices[k]].pext=pressureToMmHg(pressure[k]);
-        const eon::cardio::Network network(std::move(config));
+        const eon::cardio::Network network(config);
         auto y=accepted; double t=clock;
         PressureTrial result{clock,end,volume(),0.,0.,0.,pressure,Vector(ids.size(),0.),0};
-        std::vector<long double> dv(ids.size(),0.);
+        std::vector<long double> dv(ids.size(),0.), moment(ids.size(),0.), work(ids.size(),0.);
+        result.portInwardMoment.resize(ids.size());result.portInwardPressureWork.resize(ids.size());
         // Divide the window into equal substeps instead of accumulating time
         // additions, which can leave a spurious roundoff-sized final step.
-        const double count=std::max(1.,std::ceil(std::nextafter(dt/stepLimit,0.)));
+        const double count=waveform?static_cast<double>(requested):std::max(1.,std::ceil(std::nextafter(dt/stepLimit,0.)));
         if(!std::isfinite(count)||count>static_cast<double>(substepLimit))
             throw std::runtime_error("RK4 substep limit");
         const auto n=static_cast<std::size_t>(count);
@@ -101,17 +113,30 @@ public:
             const double timeRoundoff=4*std::numeric_limits<double>::epsilon()*std::max(std::abs(t),std::abs(next));
             if(!std::isfinite(h)||h<=0||h>stepLimit+timeRoundoff)
                 throw std::runtime_error("RK4 substep violates time resolution or limit");
-            y=network.step(next,h,y);
+            double coordinate=0.;
+            if(waveform) {
+                coordinate=midpointCoordinate(j,n);
+                for(std::size_t k=0;k<indices.size();++k)config.nodes[indices[k]].pext=pressureToMmHg(waveform->at(k,coordinate));
+                y=eon::cardio::Network(config).step(next,h,y);
+            } else y=network.step(next,h,y);
             if(y.qmean.size()!=cfg.branches.size()) throw std::logic_error("missing RK stage-mean flows");
             for(std::size_t k=0;k<ids.size();++k) {
                 long double q=0;
                 for(const auto& leg:legs[k]) q+=leg.sign*y.qmean.at(leg.branch);
-                dv[k]+=static_cast<long double>(h)*1e-6L*q;
+                const long double transfer=static_cast<long double>(h)*1e-6L*q;
+                dv[k]+=transfer;
+                moment[k]+=coordinate*transfer;
+                work[k]+=(waveform?waveform->at(k,coordinate):pressure[k])*transfer;
             }
             t=next;++result.substeps;
         }
         long double total=0;
-        for(std::size_t k=0;k<ids.size();++k) {result.portInwardVolume[k]=static_cast<double>(dv[k]);total+=dv[k];}
+        for(std::size_t k=0;k<ids.size();++k) {
+            result.portInwardVolume[k]=static_cast<double>(dv[k]);total+=dv[k];
+            result.portInwardMoment[k]=static_cast<double>(moment[k]);
+            result.portInwardPressureWork[k]=static_cast<double>(work[k]);
+        }
+        finiteVector(result.portInwardMoment,ids.size());finiteVector(result.portInwardPressureWork,ids.size());
         finiteVector(result.portInwardVolume,ids.size());
         result.inwardVolume=static_cast<double>(total);result.volumeAfter=volumeOf(y);
         result.residual=result.volumeAfter-result.volumeBefore-result.inwardVolume;
