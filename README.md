@@ -1,5 +1,160 @@
-# EONCardio1D
+# 1D血流动力学求解程序HEART-TFBLAB
+## 依赖
+1. eigen3，用于边界节点耦合求解
+2. yaml-cpp，用于输入配置文件读取
+3. adios2(可选)，用于数据输出，未配置adios2情况下直接输出结果数据文本文件
+## 编译
+使用 CMake 3.12 或以上版本、支持 C++20 `std::span` 和浮点 `std::to_chars` 的编译器及标准库和 Fortran 编译器。下面的命令将程序编译到 `build` 目录。
+```bash
+cmake -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+```
+Release 默认使用本机 CPU 指令和快速浮点优化。跨机器分发时可设 `-DHREATS_NATIVE=OFF`。建立独立的串行数值对照版本可用以下命令。
 
-One-dimensional arterial and venous hemodynamics solver.
+```bash
+cmake -S . -B build-reference -DCMAKE_BUILD_TYPE=Release \
+  -DUSE_OpenMP=OFF -DHREATS_NATIVE=OFF -DHREATS_STRICT_FP=ON
+cmake --build build-reference --parallel 4
+```
 
-Source import is pending; this initial commit does not contain the solver or establish validation status.
+### 性能与校验选项
+
+| CMake 选项 | 默认值 | 作用 |
+|---|---|---|
+| `HREATS_HLL_SIMD` | ON | 使用 OpenMP SIMD 处理相互独立的内部界面，保留两端的边界通量。 |
+| `HREATS_HLL_ALGEBRA` | OFF | 复用波速平方与动量通量中间量，并对激波速度中的势函数差商进行因式分解。 |
+| `HREATS_NODE_PLAN` | ON | 根据节点类型估算计算量并分组。设为 OFF 可恢复按节点编号轮转。 |
+| `HREATS_BUILD_TESTS` | OFF | 编译本构、通量和节点分组的 CTest 测试。 |
+
+两项 HLL 优化均可能影响浮点舍入。若需与改造前的 Release 结果对照，在相同编译器和编译选项下同时设置 `-DHREATS_HLL_SIMD=OFF -DHREATS_HLL_ALGEBRA=OFF`。`HREATS_STRICT_FP=ON` 会自动禁用两项 HLL 优化。`USE_TRANSPORT=ON` 保留原有通量和节点调度路径。关闭 OpenMP 时不启用显式 SIMD 和加权节点分组。
+
+可在独立目录运行代数改写版和专项测试。
+
+```bash
+cmake -S . -B build-hll -DCMAKE_BUILD_TYPE=Release \
+  -DHREATS_HLL_ALGEBRA=ON -DHREATS_BUILD_TESTS=ON
+cmake --build build-hll --parallel 4
+(cd build-hll && ctest --output-on-failure)
+python3 tests/regression.py build-hll/HREATS-TFBLAB -v
+```
+
+## 运行
+
+以下命令在临时目录运行基准主动脉算例，保留原算例的结果和日志。入口波形的相对路径以运行目录为准。
+
+```bash
+root="$PWD"
+run_dir=$(mktemp -d)
+cp input/uta_compare/{uta.yaml,uta_inlet.dat} "$run_dir/"
+(cd "$run_dir" && "$root/build/HREATS-TFBLAB" -i uta.yaml)
+echo "$run_dir"
+```
+
+普通 Release 版可执行 `python3 tests/regression.py build/HREATS-TFBLAB -v` 运行回归检查。测试需要 PyYAML 和项目中的算例波形，每次都使用独立临时目录。
+
+## 配置文件
+
+### 静脉压力与面积
+
+在 `network` 的每个血管段设置 `vesselType`。省略时沿用 `artery`，设置为 `vein` 可模拟静脉。两类血管可在同一网络中连接。参考 [Spilimbergo、Toro 和 Müller（2021）](https://doi.org/10.4208/cicp.OA-2020-0132) 式（2.2）至（2.4）及（2.10），令 $r=A/A_0$，$A_0=\pi R_0^2$。静脉的弹性内压和波速满足
+
+$$
+p=p_e+K(r^{10}-r^{-3/2}),\qquad
+K=\frac{E}{12(1-\nu^2)}\left(\frac{h_0}{R_0}\right)^3,\qquad
+c^2=\frac{K}{\rho}(10r^{10}+\tfrac{3}{2}r^{-3/2}).
+$$
+
+当 $p=p_e$ 时 $A=A_0$。负跨壁压可使 $A<A_0$，正跨壁压使 $A>A_0$。面积始终需要大于零。
+
+| 血管段字段 | 静脉配置 |
+|---|---|
+| `R0` 或 `Rp`、`Rd` | 零跨壁压下的参考半径，单位 m。也可使用已有的 `xLists` 和 `RLists`。 |
+| `E` 和 `h0` 或 `hR` | `E` 为杨氏模量，单位 Pa。`h0` 为壁厚，单位 m。`hR` 为无量纲壁厚半径比。二者选一。泊松比读取 `blood.sigma`，默认 0.5。 |
+| `K` | 已知刚度时直接指定正值，单位 Pa，并省略 `E`。此时整段 K 恒定。静脉不使用 Olufsen 参数或 `k_tissue`。 |
+| `Pext`、`Pinit` | 外压和初始管内压，单位 Pa。`Pext` 默认 0，`Pinit` 默认等于 `Pext`。初始流量为零，程序逐单元反算初始面积。血管级 `Pd` 省略或设为 0。 |
+| `gamma_profile` | 设置为 2 可得到论文式（2.1）的黏性阻力系数 $8\pi\mu/\rho$。省略时沿用项目默认值 9。 |
+
+[静脉示例](input/vein/vein.yaml) 的 $E=300000$ Pa、$h_0/R_0=0.1$，对应 $K\approx33.3333$ Pa。入口文件给出时间和管内压，压力脉冲跨过外压 66.661 Pa。以下命令在独立目录运行，结果写入该目录下的 `results`。
+
+```bash
+root="$PWD"
+run_dir=$(mktemp -d)
+cp input/vein/{vein.yaml,inlet_pressure.dat} "$run_dir/"
+(cd "$run_dir" && "$root/build/HREATS-TFBLAB" -i vein.yaml)
+echo "$run_dir"
+```
+
+静脉沿用 MUSCL–Hancock 有限体积推进。重构跨壁压后，按各界面的 $A_0$ 和 $K$ 反算面积。动量通量的压力势为 $\Phi=KA(10r^{10}/11-3r^{-3/2})/\rho$，满足 $\partial_A\Phi=c^2$。变径项用同一局部压力下的左右界面势差离散，以保持静止恒压状态。内部 HLL 波速取左右状态中 $u-c$ 的最小值和 $u+c$ 的最大值。`HREATS_HLL_ALGEBRA` 仅作用于动脉。本次实现覆盖静脉本构及其在现有求解器中的耦合，未引入论文的 DOT 黎曼求解器。
+
+边界和连接节点使用式（3.5）、（3.6）中的特征积分 $I(A)=\int_{A_0}^A c(s)/s\,ds$。静脉波速随面积非单调，速度入口和反射出口通过反解 $I$ 求面积。反射出口以 $A_0$ 为参考。静脉 WK3 电容压力初值等于初始末端内压，恒压静止工况需使 `Pout` 与 `Pinit` 一致。启用黏弹性时，输出内压还含项目已有的黏性项。狭窄节点只支持两侧均为动脉的情况。旧的 `testCase: test1/test2/test3` 有单独的初值或边界覆盖逻辑，静脉请使用默认运行模式。
+
+启用 `HREATS_BUILD_TESTS` 后可用 `ctest --test-dir build -R vein-law --output-on-failure` 检查本构、导数、反解及论文 Test 3 的左右初态。用 `python3 tests/regression.py build/HREATS-TFBLAB -k vein -v` 检查静脉算例、波传播、变径静止平衡和混合网络。
+
+### OpenMP 线程数
+
+在已有的 `solver` 中添加 `OMP_NUM_THREADS`，取值为正整数。下面的配置请求 4 个线程。
+
+```yaml
+solver:
+  OMP_NUM_THREADS: 4
+  Ccfl: 0.9
+  cycles: 4
+```
+
+程序依次查找 `solver.OMP_NUM_THREADS`、YAML 顶层的 `OMP_NUM_THREADS`、OpenMP 运行时设置（环境变量或默认值）。显式指定 YAML 线程数时关闭 OpenMP 动态缩减。正算和调参共用这一设置，线程上限同时受血管数和 `OMP_THREAD_LIMIT` 限制。启动日志中 `requested` 为请求值，`max` 为限制后的上限，`source` 为配置来源。未启用 OpenMP 的构建以单线程运行。
+
+### 网格存储与执行分组
+
+`VesselPlan(config)` 先解析所有血管的实际网格数，按单元数从大到小分给当前负载最小的组。每次仿真独立持有 `NetworkStorage`。每个字段按组和组内遍历顺序连续存储，血管编号、节点连接和输出顺序保持 YAML 中的顺序。单元字段每段占 `M` 项，界面字段每段占 `M+1` 项。无需新增 YAML 配置。
+
+`Artery` 通过 `std::span` 访问 18 个单元字段和 6 个界面字段。初始化共用一份按最长血管分配的 `GeometryWorkspace`，构造结束即释放。常驻几何数据在初始化后只读。网格大小和分组在构造后固定，改变网格或重新分组时需要重建整个计划。`tuneWK` 冷启动验证会创建另一个计划，保留正算的状态。
+
+同一组依次处理多根血管，按组内最大网格数复用 `Workspace`。重构和 Euler 阶段共用的 `deltaA`、`deltaQ` 和四个 `cell*_hat` 字段必须保留独立切片。只有在本次血管计算内写入并用完的临时量才可放进工作区。黏弹性历史、结构树和输运数组仍由各血管独立持有。
+
+黏弹性血管在 Euler 更新结束后复用源项和右端项的四个缓冲区求解三对角系统。黏弹性历史和结构树状态只在启用相应模型时分配。`NodePlan` 使用估计权重划分节点，负载相同时优先选择相邻血管所在的组，各组内按原节点编号执行。结构树历史卷积开始后重新估计负载。分组只改变执行顺序，保留节点 ID 和两阶段之间的同步。
+
+### 网格、时间与入口
+
+- 等距网格可指定单元数 `M`，此时 `dx=L/M`。未指定 M 时，`dx` 表示目标最大格宽，默认 0.001 m。程序向上取整计算单元数，再以完整长度 L 重新计算实际格宽。旧算例的步长上限可能随之变化。
+- `xLists` 和 `RLists` 共同定义单元界面。坐标须严格递增、等距，半径须为正。同时给出的 L、M、dx 应与坐标一致。当前不支持非均匀网格。
+- 自适应步长在每个周期末截断，固定步长按整数步计数。多点入口波形从 0 s 开始，时间范围不超过 `solver.Period`，建议严格递增。相邻重复时间会报错。对已有时间回退的普通算例保留首个匹配区间并给出警告，调参仍要求严格递增。
+- `solver.trackC0D` 默认关闭，开启后记录每周期的管段顺应性最小值。调参使用独立计算的舒张期参考顺应性。
+
+### 文本输出
+
+文本输出用 `std::to_chars` 保留十位小数，每个采样时刻只格式化一次时间，各通道按 16 KiB 阈值写出整块数据。每个文件仅首行时间列带有最小宽度 15 的填充。
+
+在 YAML 顶层设置 `write_results`。省略该字段时输出原有六项，空列表关闭普通血管结果。可选 `P`、`Q`、`A`、`U`、`C`、`WSS`。速度接受 `u`，文件名统一用 `U`。现有输入中写明的字段列表现在会生效，依赖全部文件的脚本应省略此字段或明确列出六项。结构树、心脏和输运专用输出保持独立。
+
+```yaml
+outputDir: results
+write_results: [P, Q, A]
+solver:
+  cycles: 10
+  outputCycles: 9
+  OUTPUTNSTEP: 10
+  OMP_NUM_THREADS: 4
+```
+
+`outputCycles` 是开始输出前完成的周期数，默认只输出末周期。上例每 10 步采样一次。在血管条目中可用 `outputIndex: [0, 0.5, 1]` 选择按比例定位的单元中心。P 和 WSS 在采样时计算。C++ 调用方如需完整的 P 和 WSS 数组，应在 Euler 更新完成后、下一步 `dataToOld()` 前调用 `sampleDerived(dt)`。
+
+文本结果、日志和调参 YAML 暂存在各自目标目录的 `.artery-run-*` 子目录，正算成功并完成写入后按文件发布。失败不会预先清空已有结果。未选择或未采样的文件保留旧内容。多进程批量任务请使用不同工作目录及输出目录。进程被强制终止可能留下暂存目录，发布过程不提供跨文件的断电原子性。ADIOS2 使用独立输出路径。
+
+### 三元 Windkessel 参数标定
+
+`input/uta_compare/uta.yaml` 对应 [Xiao 等（2014）](https://doi.org/10.1002/cnm.2598) 第 2.5 和 3.2 节。使用一个给定流量入口，出口均为 `wk3`，下游压力 `Pout` 相同。多出口时为每个末端血管填写正的 `flowPercent`，总和为 1。调参时关闭输运、动态加压和特殊 testCase。
+
+| 配置项 | 含义 |
+|---|---|
+| `tuneWindKessel.Pd`、`Ps`、`Pm` | 目标舒张压、收缩压和可选平均压，单位 Pa。未指定 Pm 时按式（13）估算。 |
+| `targetVessel`、`targetSide` | 在 `tuneWindKessel` 下用血管的 `label` 和 `inlet` 或 `outlet` 选测点，默认取入口血管的近端。基准主动脉取远端。 |
+| `tau`、`deltaT` | 单位 s。有 tau 时用式（16）初始化，否则用式（17）。式（23）仍需要流量峰谷的时间差 deltaT。极值唯一时可自动计算，并列时需显式填写。 |
+| `tolerance`、`maxIter` | 舒张压和脉压的相对误差都要小于 tolerance，默认 0.01。maxIter 限制实际评估次数，默认 20。 |
+| `periodicTol`、`minCycles`、`maxCycles` | 每组参数先检查相邻周期两个压力指标的变化，分别以目标舒张压和脉压归一化。默认阈值为 `min(0.001, tolerance / 10)`，周期上下限默认为 `max(2, solver.cycles)` 和 `max(40, minCycles)`。 |
+| 血管级 `Pd`、`Pext`、`wkPd` | 动脉的参考面积对应 `Pext + Pd`，静脉对应 `Pext`。标定时按目标舒张压反算各血管舒张面积，也可用 `wkPd` 单独指定局部舒张压。 |
+
+`tuneWK.log` 每组参数记录一行。管道总顺应性 `C0ALL` 固定，出口字段 `Cc` 对应各自的末端电容。目标压力取选定血管端面面积对应的弹性管律压力，黏弹性模型输出的单元中心压力还包含黏性项。
+
+调参收敛后，程序重新读取序列化的 R1、R2、Cc，构建不共享血管和出口状态的冷启动网络。逐周期结果记录在 `tuneWK_validation.log`。冷启动至少计算原 `solver.cycles` 和 `minCycles` 中较大的周期数，直到舒张压、脉压相对误差均低于 `tolerance`，且周期漂移低于 `periodicTol`。若达到 `maxCycles` 仍未通过，程序报错且不发布本次结果。冷启动复验会增加调参时间。
+
+生成的 `<project_name>_new.yaml` 自动填写复验通过时的 `cycles`，并调整 `outputCycles` 保留原输出周期数。原进程仍从已收敛的热状态按原周期数继续正算。独立复跑请将导出文件与入口波形放在同一工作目录。

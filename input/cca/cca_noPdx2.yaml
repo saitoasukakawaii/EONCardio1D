@@ -1,0 +1,40 @@
+project_name: cca
+outputDir: cca_noPdx2
+blood:
+  rho: 1060.0
+  mu: 4.0e-3
+solver:
+  Ccfl: 0.9
+  cycles: 9
+  Period: 1.1
+network:
+  - label: common_carotid_artery1
+    sn: 1
+    tn: 2
+    L: 48.0e-3
+    E: 700.0e3
+    R0: 3e-3
+    h0: 0.3e-3
+    gamma_profile: 2
+    inlet: Q
+    inlet file: cca_inlet.dat
+  - label: common_carotid_artery2
+    sn: 2
+    tn: 3
+    L: 30.0e-3
+    E: 1400.0e3
+    R0: 3e-3
+    h0: 0.3e-3
+    gamma_profile: 2
+  - label: common_carotid_artery3
+    sn: 3
+    tn: 4
+    L: 48.0e-3
+    E: 700.0e3
+    R0: 3e-3
+    h0: 0.3e-3
+    gamma_profile: 2
+    R1: 2.4875e8
+    R2: 1.8697e9
+    Cc: 1.7529e-10
+    outletType: wk3

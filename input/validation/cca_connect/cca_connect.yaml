@@ -1,0 +1,38 @@
+project_name: cca_connect
+write_results: ["P", "Q", "A", "u"]
+blood:
+  rho: 1060.0
+  mu: 4.0e-3
+solver:
+  Ccfl: 0.9
+  cycles: 9
+  dt: 5e-5
+  Period: 1.1
+network:
+  - label: common_carotid_artery1
+    sn: 1
+    tn: 2
+    dx: 5e-4
+    L: 63.0e-3
+    E: 700.0e3
+    R0: 3e-3
+    h0: 0.3e-3
+    Pd: 10933
+    gamma_profile: 2
+    inlet: Q
+    inlet file: cca_inlet.dat
+  - label: common_carotid_artery2
+    sn: 2
+    tn: 3
+    dx: 5e-4
+    L: 63.0e-3
+    E: 700.0e3
+    R0: 3e-3
+    h0: 0.3e-3
+    Pd: 10933
+    gamma_profile: 2
+    outletType: wk3
+    R1: 2.4875e8
+    R2: 1.8697e9
+    Cc: 1.7529e-10
+    inlet_impedance_matching: false

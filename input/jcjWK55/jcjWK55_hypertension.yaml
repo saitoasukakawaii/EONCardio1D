@@ -1,0 +1,547 @@
+project_name: jcjWK55
+outputDir: adan56_inlet_hypertension
+write_results: ["P", "Q", "A", "u"]
+blood:
+  rho: 1060
+  mu: 0.004
+solver:
+  Ccfl: 0.9
+  cycles: 10
+  outputNstep: 10
+network:
+  - label: AscendingAorta
+    sn: 1
+    tn: 2
+    L: 0.04
+    Rp: 0.01525
+    Rd: 0.014199999999999999
+    ff3: 201950.51
+    gamma_profile: 9
+    Pext: 9999.15
+    inlet: Q
+    inlet file: adan56_inlet.dat
+  - label: AorticArchA
+    sn: 2
+    tn: 3
+    L: 0.03
+    ff3: 201950.51
+    Rp: 0.014199999999999999
+    Rd: 0.013420000000000001
+    gamma_profile: 9
+    Pext: 9999.15
+  - label: Brachiocephalic
+    sn: 2
+    tn: 4
+    L: 0.035
+    Rp: 0.0095
+    Rd: 0.006999999999999999
+    gamma_profile: 9
+    Pext: 9999.15
+  - label: RightSubclavian
+    sn: 4
+    tn: 5
+    L: 0.035
+    Rp: 0.00425
+    Rd: 0.00407
+    gamma_profile: 9
+    Pext: 9999.15
+  - label: RightCommonCarotid
+    sn: 4
+    tn: 6
+    L: 0.1675
+    Rp: 0.00525
+    Rd: 0.004
+    gamma_profile: 9
+    Pext: 9999.15
+  - label: RightVertebral
+    sn: 5
+    tn: 7
+    L: 0.135
+    Rp: 0.002
+    Rd: 0.002
+    gamma_profile: 9
+    Pext: 9999.15
+    outletType: wk3
+    R_TOT: 6010000000.0
+    Cc: 3.0955e-11
+  - label: RightBrachial
+    sn: 5
+    tn: 8
+    L: 0.3975
+    Rp: 0.00407
+    Rd: 0.0025
+    gamma_profile: 9
+    Pext: 9999.15
+  - label: RightRadial
+    sn: 8
+    tn: 9
+    L: 0.22
+    Rp: 0.0017499999999999998
+    Rd: 0.0017499999999999998
+    gamma_profile: 9
+    Pext: 9999.15
+    outletType: wk3
+    R_TOT: 5280000000.0
+    Cc: 3.5234999999999995e-11
+  - label: RightUlnerA
+    sn: 8
+    tn: 10
+    L: 0.17
+    Rp: 0.002
+    Rd: 0.002
+    gamma_profile: 9
+    Pext: 9999.15
+  - label: RightUlnerB
+    sn: 10
+    tn: 11
+    L: 0.2225
+    Rp: 0.0017499999999999998
+    Rd: 0.0017499999999999998
+    gamma_profile: 9
+    Pext: 9999.15
+    outletType: wk3
+    R_TOT: 5280000000.0
+    Cc: 3.5234999999999995e-11
+  - label: RightInterosseus
+    sn: 10
+    tn: 12
+    L: 0.07
+    Rp: 0.001
+    Rd: 0.001
+    gamma_profile: 9
+    Pext: 9999.15
+    outletType: wk3
+    R_TOT: 84300000000.0
+    Cc: 2.2069e-12
+  - label: AorticArchB
+    sn: 3
+    tn: 13
+    L: 0.04
+    ff3: 201950.51
+    Rp: 0.013420000000000001
+    Rd: 0.01246
+    gamma_profile: 9
+    Pext: 9999.15
+  - label: LeftCommonCarotid
+    sn: 3
+    tn: 14
+    L: 0.1925
+    Rp: 0.00525
+    Rd: 0.004
+    gamma_profile: 9
+    Pext: 9999.15
+  - label: ThoracicAortaA
+    sn: 13
+    tn: 15
+    L: 0.055
+    ff3: 201950.51
+    Rp: 0.01246
+    Rd: 0.011240000000000002
+    gamma_profile: 9
+    Pext: 9999.15
+  - label: ThoracicAortaB
+    sn: 15
+    tn: 16
+    L: 0.105
+    ff3: 201950.51
+    Rp: 0.011240000000000002
+    Rd: 0.00924
+    gamma_profile: 9
+    Pext: 9999.15
+  - label: Intercostals
+    sn: 15
+    tn: 17
+    L: 0.0725
+    Rp: 0.0063
+    Rd: 0.005
+    gamma_profile: 9
+    Pext: 9999.15
+    outletType: wk3
+    R_TOT: 1390000000.0
+    Cc: 1.3384e-10
+  - label: LeftSubclavian
+    sn: 13
+    tn: 18
+    L: 0.035
+    Rp: 0.00425
+    Rd: 0.00407
+    gamma_profile: 9
+    Pext: 9999.15
+  - label: LeftVertebral
+    sn: 18
+    tn: 19
+    L: 0.135
+    Rp: 0.002
+    Rd: 0.002
+    gamma_profile: 9
+    Pext: 9999.15
+    outletType: wk3
+    R_TOT: 6010000000.0
+    Cc: 3.0955e-11
+  - label: LeftBrachial
+    sn: 18
+    tn: 20
+    L: 0.3975
+    Rp: 0.00407
+    Rd: 0.0025
+    gamma_profile: 9
+    Pext: 9999.15
+  - label: LeftRadial
+    sn: 20
+    tn: 21
+    L: 0.22
+    Rp: 0.0017499999999999998
+    Rd: 0.0017499999999999998
+    gamma_profile: 9
+    Pext: 9999.15
+    outletType: wk3
+    R_TOT: 5280000000.0
+    Cc: 3.5234999999999995e-11
+  - label: LeftUlnerA
+    sn: 20
+    tn: 22
+    L: 0.17
+    Rp: 0.002
+    Rd: 0.002
+    gamma_profile: 9
+    Pext: 9999.15
+  - label: LeftUlnerB
+    sn: 22
+    tn: 23
+    L: 0.2225
+    Rp: 0.0017499999999999998
+    Rd: 0.0017499999999999998
+    gamma_profile: 9
+    Pext: 9999.15
+    outletType: wk3
+    R_TOT: 5280000000.0
+    Cc: 3.5234999999999995e-11
+  - label: LeftInterosseus
+    sn: 22
+    tn: 24
+    L: 0.07
+    Rp: 0.001
+    Rd: 0.001
+    gamma_profile: 9
+    Pext: 9999.15
+    outletType: wk3
+    R_TOT: 84300000000.0
+    Cc: 2.2069e-12
+  - label: CeliacAxis
+    sn: 16
+    tn: 25
+    L: 0.02
+    Rp: 0.0034999999999999996
+    Rd: 0.003
+    gamma_profile: 9
+    Pext: 9999.15
+  - label: HepaticA
+    sn: 25
+    tn: 26
+    L: 0.02
+    Rp: 0.003
+    Rd: 0.0025
+    gamma_profile: 9
+    Pext: 9999.15
+  - label: HepaticB
+    sn: 25
+    tn: 27
+    L: 0.065
+    Rp: 0.0027500000000000003
+    Rd: 0.0025
+    gamma_profile: 9
+    Pext: 9999.15
+    outletType: wk3
+    R_TOT: 3630000000.0
+    Cc: 5.1251e-11
+  - label: Gastric
+    sn: 26
+    tn: 28
+    L: 0.0575
+    Rp: 0.0017499999999999998
+    Rd: 0.0015
+    gamma_profile: 9
+    Pext: 9999.15
+    outletType: wk3
+    R_TOT: 5410000000.0
+    Cc: 3.4388999999999995e-11
+  - label: Splenic
+    sn: 26
+    tn: 29
+    L: 0.055
+    Rp: 0.002
+    Rd: 0.002
+    gamma_profile: 9
+    Pext: 9999.15
+    outletType: wk3
+    R_TOT: 2320000000.0
+    Cc: 8.019099999999999e-11
+  - label: AbdominalAortaA
+    sn: 16
+    tn: 30
+    L: 0.0525
+    ff3: 201950.51
+    Rp: 0.00924
+    Rd: 0.00838
+    gamma_profile: 9
+    Pext: 9999.15
+  - label: SuperiorMesenteric
+    sn: 30
+    tn: 31
+    L: 0.05
+    Rp: 0.004
+    Rd: 0.0034999999999999996
+    gamma_profile: 9
+    Pext: 9999.15
+    outletType: wk3
+    R_TOT: 930000000.0
+    Cc: 2.0005e-10
+  - label: AbdominalAortaB
+    sn: 30
+    tn: 32
+    L: 0.015
+    ff3: 201950.51
+    Rp: 0.00838
+    Rd: 0.00814
+    gamma_profile: 9
+    Pext: 9999.15
+  - label: RightRenal
+    sn: 32
+    tn: 33
+    L: 0.03
+    Rp: 0.0027500000000000003
+    Rd: 0.0027500000000000003
+    gamma_profile: 9
+    Pext: 9999.15
+    outletType: wk3
+    R_TOT: 1130000000.0
+    Cc: 1.6464e-10
+  - label: AbdominalAortaC
+    sn: 32
+    tn: 34
+    L: 0.015
+    ff3: 201950.51
+    Rp: 0.00814
+    Rd: 0.00792
+    gamma_profile: 9
+    Pext: 9999.15
+  - label: LeftRenal
+    sn: 34
+    tn: 35
+    L: 0.03
+    Rp: 0.0027500000000000003
+    Rd: 0.0027500000000000003
+    gamma_profile: 9
+    Pext: 9999.15
+    outletType: wk3
+    R_TOT: 1130000000.0000002
+    Cc: 1.6464e-10
+  - label: AbdominalAortaD
+    sn: 34
+    tn: 36
+    L: 0.125
+    ff3: 201950.51
+    Rp: 0.00792
+    Rd: 0.00627
+    gamma_profile: 9
+    Pext: 9999.15
+  - label: InferiorMesenteric
+    sn: 36
+    tn: 37
+    L: 0.0375
+    Rp: 0.002
+    Rd: 0.0017499999999999998
+    gamma_profile: 9
+    Pext: 9999.15
+    outletType: wk3
+    R_TOT: 6880000000.0
+    Cc: 2.7041e-11
+  - label: AbdominalAortaE
+    sn: 36
+    tn: 38
+    L: 0.08
+    ff3: 201950.51
+    Rp: 0.00627
+    Rd: 0.0055000000000000005
+    gamma_profile: 9
+    Pext: 9999.15
+  - label: RightExternalIliac
+    sn: 38
+    tn: 39
+    L: 0.0575
+    Rp: 0.004
+    Rd: 0.0037
+    gamma_profile: 9
+    Pext: 9999.15
+  - label: RightFemoralA
+    sn: 39
+    tn: 40
+    L: 0.145
+    Rp: 0.0037
+    Rd: 0.00314
+    gamma_profile: 9
+    Pext: 9999.15
+  - label: RightInternalIliac
+    sn: 39
+    tn: 41
+    L: 0.045
+    Rp: 0.002
+    Rd: 0.002
+    gamma_profile: 9
+    Pext: 9999.15
+    outletType: wk3
+    R_TOT: 7936000000.0
+    Cc: 2.3443000000000002e-11
+  - label: RightDeepFemoral
+    sn: 40
+    tn: 42
+    L: 0.1125
+    Rp: 0.002
+    Rd: 0.002
+    gamma_profile: 9
+    Pext: 9999.15
+    outletType: wk3
+    R_TOT: 4770000000.0
+    Cc: 3.9002999999999994e-11
+  - label: RightFemoralB
+    sn: 40
+    tn: 43
+    L: 0.4425
+    Rp: 0.00314
+    Rd: 0.002
+    gamma_profile: 9
+    Pext: 9999.15
+  - label: RightAnteriorTibal
+    sn: 43
+    tn: 44
+    L: 0.32
+    Rp: 0.00125
+    Rd: 0.00125
+    gamma_profile: 9
+    Pext: 9999.15
+    outletType: wk3
+    R_TOT: 5590000000.0
+    Cc: 3.3281e-11
+  - label: RightPosteriorTibal
+    sn: 43
+    tn: 45
+    L: 0.32
+    Rp: 0.00125
+    Rd: 0.00125
+    gamma_profile: 9
+    Pext: 9999.15
+    outletType: wk3
+    R_TOT: 4770000000.0
+    Cc: 3.9002999999999994e-11
+  - label: LeftExternalIliac
+    sn: 38
+    tn: 46
+    L: 0.0575
+    Rp: 0.004
+    Rd: 0.0037
+    gamma_profile: 9
+    Pext: 9999.15
+  - label: LeftFemoralA
+    sn: 46
+    tn: 47
+    L: 0.145
+    Rp: 0.0037
+    Rd: 0.00314
+    gamma_profile: 9
+    Pext: 9999.15
+  - label: LeftInternalIliac
+    sn: 46
+    tn: 48
+    L: 0.045
+    Rp: 0.002
+    Rd: 0.002
+    gamma_profile: 9
+    Pext: 9999.15
+    outletType: wk3
+    R_TOT: 7936000000.0
+    Cc: 2.3443000000000002e-11
+  - label: LeftDeepFemoral
+    sn: 47
+    tn: 49
+    L: 0.1125
+    Rp: 0.002
+    Rd: 0.002
+    gamma_profile: 9
+    Pext: 9999.15
+    outletType: wk3
+    R_TOT: 4770000000.0
+    Cc: 3.9002999999999994e-11
+  - label: LeftFemoralB
+    sn: 47
+    tn: 50
+    L: 0.4425
+    Rp: 0.00314
+    Rd: 0.002
+    gamma_profile: 9
+    Pext: 9999.15
+  - label: LeftAnteriorTibal
+    sn: 50
+    tn: 51
+    L: 0.32
+    Rp: 0.00125
+    Rd: 0.00125
+    gamma_profile: 9
+    Pext: 9999.15
+    outletType: wk3
+    R_TOT: 5590000000.0
+    Cc: 3.3281e-11
+  - label: LeftPosteriorTibal
+    sn: 50
+    tn: 52
+    L: 0.32
+    Rp: 0.00125
+    Rd: 0.00125
+    gamma_profile: 9
+    Pext: 9999.15
+    outletType: wk3
+    R_TOT: 4770000000.0
+    Cc: 3.9002999999999994e-11
+  - label: RightInternalCarotid
+    sn: 6
+    tn: 53
+    L: 0.1575
+    Rp: 0.0027500000000000003
+    Rd: 0.0027500000000000003
+    gamma_profile: 9
+    Pext: 9999.15
+    outletType: wk3
+    R_TOT: 13900000000.0
+    Cc: 1.3384e-11
+  - label: RightExternalCarotid
+    sn: 6
+    tn: 54
+    L: 0.1575
+    Rp: 0.0027500000000000003
+    Rd: 0.0027500000000000003
+    gamma_profile: 9
+    Pext: 9999.15
+    outletType: wk3
+    R_TOT: 13900000000.0
+    Cc: 1.3384e-11
+  - label: LeftInternalCarotid
+    sn: 14
+    tn: 55
+    L: 0.1575
+    Rp: 0.0027500000000000003
+    Rd: 0.0027500000000000003
+    gamma_profile: 9
+    Pext: 9999.15
+    outletType: wk3
+    R_TOT: 13900000000.0
+    Cc: 1.3384e-11
+  - label: LeftExternalCarotid
+    sn: 14
+    tn: 56
+    L: 0.1575
+    Rp: 0.0027500000000000003
+    Rd: 0.0027500000000000003
+    gamma_profile: 9
+    Pext: 9999.15
+    outletType: wk3
+    R_TOT: 13900000000.0
+    Cc: 1.3384e-11

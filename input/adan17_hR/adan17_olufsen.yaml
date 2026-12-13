@@ -1,0 +1,202 @@
+project_name: adan17
+write_results:
+  - P
+  - Q
+  - A
+blood:
+  rho: 1040.0
+  mu: 0.004
+solver:
+  NumFrequency: 40
+  Ccfl: 0.99
+  cycles: 10
+  jump: 100
+  convergence_tolerance: 1.0
+network:
+  - label: aortic_arch_I
+    sn: 1
+    tn: 2
+    L: 0.0744137655
+    M: 74
+    Rp: 0.01595
+    Rd: 0.0129524399
+    gamma_profile: 2
+    Pext: 13000.0
+    inlet: Q
+    inlet file: jcj_inlet.dat
+  - label: brachiocephalic_trunk
+    sn: 2
+    tn: 3
+    L: 0.0473512778
+    M: 47
+    Rp: 0.00672809
+    Rd: 0.00615874
+    gamma_profile: 2
+    Pext: 13000.0
+    outletType: wk3
+    Cc: 4.2782626225022703e-09
+    R1: 38667533.951083973
+    R2: 975380666.14578068
+  - label: aortic_arch_II
+    sn: 2
+    tn: 4
+    L: 0.0096038364
+    M: 9
+    Rp: 0.0129524399
+    Rd: 0.0125655749
+    gamma_profile: 2
+    Pext: 13000.0
+  - label: common_carotid_L
+    sn: 4
+    tn: 5
+    L: 0.1213190392
+    M: 121
+    Rp: 0.00447559
+    Rd: 0.00332624
+    gamma_profile: 2
+    Pext: 13000.0
+    outletType: wk3
+    Cc: 2.5927162829495098e-09
+    R1: 152356103.08898878
+    R2: 1609483719.4973261
+  - label: aortic_arch_III
+    sn: 4
+    tn: 6
+    L: 0.0069785313
+    M: 6
+    Rp: 0.0125655749
+    Rd: 0.0122844634
+    gamma_profile: 2
+    Pext: 13000.0
+  - label: subclavian_L_I
+    sn: 6
+    tn: 7
+    L: 0.0493841253
+    M: 49
+    Rp: 0.00489563
+    Rd: 0.0034798354
+    gamma_profile: 2
+    Pext: 13000.0
+    outletType: wk3
+    Cc: 1.6876923805974838e-09
+    R1: 137600888.5631291
+    R2: 2472568280.0117517
+  - label: aortic_arch_IV
+    sn: 6
+    tn: 8
+    L: 0.0430576701
+    M: 43
+    Rp: 0.0122844634
+    Rd: 0.01055
+    gamma_profile: 2
+    Pext: 13000.0
+  - label: thoracic_aorta_I
+    sn: 8
+    tn: 9
+    L: 0.0098970813
+    M: 9
+    Rp: 0.01055
+    Rd: 0.010363805
+    gamma_profile: 2
+    Pext: 13000.0
+  - label: posterior_intercostal_T6_R
+    sn: 9
+    tn: 10
+    L: 0.1968810988
+    M: 196
+    Rp: 0.0014
+    Rd: 0.0014
+    outletType: wk3
+    R1: 1050995240.9925953
+    R2: 117491957079.08727
+    Cc: 3.551676855526319e-11
+    gamma_profile: 2
+    Pext: 13000.0
+  - label: thoracic_aorta_II
+    sn: 9
+    tn: 11
+    L: 0.0078803844
+    M: 7
+    Rp: 0.010363805
+    Rd: 0.0102155504
+    gamma_profile: 2
+    Pext: 13000.0
+  - label: posterior_intercostal_T6_L
+    sn: 11
+    tn: 12
+    L: 0.17803022
+    M: 178
+    Rp: 0.0014
+    Rd: 0.0014
+    outletType: wk3
+    R1: 1050995240.9925953
+    R2: 120519362788.20671
+    Cc: 3.462459931866813e-11
+    gamma_profile: 2
+    Pext: 13000.0
+  - label: thoracic_aorta_III
+    sn: 11
+    tn: 13
+    L: 0.0155559176
+    M: 15
+    Rp: 0.0102155504
+    Rd: 0.0099228951
+    gamma_profile: 2
+    Pext: 13000.0
+  - label: posterior_intercostal_T7_R
+    sn: 13
+    tn: 14
+    L: 0.2015603447
+    M: 201
+    Rp: 0.00155
+    Rd: 0.00155
+    outletType: wk3
+    R1: 840812220.22031701
+    R2: 109657755022.53085
+    Cc: 3.80541681327095e-11
+    gamma_profile: 2
+    Pext: 13000.0
+  - label: thoracic_aorta_IV
+    sn: 13
+    tn: 15
+    L: 0.0053270486 
+    M: 5
+    Rp: 0.0099228951
+    Rd: 0.0098226767
+    gamma_profile: 2
+    Pext: 13000.0
+  - label: posterior_intercostal_T7_L
+    sn: 15
+    tn: 16
+    L: 0.1851762417 
+    M: 185
+    Rp: 0.00155
+    Rd: 0.00155
+    outletType: wk3
+    R1: 840812220.22031701
+    R2: 110583919028.96454
+    Cc: 3.7735456324258766e-11
+    gamma_profile: 2
+    Pext: 13000.0
+  - label: thoracic_aorta_V
+    sn: 15
+    tn: 17
+    L: 0.1215607465 
+    M: 121
+    Rp: 0.0098226767
+    Rd: 0.00753574
+    gamma_profile: 2
+    Pext: 13000.0
+  - label: thoracic_aorta_VI
+    sn: 17
+    tn: 18
+    L: 0.0032476667 
+    M: 5
+    Rp: 0.00753574
+    Rd: 0.0074949241
+    gamma_profile: 2
+    Pext: 13000.0
+    outletType: wk3
+    Cc: 3.0411277484589117e-08
+    R1: 25335312.089262608
+    R2: 137216683.80414104

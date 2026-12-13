@@ -1,0 +1,65 @@
+The project name is: 'itrif'.
+
+There is/are 4 artery/arteries.
+
+There are 5 nodes.
+
+Inlet node number: 1
+Outlet node number: 3
+Bifurcation node number: 0
+Merge node number: 0
+Conjunction node number: 0
+Trifurcation node number: 1
+
+The inlet of Artery parent
+flow boundary
+
+The outletType of Artery d1 is : wk3
+windkessel boundary
+
+The outletType of Artery d2 is : wk3
+windkessel boundary
+
+The outletType of Artery d3 is : wk3
+windkessel boundary
+
+--------------------------------------- current node is 1
+current node's daughter size: 1
+current node's daughter: 1 
+current node's daughter artery name: 'parent' 
+current node's father size: 0
+current node's father: 
+current node's father artery name: 
+
+--------------------------------------- current node is 2
+current node's daughter size: 3
+current node's daughter: 2 3 4 
+current node's daughter artery name: 'd1' 'd2' 'd3' 
+current node's father size: 1
+current node's father: 1 
+current node's father artery name: 'parent' 
+
+--------------------------------------- current node is 3
+current node's daughter size: 0
+current node's daughter: 
+current node's daughter artery name: 
+current node's father size: 1
+current node's father: 2 
+current node's father artery name: 'd1' 
+
+--------------------------------------- current node is 4
+current node's daughter size: 0
+current node's daughter: 
+current node's daughter artery name: 
+current node's father size: 1
+current node's father: 3 
+current node's father artery name: 'd2' 
+
+--------------------------------------- current node is 5
+current node's daughter size: 0
+current node's daughter: 
+current node's daughter artery name: 
+current node's father size: 1
+current node's father: 4 
+current node's father artery name: 'd3' 
+

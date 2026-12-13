@@ -1,0 +1,112 @@
+project_name: jcjWK9
+blood:
+  rho: 1060
+  mu: 0.004
+solver:
+  Ccfl: 0.9
+  cycles: 10
+  dt: 5e-5
+network:
+  - label: AscendingAorta
+    dx: 0.001
+    sn: 1
+    tn: 2
+    L: 0.04
+    Rp: 0.01525
+    Rd: 0.014199999999999999
+    gamma_profile: 9
+    Pext: 7332.71
+    inlet: Q
+    inlet file: jcjWK_inlet.dat
+  - label: AorticArchA
+    dx: 0.001
+    sn: 2
+    tn: 3
+    L: 0.03
+    Rp: 0.014199999999999999
+    Rd: 0.013420000000000001
+    gamma_profile: 9
+    Pext: 7332.71
+  - label: Brachiocephalic
+    dx: 0.001
+    sn: 2
+    tn: 4
+    L: 0.035
+    Rp: 0.0095
+    Rd: 0.006999999999999999
+    gamma_profile: 9
+    Pext: 7332.71
+    outletType: wk3
+    Cc: 6.2914766058787174e-10
+    R1: 46552149.502680078
+    R2: 6626094825.7113695
+  - label: AorticArchB
+    dx: 0.001
+    sn: 3
+    tn: 5
+    L: 0.04
+    Rp: 0.013420000000000001
+    Rd: 0.01246
+    gamma_profile: 9
+    Pext: 7332.71
+  - label: LeftCommonCarotid
+    dx: 0.001
+    sn: 3
+    tn: 6
+    L: 0.1925
+    Rp: 0.00525
+    Rd: 0.004
+    gamma_profile: 9
+    Pext: 7332.71
+    outletType: wk3
+    Cc: 6.6990921514308088e-10
+    R1: 154679791.07033345
+    R2: 6222920903.6023321
+  - label: ThoracicAortaA
+    dx: 0.001
+    sn: 5
+    tn: 7
+    L: 0.055
+    Rp: 0.01246
+    Rd: 0.011240000000000002
+    gamma_profile: 9
+    Pext: 7332.71
+  - label: ThoracicAortaB
+    dx: 0.001
+    sn: 7
+    tn: 8
+    L: 0.105
+    Rp: 0.011240000000000002
+    Rd: 0.00924
+    gamma_profile: 9
+    Pext: 7332.71
+    outletType: wk3
+    Cc: 3.5057218505558302e-08
+    R1: 28614115.367536206
+    R2: 118913942.2960424
+  - label: Intercostals
+    dx: 0.001
+    sn: 7
+    tn: 9
+    L: 0.0725
+    Rp: 0.0063
+    Rd: 0.005
+    gamma_profile: 9
+    Pext: 7332.71
+    outletType: wk3
+    Cc: 3.8266504151612217e-09
+    R1: 97999804.628755033
+    R2: 1089410216.8081307
+  - label: LeftSubclavian
+    dx: 0.001
+    sn: 5
+    tn: 10
+    L: 0.035
+    Rp: 0.00425
+    Rd: 0.00407
+    gamma_profile: 9
+    Pext: 7332.71
+    outletType: wk3
+    Cc: 2.8659820925804967e-09
+    R1: 148581100.35479841
+    R2: 1454577147.9947309

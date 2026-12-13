@@ -1,0 +1,27 @@
+project_name: uta
+write_results: ["P", "Q", "A", "u"]
+blood:
+  rho: 1060.0
+  mu: 4.0e-3
+solver:
+  Ccfl: 0.9
+  cycles: 10
+  Period: 0.955
+  dt: 0.0001
+  OUTPUTNSTEP: 10
+network:
+  - label: upper_thoracic_aorta
+    sn: 1
+    tn: 2
+    L: 24.137e-2
+    E: 400.0e3
+    R0: 12e-3
+    h0: 1.2e-3
+    inlet: Q
+    inlet file: "uta_inlet.dat"
+    Pd: 9466.6666666
+    gamma_profile: 9
+    R1: 1.1752e7
+    R2: 1.1167e8
+    Cc: 1.0163e-8
+    outletType: wk3
