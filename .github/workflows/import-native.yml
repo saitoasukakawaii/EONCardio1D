@@ -28,8 +28,7 @@ jobs:
           test "$(git ls-tree -r verified-native | wc -l)" = 355
           # The Actions token cannot create workflow files. Import the source
           # snapshots only; an authorized GitHub API commit adds CI separately.
-          original="$(git rev-list --all --grep='^Import original EONCardio1D source and supplied examples unchanged
-)"
+          original=6b209c41ab7ea60650d86f37a8f572d321115737
           test "$(git ls-tree -r "$original" | wc -l)" = 314
           git worktree add --detach "$RUNNER_TEMP/native-source" 62882c6068e0a52c2960ab57749a72d0f401fa2e
           cd "$RUNNER_TEMP/native-source"
