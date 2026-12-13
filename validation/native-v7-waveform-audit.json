@@ -1,0 +1,70 @@
+{
+  "runs": [
+    {
+      "drift_m3": 1.620882247865829e-17,
+      "balance1_m3": 6.87651786827583e-20,
+      "balance0_m3": 8.248918037980934e-19,
+      "port_mismatch_m3": 6.388262724392676e-18,
+      "moment_mismatch_m3": 4.876085568316012e-19,
+      "mean_pressure_mismatch_pa": 1.4260876923799515e-09,
+      "work_reconstruction_j": 5.421010862427522e-19,
+      "static_work_mismatch_j": 4.362797910229757e-15,
+      "steps": 4030,
+      "substeps": 20121,
+      "rejected": 0
+    },
+    {
+      "drift_m3": 7.37257477290143e-18,
+      "balance1_m3": 7.15150335151981e-20,
+      "balance0_m3": 8.577408002837993e-19,
+      "port_mismatch_m3": 3.534873526286532e-18,
+      "moment_mismatch_m3": 1.2862610784599774e-19,
+      "mean_pressure_mismatch_pa": 2.1263986127451062e-09,
+      "work_reconstruction_j": 2.710505431213761e-19,
+      "static_work_mismatch_j": 2.4144231527186037e-15,
+      "steps": 8035,
+      "substeps": 32140,
+      "rejected": 0
+    },
+    {
+      "drift_m3": 4.290730097611384e-16,
+      "balance1_m3": 9.416733509149541e-20,
+      "balance0_m3": 8.281402454611658e-19,
+      "port_mismatch_m3": 4.997703665495348e-18,
+      "moment_mismatch_m3": 1.5257286650089416e-18,
+      "mean_pressure_mismatch_pa": 5.640686140395701e-09,
+      "work_reconstruction_j": 1.3552527156068805e-19,
+      "static_work_mismatch_j": 6.158587046451981e-14,
+      "steps": 16037,
+      "substeps": 64148,
+      "rejected": 0
+    }
+  ],
+  "relative_l2": {
+    "pc": {
+      "coarse_medium": 2.2357515808182783e-05,
+      "medium_fine": 1.8761666008567007e-05,
+      "ratio": 1.1916594079637612
+    },
+    "chamber_p": {
+      "coarse_medium": 3.5318247088777786e-06,
+      "medium_fine": 2.898521787079952e-06,
+      "ratio": 1.2184916893227264
+    },
+    "chamber_v": {
+      "coarse_medium": 8.98219870654589e-07,
+      "medium_fine": 7.460609487774064e-07,
+      "ratio": 1.20394972036337
+    },
+    "valve_q": {
+      "coarse_medium": 9.513232091294949e-06,
+      "medium_fine": 1.7791139276413463e-06,
+      "ratio": 5.347174199185255
+    },
+    "valve_z": {
+      "coarse_medium": 1.5420637172581876e-05,
+      "medium_fine": 2.7362774366422727e-06,
+      "ratio": 5.6356263316284085
+    }
+  }
+}

@@ -2,6 +2,7 @@
 #include "Port.hpp"
 #include "Multiport.hpp"
 #include "Exchange.hpp"
+#include "PressureWaveform.hpp"
 #include <memory>
 #include <span>
 #include <string>
@@ -13,6 +14,7 @@ struct PortInfo { std::size_t node; std::string vessel; End end; };
 struct PortResult {
     std::size_t node; PortSample fluxState; // last substep face state
     double outwardVolume=0, meanPressure=0, outwardPressureWork=0;
+    double outwardMoment=0; // sum s_mid * substep outward volume
 };
 struct StepResult {
     double startTime, endTime, volumeBefore, volumeAfter;
@@ -47,6 +49,10 @@ public:
     // Piecewise constant commands over an entire macro-step, with CFL subcycling.
     StepResult trialWindow(double dt, std::span<const PortCommand> commands,
                            double cflFraction=0.8, std::size_t maxSubsteps=10000);
+    // Shared fixed substep grid; pressure is evaluated at each midpoint.
+    // Reject the entire trial if any substep violates the local CFL bound.
+    StepResult trialPressureWaveform(double dt,const PressureWaveform& pressure,
+                                     std::size_t substeps,double cflFraction=0.8);
     // Full-window mean static pressure derivatives w.r.t. outward flow.
     // All ports must be flow-controlled. Leaves no pending trial.
     Matrix flowResponse(double dt, const Vector& flows, const Vector& scales,
@@ -57,7 +63,8 @@ public:
     void commitPrepared() noexcept;
 private:
     StepResult trialImpl(double dt, std::span<const PortCommand> commands,
-                         bool subcycle, double cflFraction, std::size_t maxSubsteps);
+                         bool subcycle, double cflFraction, std::size_t maxSubsteps,
+                         const PressureWaveform* waveform=nullptr);
     struct Impl;
     std::unique_ptr<Impl> impl;
 };

@@ -1,0 +1,79 @@
+{
+  "many_port_native_3_macrosteps": [
+    {
+      "tubes": 16,
+      "ports": 32,
+      "unknowns": 64,
+      "dense_evals": 656,
+      "krylov_evals": 76,
+      "linear_iterations": 21,
+      "dense_s": 0.222062509,
+      "krylov_s": 0.026073393,
+      "max_scaled_state_difference": 2.48068835244e-05,
+      "max_drift_m3": 4.33680868994e-18
+    },
+    {
+      "tubes": 32,
+      "ports": 64,
+      "unknowns": 128,
+      "dense_evals": 1296,
+      "krylov_evals": 82,
+      "linear_iterations": 24,
+      "dense_s": 0.890429449,
+      "krylov_s": 0.056236231,
+      "max_scaled_state_difference": 0.000128970246671,
+      "max_drift_m3": 1.73472347598e-18
+    },
+    {
+      "tubes": 64,
+      "ports": 128,
+      "unknowns": 256,
+      "dense_evals": 2576,
+      "krylov_evals": 90,
+      "linear_iterations": 28,
+      "dense_s": 3.522164658,
+      "krylov_s": 0.11628982,
+      "max_scaled_state_difference": 2.94156638659e-05,
+      "max_drift_m3": 6.93889390391e-18
+    }
+  ],
+  "native_four_port_0p04s": [
+    {
+      "method": "dense",
+      "time": 0.04,
+      "steps": 201,
+      "n1": 1005,
+      "n0": 1005,
+      "rejected": 0,
+      "max_drift_m3": 9.9746599868666e-18,
+      "max_port_exchange_m3": 6.3882627243927e-18,
+      "max_static_work_J": 4.3627979102298e-15,
+      "max_moment_m3": 4.876085568316e-19,
+      "evaluations": 7638,
+      "krylov_iterations": 0,
+      "wall_s": 1.76
+    },
+    {
+      "method": "krylov",
+      "time": 0.04,
+      "steps": 201,
+      "n1": 1005,
+      "n0": 1005,
+      "rejected": 0,
+      "max_drift_m3": 4.5970172113385e-17,
+      "max_port_exchange_m3": 6.1679797709813e-19,
+      "max_static_work_J": 1.281976545173e-14,
+      "max_moment_m3": 1.9071559749072e-19,
+      "evaluations": 4030,
+      "krylov_iterations": 1008,
+      "wall_s": 1.06
+    }
+  ],
+  "raw_csv_sha256": {
+    "coarse.csv": "0d028b8eb78e4c6eb5a0d604c97cb9e7ddcde911ddead40f0789fa63bc76b291",
+    "medium.csv": "4fc9de261ea7a674e9b97ab1f367fe449f4f8ab49f5f28acad113a40215880e8",
+    "fine.csv": "a79e0bfdc5f1363e5b755db429d5ee9faf5142c95d8e0ae8c5c3ffbe8d0a9e8e",
+    "dense-short.csv": "b28e2de9eb92873dd79b2e353ca592a158c23db37f9622081c2304ac3f556929",
+    "krylov-short.csv": "854bab72e36f9d22ddb0ecb4605f7a3eed7f7302722f05fbfb696843cc55335a"
+  }
+}
