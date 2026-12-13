@@ -1,0 +1,21 @@
+name: Coupling preview qualification
+on:
+  push:
+    branches: [couple1d-interface-preview]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: saitoasukakawaii/EONCardio0D
+          ref: 01d285332ca03dda19558f3aeb7b230e3ce13f57
+          path: upstream-cardio0d
+      - run: cmake -S preview -B build-preview -DCMAKE_BUILD_TYPE=Release -DEONCARDIO0D_SOURCE_DIR="$PWD/upstream-cardio0d"
+      - run: cmake --build build-preview --parallel 2
+      - run: ctest --test-dir build-preview -R '^coupling-cardio0d-bridge$|^coupling-driver$' --output-on-failure
