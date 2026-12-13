@@ -38,7 +38,7 @@ jobs:
           git diff --cached --quiet "$original"
           git commit -m "Import all 314 original supplied files unchanged"
           git read-tree --reset -u verified-native
-          git rm -r -- .github/workflows
+          git rm -r -f -- .github/workflows
           git commit -m "Import complete validated v5 source snapshot; CI via authorized API"
           test "$(git ls-tree -r HEAD | wc -l)" = 353
           git diff --quiet verified-native HEAD -- . ':!.github/workflows'
