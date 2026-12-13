@@ -15,6 +15,14 @@
 #pragma once
 #include <cmath>
 #include <climits>
+#include <algorithm>
+
+// Symmetric monotonized-central increment (same units as the input differences).
+inline double mcIncrement(double left,double right) {
+    if(left>0.&&right>0.)return std::min({2.*left,0.5*(left+right),2.*right});
+    if(left<0.&&right<0.)return std::max({2.*left,0.5*(left+right),2.*right});
+    return 0.;
+}
 
 enum class LIMITERS{
     SUPERBEE,

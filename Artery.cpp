@@ -162,6 +162,12 @@ Artery::Artery(const YAML::Node& config, const YAML::Node& node,
     double gamma_profile = node["gamma_profile"] ? node["gamma_profile"].as<double>() : 9.;
     if (!positive(rho) || !std::isfinite(mu) || mu < 0.0 || !std::isfinite(sigma) ||
         std::abs(sigma) >= 1.0) invalid("invalid blood or wall parameters");
+    const auto reconstruction=node["reconstruction"].as<std::string>("legacy");
+    if(reconstruction!="legacy"&&reconstruction!="mc")invalid("reconstruction must be legacy or mc");
+    mcReconstruction=reconstruction=="mc";
+#ifdef USE_TRANSPORT
+    if(mcReconstruction)invalid("mc reconstruction is not qualified for transport");
+#endif
     Cf = -2*(gamma_profile+2)*M_PI*mu/rho;
     WSS_Coef = (gamma_profile+2)*mu;
 
@@ -921,6 +927,16 @@ void Artery::reconstructCellBoundaryValue(std::span<const double> Q,
         deltaPsideltaXr[i] = ( 0.5*phirPsi[i  ]*((1.-kappaMUSCL)*dPsi[i  ]+(1.+kappaMUSCL)*dPsi[i+1]) ) / dx;
         deltaPsi[i] = ( 0.5*phirPsi[i  ]*( dPsi[i  ]+dPsi[i+1]) ) / dx;
         #endif
+    }
+    if(mcReconstruction) {
+        // A single symmetric slope at both faces. Keep pressure limiting in
+        // veins (limitedField above), and preserve the original Hancock step.
+        for(int i=0;i<M;++i) {
+            const double a=mcIncrement(dA[i],dA[i+1])/dx;
+            const double q=mcIncrement(dQ[i],dQ[i+1])/dx;
+            deltaA[i]=deltaAdeltaXl[i]=deltaAdeltaXr[i]=a;
+            deltaQ[i]=deltaQdeltaXl[i]=deltaQdeltaXr[i]=q;
+        }
     }
 #if defined(_OPENMP)
 #pragma omp simd

@@ -46,6 +46,14 @@ int main() try {
         catch(const std::runtime_error&) { infeasible=true; }
         check(infeasible);
     }
+    // For an outgoing pure wave, imposing the resting incoming invariant
+    // must leave its face state unchanged (both physical ends).
+    for(auto end:{End::inlet,End::outlet}) {
+        const double a=1.01*a0,u=I(a);
+        auto r=solveAbsorbingPort(end,p0,a,axialSign(end)*a*u,rho,I,c,P,inv,
+            [&](double z){return a0*std::pow(1.+z/(4.*c(a0)),4);});
+        check(close(r.area,a)&&close(r.outflow,a*u)&&close(r.pressure,P(a)));
+    }
     bool rejected=false;
     try { solvePort(End::outlet,Control::pressure,p0-2*b,a0,0,rho,I,c,P,inv); }
     catch (const std::runtime_error&) { rejected=true; }

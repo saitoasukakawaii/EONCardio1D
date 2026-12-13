@@ -1,0 +1,1058 @@
+{
+  "source": "10.1002/cnm.2732 section 4.1, Table II, equations 14-15",
+  "c0_m_s": 6.172133998483677,
+  "linear_incident_peak_pa": 20.628838340968663,
+  "records": {
+    "legacy-1000-0": {
+      "sha256": "52cbf818e42a0b5427baa293a521738d57a0b0c95f36882bf0d2aec0cc97ab7b",
+      "cells": 1000,
+      "viscosity_pa_s": 0.0,
+      "peak_wave_speed_m_s": 6.170833333333333,
+      "speed_relative_error": 0.00021073183937081463,
+      "max_peak_error": 0.4729012037545869,
+      "late_residual_normalized": 8.836628634868934e-07,
+      "profiles": [
+        {
+          "time_s": 0.1,
+          "peak_x_m": 0.315,
+          "normalized_peak": 0.9212121546058099,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.07878784539419015,
+          "position_error_m": 0.006393300075816122
+        },
+        {
+          "time_s": 0.3,
+          "peak_x_m": 1.555,
+          "normalized_peak": 0.7840070279237489,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.21599297207625112,
+          "position_error_m": 0.011966500379080758
+        },
+        {
+          "time_s": 0.5,
+          "peak_x_m": 2.785,
+          "normalized_peak": 0.7059366526262828,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.2940633473737172,
+          "position_error_m": 0.0075397006823454404
+        },
+        {
+          "time_s": 0.7,
+          "peak_x_m": 4.015,
+          "normalized_peak": 0.6506275776209093,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.3493724223790907,
+          "position_error_m": 0.003112900985610345
+        },
+        {
+          "time_s": 0.9,
+          "peak_x_m": 5.255,
+          "normalized_peak": 0.6094195826364808,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.39058041736351923,
+          "position_error_m": 0.008686101288875037
+        },
+        {
+          "time_s": 1.1,
+          "peak_x_m": 6.485,
+          "normalized_peak": 0.5764309002120015,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.4235690997879985,
+          "position_error_m": 0.004259301592139053
+        },
+        {
+          "time_s": 1.3,
+          "peak_x_m": 7.7250000000000005,
+          "normalized_peak": 0.5497361667040487,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.4502638332959513,
+          "position_error_m": 0.009832501895404633
+        },
+        {
+          "time_s": 1.5,
+          "peak_x_m": 8.955,
+          "normalized_peak": 0.5270987962454131,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.4729012037545869,
+          "position_error_m": 0.005405702198668649
+        }
+      ]
+    },
+    "legacy-1000-0.004": {
+      "sha256": "0cee7a98fbdd3771fa7a5756adfdbb0a282000f5f4730225807a6edc860f5df9",
+      "cells": 1000,
+      "viscosity_pa_s": 0.004,
+      "peak_wave_speed_m_s": 6.170833333333333,
+      "speed_relative_error": 0.00021073183937081463,
+      "max_peak_error": 0.46794214704197423,
+      "late_residual_normalized": 0.005462257351909618,
+      "profiles": [
+        {
+          "time_s": 0.1,
+          "peak_x_m": 0.315,
+          "normalized_peak": 0.9056240530287012,
+          "predicted_normalized_peak": 0.9788406240859735,
+          "relative_peak_error": 0.07479927707908607,
+          "position_error_m": 0.006393300075816122
+        },
+        {
+          "time_s": 0.3,
+          "peak_x_m": 1.555,
+          "normalized_peak": 0.7090947794947793,
+          "predicted_normalized_peak": 0.8998075678276202,
+          "relative_peak_error": 0.2119484155854272,
+          "position_error_m": 0.011966500379080758
+        },
+        {
+          "time_s": 0.5,
+          "peak_x_m": 2.785,
+          "normalized_peak": 0.5877604784203917,
+          "predicted_normalized_peak": 0.8277175342216224,
+          "relative_peak_error": 0.2899021053442875,
+          "position_error_m": 0.0075397006823454404
+        },
+        {
+          "time_s": 0.7,
+          "peak_x_m": 4.015,
+          "normalized_peak": 0.49862083929990053,
+          "predicted_normalized_peak": 0.7614031499112411,
+          "relative_peak_error": 0.34512900378987643,
+          "position_error_m": 0.003112900985610345
+        },
+        {
+          "time_s": 0.9,
+          "peak_x_m": 5.255,
+          "normalized_peak": 0.42968713119107127,
+          "predicted_normalized_peak": 0.6999263205873519,
+          "relative_peak_error": 0.38609662395537014,
+          "position_error_m": 0.008686101288875037
+        },
+        {
+          "time_s": 1.1,
+          "peak_x_m": 6.485,
+          "normalized_peak": 0.37409454531218284,
+          "predicted_normalized_peak": 0.6438502063414102,
+          "relative_peak_error": 0.41897270261366637,
+          "position_error_m": 0.004259301592139053
+        },
+        {
+          "time_s": 1.3,
+          "peak_x_m": 7.7250000000000005,
+          "normalized_peak": 0.32822339704771786,
+          "predicted_normalized_peak": 0.5918647775314351,
+          "relative_peak_error": 0.4454419159445837,
+          "position_error_m": 0.009832501895404633
+        },
+        {
+          "time_s": 1.5,
+          "peak_x_m": 8.955,
+          "normalized_peak": 0.2896769017768308,
+          "predicted_normalized_peak": 0.5444462480280007,
+          "relative_peak_error": 0.46794214704197423,
+          "position_error_m": 0.005405702198668649
+        }
+      ]
+    },
+    "legacy-2000-0": {
+      "sha256": "840e55b818fa529d86ce7cdab1286a152eec6df0453192d0115fe2e5f52cccae",
+      "cells": 2000,
+      "viscosity_pa_s": 0.0,
+      "peak_wave_speed_m_s": 6.175,
+      "speed_relative_error": 0.00046434531671324386,
+      "max_peak_error": 0.2626934122694592,
+      "late_residual_normalized": 3.904820977207235e-07,
+      "profiles": [
+        {
+          "time_s": 0.1,
+          "peak_x_m": 0.3175,
+          "normalized_peak": 0.9688004734176839,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.03119952658231606,
+          "position_error_m": 0.008893300075816124
+        },
+        {
+          "time_s": 0.3,
+          "peak_x_m": 1.5525,
+          "normalized_peak": 0.9094906870797765,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.09050931292022346,
+          "position_error_m": 0.009466500379080811
+        },
+        {
+          "time_s": 0.5,
+          "peak_x_m": 2.7875,
+          "normalized_peak": 0.8676487352720968,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.13235126472790315,
+          "position_error_m": 0.010039700682345387
+        },
+        {
+          "time_s": 0.7,
+          "peak_x_m": 4.0225,
+          "normalized_peak": 0.8339524138504248,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.16604758614957515,
+          "position_error_m": 0.01061290098561063
+        },
+        {
+          "time_s": 0.9,
+          "peak_x_m": 5.2575,
+          "normalized_peak": 0.8051959956535368,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.19480400434646317,
+          "position_error_m": 0.011186101288875427
+        },
+        {
+          "time_s": 1.1,
+          "peak_x_m": 6.4925,
+          "normalized_peak": 0.7799667159231618,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.2200332840768382,
+          "position_error_m": 0.01175930159213845
+        },
+        {
+          "time_s": 1.3,
+          "peak_x_m": 7.7275,
+          "normalized_peak": 0.7575038095069668,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.24249619049303317,
+          "position_error_m": 0.012332501895404135
+        },
+        {
+          "time_s": 1.5,
+          "peak_x_m": 8.9625,
+          "normalized_peak": 0.7373065877305408,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.2626934122694592,
+          "position_error_m": 0.012905702198668934
+        }
+      ]
+    },
+    "legacy-2000-0.004": {
+      "sha256": "78a92adbb7c9fecea18fdd48c721129f6592c466f82829255082b11adad4f8c6",
+      "cells": 2000,
+      "viscosity_pa_s": 0.004,
+      "peak_wave_speed_m_s": 6.172916666666666,
+      "speed_relative_error": 0.00012680673867104808,
+      "max_peak_error": 0.257393061223839,
+      "late_residual_normalized": 0.005460587063094062,
+      "profiles": [
+        {
+          "time_s": 0.1,
+          "peak_x_m": 0.3175,
+          "normalized_peak": 0.9521418572978947,
+          "predicted_normalized_peak": 0.9786744959590289,
+          "relative_peak_error": 0.02711078992115168,
+          "position_error_m": 0.008893300075816124
+        },
+        {
+          "time_s": 0.3,
+          "peak_x_m": 1.5525,
+          "normalized_peak": 0.8223873267041092,
+          "predicted_normalized_peak": 0.899960308444108,
+          "relative_peak_error": 0.08619600332609167,
+          "position_error_m": 0.009466500379080811
+        },
+        {
+          "time_s": 0.5,
+          "peak_x_m": 2.7875,
+          "normalized_peak": 0.7217901432311243,
+          "predicted_normalized_peak": 0.8275770545968338,
+          "relative_peak_error": 0.12782726487897267,
+          "position_error_m": 0.010039700682345387
+        },
+        {
+          "time_s": 0.7,
+          "peak_x_m": 4.0225,
+          "normalized_peak": 0.6382540850252407,
+          "predicted_normalized_peak": 0.7610155413178487,
+          "relative_peak_error": 0.16131267973847452,
+          "position_error_m": 0.01061290098561063
+        },
+        {
+          "time_s": 0.9,
+          "peak_x_m": 5.2575,
+          "normalized_peak": 0.5669423212426847,
+          "predicted_normalized_peak": 0.6998075295954609,
+          "relative_peak_error": 0.18985964387891308,
+          "position_error_m": 0.011186101288875427
+        },
+        {
+          "time_s": 1.1,
+          "peak_x_m": 6.4925,
+          "normalized_peak": 0.5052276584548605,
+          "predicted_normalized_peak": 0.6435224405935741,
+          "relative_peak_error": 0.21490281210885642,
+          "position_error_m": 0.01175930159213845
+        },
+        {
+          "time_s": 1.3,
+          "peak_x_m": 7.7275,
+          "normalized_peak": 0.4514055183631216,
+          "predicted_normalized_peak": 0.5917643266669365,
+          "relative_peak_error": 0.23718700499297452,
+          "position_error_m": 0.012332501895404135
+        },
+        {
+          "time_s": 1.5,
+          "peak_x_m": 8.9575,
+          "normalized_peak": 0.40424094244814335,
+          "predicted_normalized_peak": 0.544353845002236,
+          "relative_peak_error": 0.257393061223839,
+          "position_error_m": 0.007905702198668152
+        }
+      ]
+    },
+    "legacy-4000-0": {
+      "sha256": "b60a916b159f65fb10f36b5e6dd8e3e63b49d83c204bb482d7dd938be8f46e80",
+      "cells": 4000,
+      "viscosity_pa_s": 0.0,
+      "peak_wave_speed_m_s": 6.178869047619048,
+      "speed_relative_error": 0.0010912026759344329,
+      "max_peak_error": 0.1117266853575134,
+      "late_residual_normalized": 1.6084641553928217e-07,
+      "profiles": [
+        {
+          "time_s": 0.1,
+          "peak_x_m": 0.31375000000000003,
+          "normalized_peak": 0.9870613918184217,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.012938608181578326,
+          "position_error_m": 0.0051433000758161485
+        },
+        {
+          "time_s": 0.3,
+          "peak_x_m": 1.55375,
+          "normalized_peak": 0.9641679625978388,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.03583203740216123,
+          "position_error_m": 0.010716500379080784
+        },
+        {
+          "time_s": 0.5,
+          "peak_x_m": 2.7912500000000002,
+          "normalized_peak": 0.9481381334398115,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.05186186656018854,
+          "position_error_m": 0.01378970068234553
+        },
+        {
+          "time_s": 0.7,
+          "peak_x_m": 4.02625,
+          "normalized_peak": 0.9340869415038783,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.06591305849612172,
+          "position_error_m": 0.014362900985610771
+        },
+        {
+          "time_s": 0.9,
+          "peak_x_m": 5.26125,
+          "normalized_peak": 0.9213337780170042,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.07866622198299578,
+          "position_error_m": 0.01493610128887557
+        },
+        {
+          "time_s": 1.1,
+          "peak_x_m": 6.49625,
+          "normalized_peak": 0.9095609284599808,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.09043907154001918,
+          "position_error_m": 0.015509301592138591
+        },
+        {
+          "time_s": 1.3,
+          "peak_x_m": 7.73125,
+          "normalized_peak": 0.8985821541517891,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.1014178458482109,
+          "position_error_m": 0.016082501895404278
+        },
+        {
+          "time_s": 1.5,
+          "peak_x_m": 8.96625,
+          "normalized_peak": 0.8882733146424866,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.1117266853575134,
+          "position_error_m": 0.016655702198669076
+        }
+      ]
+    },
+    "legacy-4000-0.004": {
+      "sha256": "144eed54822bec696351db2f99405df567dbe4ca0161818e9a5463e2d95d31b4",
+      "cells": 4000,
+      "viscosity_pa_s": 0.004,
+      "peak_wave_speed_m_s": 6.177083333333334,
+      "speed_relative_error": 0.0008018838947554396,
+      "max_peak_error": 0.10537358668724506,
+      "late_residual_normalized": 0.005459392965468873,
+      "profiles": [
+        {
+          "time_s": 0.1,
+          "peak_x_m": 0.31375000000000003,
+          "normalized_peak": 0.9701830701942189,
+          "predicted_normalized_peak": 0.9789236987241212,
+          "relative_peak_error": 0.008928814923261585,
+          "position_error_m": 0.0051433000758161485
+        },
+        {
+          "time_s": 0.3,
+          "peak_x_m": 1.55375,
+          "normalized_peak": 0.8717447864891033,
+          "predicted_normalized_peak": 0.8998839348952107,
+          "relative_peak_error": 0.03126975303696711,
+          "position_error_m": 0.010716500379080784
+        },
+        {
+          "time_s": 0.5,
+          "peak_x_m": 2.7912500000000002,
+          "normalized_peak": 0.7885913935840756,
+          "predicted_normalized_peak": 0.8273663798623256,
+          "relative_peak_error": 0.046865557051885776,
+          "position_error_m": 0.01378970068234553
+        },
+        {
+          "time_s": 0.7,
+          "peak_x_m": 4.02625,
+          "normalized_peak": 0.7147257394675024,
+          "predicted_normalized_peak": 0.7608218110226052,
+          "relative_peak_error": 0.06058721094384234,
+          "position_error_m": 0.014362900985610771
+        },
+        {
+          "time_s": 0.9,
+          "peak_x_m": 5.26125,
+          "normalized_peak": 0.6485334881180683,
+          "predicted_normalized_peak": 0.6996293809086583,
+          "relative_peak_error": 0.0730328002009123,
+          "position_error_m": 0.01493610128887557
+        },
+        {
+          "time_s": 1.1,
+          "peak_x_m": 6.49625,
+          "normalized_peak": 0.5889820988925099,
+          "predicted_normalized_peak": 0.6433586202960332,
+          "relative_peak_error": 0.08451976811704598,
+          "position_error_m": 0.015509301592138591
+        },
+        {
+          "time_s": 1.3,
+          "peak_x_m": 7.72875,
+          "normalized_peak": 0.5352806779945574,
+          "predicted_normalized_peak": 0.5917141076280362,
+          "relative_peak_error": 0.09537279727823234,
+          "position_error_m": 0.013582501895403887
+        },
+        {
+          "time_s": 1.5,
+          "peak_x_m": 8.963750000000001,
+          "normalized_peak": 0.48678672383480226,
+          "predicted_normalized_peak": 0.5441229060432683,
+          "relative_peak_error": 0.10537358668724506,
+          "position_error_m": 0.014155702198669573
+        }
+      ]
+    },
+    "mc-1000-0": {
+      "sha256": "95d6bc5612f1fd5c88f9b72939dd87b472dccb7815fa52eba653ee3c5ed252d2",
+      "cells": 1000,
+      "viscosity_pa_s": 0.0,
+      "peak_wave_speed_m_s": 6.1779761904761905,
+      "speed_relative_error": 0.0009465432853448252,
+      "max_peak_error": 0.21914510951406319,
+      "late_residual_normalized": 1.0850685535175775e-06,
+      "profiles": [
+        {
+          "time_s": 0.1,
+          "peak_x_m": 0.305,
+          "normalized_peak": 0.9492201350210557,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.05077986497894427,
+          "position_error_m": 0.003606699924183887
+        },
+        {
+          "time_s": 0.3,
+          "peak_x_m": 1.545,
+          "normalized_peak": 0.8959205914399032,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.10407940856009679,
+          "position_error_m": 0.001966500379080749
+        },
+        {
+          "time_s": 0.5,
+          "peak_x_m": 2.785,
+          "normalized_peak": 0.8647437383909412,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.1352562616090588,
+          "position_error_m": 0.0075397006823454404
+        },
+        {
+          "time_s": 0.7,
+          "peak_x_m": 4.015,
+          "normalized_peak": 0.8414160428770712,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.15858395712292883,
+          "position_error_m": 0.003112900985610345
+        },
+        {
+          "time_s": 0.9,
+          "peak_x_m": 5.255,
+          "normalized_peak": 0.8225523765326286,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.17744762346737142,
+          "position_error_m": 0.008686101288875037
+        },
+        {
+          "time_s": 1.1,
+          "peak_x_m": 6.485,
+          "normalized_peak": 0.8067521392412447,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.19324786075875533,
+          "position_error_m": 0.004259301592139053
+        },
+        {
+          "time_s": 1.3,
+          "peak_x_m": 7.7250000000000005,
+          "normalized_peak": 0.7930046041478106,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.2069953958521894,
+          "position_error_m": 0.009832501895404633
+        },
+        {
+          "time_s": 1.5,
+          "peak_x_m": 8.955,
+          "normalized_peak": 0.7808548904859368,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.21914510951406319,
+          "position_error_m": 0.005405702198668649
+        }
+      ]
+    },
+    "mc-1000-0.004": {
+      "sha256": "3cb93d048ad0ebb6c8182ed576a0b6e48303e2ea6d4ab96557b90e2209b7b936",
+      "cells": 1000,
+      "viscosity_pa_s": 0.004,
+      "peak_wave_speed_m_s": 6.1761904761904765,
+      "speed_relative_error": 0.000657224504166054,
+      "max_peak_error": 0.21306138726455592,
+      "late_residual_normalized": 0.005460239286571729,
+      "profiles": [
+        {
+          "time_s": 0.1,
+          "peak_x_m": 0.305,
+          "normalized_peak": 0.9334477767618,
+          "predicted_normalized_peak": 0.979505418640948,
+          "relative_peak_error": 0.04702132423427774,
+          "position_error_m": 0.003606699924183887
+        },
+        {
+          "time_s": 0.3,
+          "peak_x_m": 1.545,
+          "normalized_peak": 0.810396858341417,
+          "predicted_normalized_peak": 0.900418685875745,
+          "relative_peak_error": 0.09997774251738578,
+          "position_error_m": 0.001966500379080749
+        },
+        {
+          "time_s": 0.5,
+          "peak_x_m": 2.775,
+          "normalized_peak": 0.7195253129698055,
+          "predicted_normalized_peak": 0.8282796912227393,
+          "relative_peak_error": 0.1313015149416331,
+          "position_error_m": 0.0024602993176547905
+        },
+        {
+          "time_s": 0.7,
+          "peak_x_m": 4.015,
+          "normalized_peak": 0.6442448760210121,
+          "predicted_normalized_peak": 0.7614031499112411,
+          "relative_peak_error": 0.15387153823028776,
+          "position_error_m": 0.003112900985610345
+        },
+        {
+          "time_s": 0.9,
+          "peak_x_m": 5.245,
+          "normalized_peak": 0.5794306799563601,
+          "predicted_normalized_peak": 0.7004016862345883,
+          "relative_peak_error": 0.17271661198958177,
+          "position_error_m": 0.0013138987111247502
+        },
+        {
+          "time_s": 1.1,
+          "peak_x_m": 6.485,
+          "normalized_peak": 0.522893711773493,
+          "predicted_normalized_peak": 0.6438502063414102,
+          "relative_peak_error": 0.18786434076838432,
+          "position_error_m": 0.004259301592139053
+        },
+        {
+          "time_s": 1.3,
+          "peak_x_m": 7.715,
+          "normalized_peak": 0.4729464073250633,
+          "predicted_normalized_peak": 0.5922667515318005,
+          "relative_peak_error": 0.20146385711866277,
+          "position_error_m": 0.0001674981045960422
+        },
+        {
+          "time_s": 1.5,
+          "peak_x_m": 8.955,
+          "normalized_peak": 0.42844577513217236,
+          "predicted_normalized_peak": 0.5444462480280007,
+          "relative_peak_error": 0.21306138726455592,
+          "position_error_m": 0.005405702198668649
+        }
+      ]
+    },
+    "mc-2000-0": {
+      "sha256": "e53e37e8b430aa6e71d137a86887151f309d530227a91c7493d1f33428605866",
+      "cells": 2000,
+      "viscosity_pa_s": 0.0,
+      "peak_wave_speed_m_s": 6.174999999999999,
+      "speed_relative_error": 0.00046434531671324386,
+      "max_peak_error": 0.0793494982648949,
+      "late_residual_normalized": 5.256818321179046e-07,
+      "profiles": [
+        {
+          "time_s": 0.1,
+          "peak_x_m": 0.3125,
+          "normalized_peak": 0.9825642116310648,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.017435788368935223,
+          "position_error_m": 0.0038933000758161196
+        },
+        {
+          "time_s": 0.3,
+          "peak_x_m": 1.5475,
+          "normalized_peak": 0.9649066643383964,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.03509333566160355,
+          "position_error_m": 0.004466500379080918
+        },
+        {
+          "time_s": 0.5,
+          "peak_x_m": 2.7825,
+          "normalized_peak": 0.954240353202545,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.045759646797455034,
+          "position_error_m": 0.005039700682345494
+        },
+        {
+          "time_s": 0.7,
+          "peak_x_m": 4.0175,
+          "normalized_peak": 0.9457777512687691,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.05422224873123094,
+          "position_error_m": 0.005612900985610736
+        },
+        {
+          "time_s": 0.9,
+          "peak_x_m": 5.2525,
+          "normalized_peak": 0.938514406080265,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.06148559391973496,
+          "position_error_m": 0.006186101288875534
+        },
+        {
+          "time_s": 1.1,
+          "peak_x_m": 6.4875,
+          "normalized_peak": 0.9320362554751161,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.06796374452488385,
+          "position_error_m": 0.006759301592138556
+        },
+        {
+          "time_s": 1.3,
+          "peak_x_m": 7.7225,
+          "normalized_peak": 0.926124709759294,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.07387529024070605,
+          "position_error_m": 0.007332501895404242
+        },
+        {
+          "time_s": 1.5,
+          "peak_x_m": 8.9575,
+          "normalized_peak": 0.9206505017351051,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.0793494982648949,
+          "position_error_m": 0.007905702198668152
+        }
+      ]
+    },
+    "mc-2000-0.004": {
+      "sha256": "8a4b41e442e895f7a6359f6420544973b6bf925595d56f8a6d24322656f60381",
+      "cells": 2000,
+      "viscosity_pa_s": 0.004,
+      "peak_wave_speed_m_s": 6.175,
+      "speed_relative_error": 0.00046434531671324386,
+      "max_peak_error": 0.07007458651285625,
+      "late_residual_normalized": 0.005460149270238529,
+      "profiles": [
+        {
+          "time_s": 0.1,
+          "peak_x_m": 0.3075,
+          "normalized_peak": 0.9661012497676206,
+          "predicted_normalized_peak": 0.9793391776855496,
+          "relative_peak_error": 0.013517204477833555,
+          "position_error_m": 0.0011066999241838849
+        },
+        {
+          "time_s": 0.3,
+          "peak_x_m": 1.5425,
+          "normalized_peak": 0.8733210408972657,
+          "predicted_normalized_peak": 0.9005715302283547,
+          "relative_peak_error": 0.03025910593040748,
+          "position_error_m": 0.0005334996209191978
+        },
+        {
+          "time_s": 0.5,
+          "peak_x_m": 2.7775,
+          "normalized_peak": 0.7950044194784136,
+          "predicted_normalized_peak": 0.8281391161890687,
+          "relative_peak_error": 0.040011027208972205,
+          "position_error_m": 3.9700682345156224e-05
+        },
+        {
+          "time_s": 0.7,
+          "peak_x_m": 4.0125,
+          "normalized_peak": 0.7252634663487032,
+          "predicted_normalized_peak": 0.761532396642066,
+          "relative_peak_error": 0.04762624735768106,
+          "position_error_m": 0.0006129009856108425
+        },
+        {
+          "time_s": 0.9,
+          "peak_x_m": 5.2475000000000005,
+          "normalized_peak": 0.6623686796392912,
+          "predicted_normalized_peak": 0.7002828145639813,
+          "relative_peak_error": 0.05414117573097477,
+          "position_error_m": 0.0011861012888756406
+        },
+        {
+          "time_s": 1.1,
+          "peak_x_m": 6.4825,
+          "normalized_peak": 0.6053672081992469,
+          "predicted_normalized_peak": 0.6439594986845274,
+          "relative_peak_error": 0.059929685895023344,
+          "position_error_m": 0.0017593015921386623
+        },
+        {
+          "time_s": 1.3,
+          "peak_x_m": 7.7175,
+          "normalized_peak": 0.5535564780371341,
+          "predicted_normalized_peak": 0.5921662324445637,
+          "relative_peak_error": 0.06520087146482811,
+          "position_error_m": 0.0023325018954043486
+        },
+        {
+          "time_s": 1.5,
+          "peak_x_m": 8.9525,
+          "normalized_peak": 0.5063803448270049,
+          "predicted_normalized_peak": 0.5445386667390025,
+          "relative_peak_error": 0.07007458651285625,
+          "position_error_m": 0.0029057021986691467
+        }
+      ]
+    },
+    "mc-4000-0": {
+      "sha256": "e5a4e3da0baca237d5c08887763a9babeb457f0ece9fa56b0ce9454a8950e4e6",
+      "cells": 4000,
+      "viscosity_pa_s": 0.0,
+      "peak_wave_speed_m_s": 6.178422619047618,
+      "speed_relative_error": 0.001018872980639518,
+      "max_peak_error": 0.025147050486314715,
+      "late_residual_normalized": 1.466054830522317e-07,
+      "profiles": [
+        {
+          "time_s": 0.1,
+          "peak_x_m": 0.30875,
+          "normalized_peak": 0.9938821928215917,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.006117807178408263,
+          "position_error_m": 0.000143300075816144
+        },
+        {
+          "time_s": 0.3,
+          "peak_x_m": 1.5462500000000001,
+          "normalized_peak": 0.9882835207602013,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.011716479239798683,
+          "position_error_m": 0.0032165003790809443
+        },
+        {
+          "time_s": 0.5,
+          "peak_x_m": 2.78125,
+          "normalized_peak": 0.9850124840789585,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.014987515921041528,
+          "position_error_m": 0.0037897006823452983
+        },
+        {
+          "time_s": 0.7,
+          "peak_x_m": 4.01625,
+          "normalized_peak": 0.9824493884528536,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.017550611547146433,
+          "position_error_m": 0.004362900985610985
+        },
+        {
+          "time_s": 0.9,
+          "peak_x_m": 5.25375,
+          "normalized_peak": 0.9802595408593485,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.01974045914065148,
+          "position_error_m": 0.007436101288875285
+        },
+        {
+          "time_s": 1.1,
+          "peak_x_m": 6.4887500000000005,
+          "normalized_peak": 0.9783063025616487,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.021693697438351256,
+          "position_error_m": 0.008009301592139195
+        },
+        {
+          "time_s": 1.3,
+          "peak_x_m": 7.72375,
+          "normalized_peak": 0.9765180703492631,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.02348192965073692,
+          "position_error_m": 0.008582501895403993
+        },
+        {
+          "time_s": 1.5,
+          "peak_x_m": 8.95875,
+          "normalized_peak": 0.9748529495136853,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.025147050486314715,
+          "position_error_m": 0.009155702198668791
+        }
+      ]
+    },
+    "mc-4000-0.004": {
+      "sha256": "1903e82c18001c6fac4c9670c21608fc31ab764ae6c43271f1acf382fa899a62",
+      "cells": 4000,
+      "viscosity_pa_s": 0.004,
+      "peak_wave_speed_m_s": 6.176785714285714,
+      "speed_relative_error": 0.0007536640978922371,
+      "max_peak_error": 0.014960537685763442,
+      "late_residual_normalized": 0.005460018963725734,
+      "profiles": [
+        {
+          "time_s": 0.1,
+          "peak_x_m": 0.30875,
+          "normalized_peak": 0.977333343983873,
+          "predicted_normalized_peak": 0.9792560677885104,
+          "relative_peak_error": 0.0019634535520209884,
+          "position_error_m": 0.000143300075816144
+        },
+        {
+          "time_s": 0.3,
+          "peak_x_m": 1.54375,
+          "normalized_peak": 0.8948935336004248,
+          "predicted_normalized_peak": 0.9004951048091954,
+          "relative_peak_error": 0.006220545985041737,
+          "position_error_m": 0.0007165003790807756
+        },
+        {
+          "time_s": 0.5,
+          "peak_x_m": 2.78125,
+          "normalized_peak": 0.8210550492421094,
+          "predicted_normalized_peak": 0.8279282983715979,
+          "relative_peak_error": 0.008301744417973267,
+          "position_error_m": 0.0037897006823452983
+        },
+        {
+          "time_s": 0.7,
+          "peak_x_m": 4.01625,
+          "normalized_peak": 0.7537422073936898,
+          "predicted_normalized_peak": 0.7613385347719347,
+          "relative_peak_error": 0.009977594764095876,
+          "position_error_m": 0.004362900985610985
+        },
+        {
+          "time_s": 0.9,
+          "peak_x_m": 5.25125,
+          "normalized_peak": 0.6921200945798927,
+          "predicted_normalized_peak": 0.7001045448847781,
+          "relative_peak_error": 0.011404654295166128,
+          "position_error_m": 0.0049361012888748945
+        },
+        {
+          "time_s": 1.1,
+          "peak_x_m": 6.48625,
+          "normalized_peak": 0.6356300492500236,
+          "predicted_normalized_peak": 0.6437955671259301,
+          "relative_peak_error": 0.012683401832602637,
+          "position_error_m": 0.0055093015921388044
+        },
+        {
+          "time_s": 1.3,
+          "peak_x_m": 7.72125,
+          "normalized_peak": 0.5838107627442148,
+          "predicted_normalized_peak": 0.5920154858003545,
+          "relative_peak_error": 0.013858966957675967,
+          "position_error_m": 0.006082501895404491
+        },
+        {
+          "time_s": 1.5,
+          "peak_x_m": 8.95625,
+          "normalized_peak": 0.5362555271719393,
+          "predicted_normalized_peak": 0.5444000445546301,
+          "relative_peak_error": 0.014960537685763442,
+          "position_error_m": 0.006655702198669289
+        }
+      ]
+    },
+    "mc-8000-0": {
+      "sha256": "8eee5cad85625024f8cf9c98e8cb74b45c75c317768e9d1bc10356e8d6fa3417",
+      "cells": 8000,
+      "viscosity_pa_s": 0.0,
+      "peak_wave_speed_m_s": 6.177752976190477,
+      "speed_relative_error": 0.0009103784376975899,
+      "max_peak_error": 0.008407359953411353,
+      "late_residual_normalized": 3.681648739169451e-08,
+      "profiles": [
+        {
+          "time_s": 0.1,
+          "peak_x_m": 0.309375,
+          "normalized_peak": 0.997663041179684,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.0023369588203160374,
+          "position_error_m": 0.0007683000758161307
+        },
+        {
+          "time_s": 0.3,
+          "peak_x_m": 1.545625,
+          "normalized_peak": 0.9958551583017005,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.0041448416982995395,
+          "position_error_m": 0.0025915003790808466
+        },
+        {
+          "time_s": 0.5,
+          "peak_x_m": 2.780625,
+          "normalized_peak": 0.9948114954333319,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.005188504566668084,
+          "position_error_m": 0.0031647006823454227
+        },
+        {
+          "time_s": 0.7,
+          "peak_x_m": 4.016875,
+          "normalized_peak": 0.9939962611020767,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.006003738897923272,
+          "position_error_m": 0.004987900985610416
+        },
+        {
+          "time_s": 0.9,
+          "peak_x_m": 5.251875,
+          "normalized_peak": 0.9933005721149746,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.006699427885025422,
+          "position_error_m": 0.005561101288875214
+        },
+        {
+          "time_s": 1.1,
+          "peak_x_m": 6.488125,
+          "normalized_peak": 0.9926812306269193,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.007318769373080736,
+          "position_error_m": 0.0073843015921388755
+        },
+        {
+          "time_s": 1.3,
+          "peak_x_m": 7.7231250000000005,
+          "normalized_peak": 0.9921166275254879,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.007883372474512096,
+          "position_error_m": 0.007957501895404562
+        },
+        {
+          "time_s": 1.5,
+          "peak_x_m": 8.958125,
+          "normalized_peak": 0.9915926400465886,
+          "predicted_normalized_peak": 1.0,
+          "relative_peak_error": 0.008407359953411353,
+          "position_error_m": 0.00853070219866936
+        }
+      ]
+    },
+    "mc-8000-0.004": {
+      "sha256": "34246f29a0fc58ff629aa1ec70f52c46e40f829a55fc6f39db76f1b0987f75d9",
+      "cells": 8000,
+      "viscosity_pa_s": 0.004,
+      "peak_wave_speed_m_s": 6.176413690476189,
+      "speed_relative_error": 0.0006933893518130674,
+      "max_peak_error": 0.0017985229389516633,
+      "late_residual_normalized": 0.005460013362246364,
+      "profiles": [
+        {
+          "time_s": 0.1,
+          "peak_x_m": 0.308125,
+          "normalized_peak": 0.9810589110923382,
+          "predicted_normalized_peak": 0.9792976218553706,
+          "relative_peak_error": 0.0017985229389516633,
+          "position_error_m": 0.0004816999241838982
+        },
+        {
+          "time_s": 0.3,
+          "peak_x_m": 1.544375,
+          "normalized_peak": 0.9014589743611944,
+          "predicted_normalized_peak": 0.900456894531791,
+          "relative_peak_error": 0.0011128570789882275,
+          "position_error_m": 0.0013415003790808733
+        },
+        {
+          "time_s": 0.5,
+          "peak_x_m": 2.780625,
+          "normalized_peak": 0.828645173851012,
+          "predicted_normalized_peak": 0.8279634309472312,
+          "relative_peak_error": 0.0008233973606790457,
+          "position_error_m": 0.0031647006823454227
+        },
+        {
+          "time_s": 0.7,
+          "peak_x_m": 4.015625,
+          "normalized_peak": 0.7618184812825405,
+          "predicted_normalized_peak": 0.7613708416561275,
+          "relative_peak_error": 0.0005879390198859635,
+          "position_error_m": 0.003737900985610665
+        },
+        {
+          "time_s": 0.9,
+          "peak_x_m": 5.250625,
+          "normalized_peak": 0.7004174082162654,
+          "predicted_normalized_peak": 0.7001342533461544,
+          "relative_peak_error": 0.0004044293915883568,
+          "position_error_m": 0.004311101288875463
+        },
+        {
+          "time_s": 1.1,
+          "peak_x_m": 6.485625,
+          "normalized_peak": 0.6439824384269678,
+          "predicted_normalized_peak": 0.643822886154038,
+          "relative_peak_error": 0.00024782013246360535,
+          "position_error_m": 0.004884301592138485
+        },
+        {
+          "time_s": 1.3,
+          "peak_x_m": 7.720625,
+          "normalized_peak": 0.592108442015539,
+          "predicted_normalized_peak": 0.5920406075758414,
+          "relative_peak_error": 0.0001145773428876673,
+          "position_error_m": 0.005457501895404171
+        },
+        {
+          "time_s": 1.5,
+          "peak_x_m": 8.955625,
+          "normalized_peak": 0.5444236194428617,
+          "predicted_normalized_peak": 0.5444231458011726,
+          "relative_peak_error": 8.699881566265333e-07,
+          "position_error_m": 0.006030702198668081
+        }
+      ]
+    }
+  },
+  "finest_grid_accepted": true
+}

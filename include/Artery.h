@@ -66,6 +66,7 @@ public:
         DEFAULT
     };
     StiffnessType EType;
+    bool mcReconstruction=false; // opt-in symmetric slope, legacy is default
     bool isVein() const { return EType == VENOUS; }
     // For a vein the beta fields hold K, in pascals.
     double characteristic(double area, int face) const {

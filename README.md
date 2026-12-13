@@ -191,3 +191,7 @@ The numerical-only option links the upstream production numerical source files w
 ### Experimental affine waveform and matrix-free coupling (v7)
 
 `WaveformCoupling.hpp` provides an opt-in shared-midpoint pressure waveform and conservative two-moment exchange; `NewtonKrylov.hpp` provides optional scaled, matrix-free Newton–GMRES with a local characteristic-impedance preconditioner. The default dense and piecewise-constant drivers remain available. See [v7 qualification and limitations](validation/native-v7.md) for independent refinement and native multiport benchmark evidence. Smooth analytic references demonstrate improved time integration; second-order convergence of the full 1D/0D network is not yet established.
+
+### Venous valves, absorbing ports and native restart (v8)
+
+For `CoupledNetwork`, `venousValves: [{node: 2, resistance: 2e8, crackingPressure: 0.25}]` defines a massless check valve at an otherwise plain one-parent/one-daughter elastic venous junction (SI units). It is not a leaflet dynamics model. `Control::absorbing` accepts the resting static pressure, and imposes a zero reflected incoming characteristic, not a fixed outlet pressure. The per-vessel `reconstruction: mc` setting selects a symmetric monotonized-central slope; `legacy` remains the default. `cloneCommitted()`, `checkpointCommitted()` and `restoreCommitted()` expose owned accepted state for EONCardioCoupling, with strict same-configuration restart. See [v8 validation](validation/native-v8.md) and [Boileau single-pulse evidence](validation/native-v8-boileau.json).
