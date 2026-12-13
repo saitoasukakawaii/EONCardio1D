@@ -1,0 +1,31 @@
+{
+  "serial": {
+    "steps": 4058,
+    "substeps": 12173,
+    "rejected": 0,
+    "final_time_s": 1.6,
+    "initial_volume_m3": 0.0008810477761317535,
+    "max_drift_m3": 1.3518645838178633e-18,
+    "max_1d_balance_m3": 3.699978879949693e-21,
+    "max_0d_balance_m3": 3.8306186160174895e-19,
+    "max_port_volume_error_m3": 1.542526406288886e-20,
+    "max_pressure_residual_pa": 0.00009902385795612645,
+    "max_port_work_error_j": 1.6837659738699884e-16,
+    "max_work_mismatch_j": 2.3271611146371413e-12
+  },
+  "parallel": {
+    "steps": 4058,
+    "substeps": 12173,
+    "rejected": 0,
+    "final_time_s": 1.6,
+    "initial_volume_m3": 0.0008810477761317535,
+    "max_drift_m3": 1.3518645838178633e-18,
+    "max_1d_balance_m3": 3.699978879949693e-21,
+    "max_0d_balance_m3": 3.8306186160174895e-19,
+    "max_port_volume_error_m3": 1.542526406288886e-20,
+    "max_pressure_residual_pa": 0.00009902385795612645,
+    "max_port_work_error_j": 1.6837659738699884e-16,
+    "max_work_mismatch_j": 2.3271611146371413e-12
+  },
+  "serial_parallel_exact": true
+}

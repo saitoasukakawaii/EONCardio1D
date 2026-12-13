@@ -1,0 +1,45 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 5c9a1d7..f59e886 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1,4 +1,4 @@
+-cmake_minimum_required(VERSION 3.12...3.14)
++cmake_minimum_required(VERSION 3.16)
+ project(HREATS-TFBLAB VERSION 0.1.0 LANGUAGES CXX)
+ 
+ # Standalone characteristic tests are useful without YAML, Eigen or Fortran.
+@@ -127,8 +127,18 @@ target_compile_definitions(${PROJECT_NAME} PRIVATE ${HREATS_FEATURES})
+ target_link_libraries(${PROJECT_NAME} PRIVATE EON::Cardio1D)
+ 
+ set(EONCARDIO0D_SOURCE_DIR "" CACHE PATH "Optional EONCardio0D checkout for the closed-loop bridge")
+-if(EONCARDIO0D_SOURCE_DIR)
+-    if(NOT TARGET EON::Cardio0D)
++option(EONCARDIO0D_NUMERIC_ONLY "Link upstream 0D numerical sources without configuration parsers; validation only" OFF)
++if(EONCARDIO0D_SOURCE_DIR AND NOT TARGET EON::Cardio0D)
++    if(EONCARDIO0D_NUMERIC_ONLY)
++        add_library(eoncardio0d_numeric STATIC
++            "${EONCARDIO0D_SOURCE_DIR}/src/network.cpp"
++            "${EONCARDIO0D_SOURCE_DIR}/src/rk4.cpp"
++            "${EONCARDIO0D_SOURCE_DIR}/src/mynard.cpp"
++            "${EONCARDIO0D_SOURCE_DIR}/src/coronary.cpp")
++        target_include_directories(eoncardio0d_numeric PUBLIC "${EONCARDIO0D_SOURCE_DIR}/include")
++        target_compile_features(eoncardio0d_numeric PUBLIC cxx_std_17)
++        add_library(EON::Cardio0D ALIAS eoncardio0d_numeric)
++    else()
+         add_subdirectory("${EONCARDIO0D_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/cardio0d" EXCLUDE_FROM_ALL)
+     endif()
+ endif()
+@@ -154,7 +164,12 @@ if(HREATS_BUILD_TESTS)
+             add_test(NAME coupling-cardio0d-bridge COMMAND coupling-cardio0d-bridge-check)
+             add_executable(coupling-closed-loop-check tests/coupling_closed_loop.cpp)
+             target_link_libraries(coupling-closed-loop-check PRIVATE EON::Cardio1D EON::Cardio0D)
+-            add_test(NAME coupling-closed-loop COMMAND coupling-closed-loop-check)
++            if(USE_OpenMP)
++                add_test(NAME coupling-closed-loop COMMAND coupling-closed-loop-check --parallel)
++                set_tests_properties(coupling-closed-loop PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=2;OMP_DYNAMIC=FALSE")
++            else()
++                add_test(NAME coupling-closed-loop COMMAND coupling-closed-loop-check)
++            endif()
+         endif()
+     endif()
+ endif()
