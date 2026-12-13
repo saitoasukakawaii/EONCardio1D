@@ -104,6 +104,18 @@ void macroTransactions(bool vein,bool visco,bool parallel) {
     auto c=net.trialWindow(dt,commands,0.4);
     check(c.volumeAfter==a.volumeAfter && c.ports[0].meanPressure==a.ports[0].meanPressure,"rollback including history");
     net.commit(); check(net.time()==dt && net.volume()==c.volumeAfter,"macro commit");
+    auto clone=net.cloneCommitted();
+    CoupledNetwork resumed(cfg);resumed.restoreCommitted(net.checkpointCommitted());
+    check(resumed.checkpointCommitted()==net.checkpointCommitted(),"visco checkpoint round trip");
+    const auto h=0.2*net.maxDt();
+    const auto cr=clone->trialStep(h,commands),nr=net.trialStep(h,commands);
+    check(cr.volumeAfter==nr.volumeAfter&&cr.ports[0].meanPressure==nr.ports[0].meanPressure,"clone with history replay");
+    auto restored=resumed.trialStep(h,commands);
+    check(restored.volumeAfter==nr.volumeAfter&&restored.ports[0].meanPressure==nr.ports[0].meanPressure,"visco checkpoint replay");
+    clone->commit();net.commit();resumed.commit();
+    check(resumed.checkpointCommitted()==net.checkpointCommitted(),"visco checkpoint continued history");
+    const auto cf=clone->committedFields(),nf=net.committedFields();
+    check(cf[0].area==nf[0].area&&cf[0].flow==nf[0].flow&&cf[0].previousArea==nf[0].previousArea,"clone with history state");
 }
 void parallelComparison() {
     auto c=YAML::Load(R"(

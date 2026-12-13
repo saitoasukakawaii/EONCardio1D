@@ -3,6 +3,7 @@
 #include "Multiport.hpp"
 #include "Exchange.hpp"
 #include "PressureWaveform.hpp"
+#include "VenousValve.hpp"
 #include <memory>
 #include <span>
 #include <string>
@@ -16,11 +17,17 @@ struct PortResult {
     double outwardVolume=0, meanPressure=0, outwardPressureWork=0;
     double outwardMoment=0; // sum s_mid * substep outward volume
 };
+struct ValveResult {
+    std::size_t node;
+    ValveSample last;
+    double forwardVolume=0, dissipatedHeadWork=0, openDuration=0;
+};
 struct StepResult {
     double startTime, endTime, volumeBefore, volumeAfter;
     double outwardVolume, volumeResidual; // V_after - V_before + outwardVolume
     std::vector<PortResult> ports;
     std::size_t substeps=0;
+    std::vector<ValveResult> valves; // stateless internal check valves
     PortWindowExchange exchange(std::size_t k) const {
         const auto& p=ports.at(k);
         return {startTime,endTime,p.outwardVolume,p.meanPressure,p.outwardPressureWork};
@@ -43,6 +50,11 @@ public:
     double volume() const noexcept;   // committed blood volume, m^3
     double maxDt() const noexcept;    // committed state CFL limit, including Ccfl
     bool hasTrial() const noexcept;
+    // Deep, independently owned copy; rejects any pending trial.
+    std::unique_ptr<CoupledNetwork> cloneCommitted() const;
+    // Versioned, exact-configuration restart. Restore is atomic on failure.
+    std::string checkpointCommitted() const;
+    void restoreCommitted(const std::string& payload);
     // Copies physical cell fields and viscoelastic history; never exposes a trial.
     std::vector<VesselSnapshot> committedFields() const;
     StepResult trialStep(double dt, std::span<const PortCommand> commands);

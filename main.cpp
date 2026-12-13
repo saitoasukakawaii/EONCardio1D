@@ -171,6 +171,7 @@ int main(int argc, char *argv[]) try {
     if (!solverConfig.IsMap()) throw std::invalid_argument("Expected solver mapping");
     TimeInfo timeInfo = readTimeInfo(solverConfig);
     const int lenNetWork = validateNetwork(network);
+    if (config["venousValves"]) throw std::invalid_argument("venousValves require the CoupledNetwork library driver");
     for (const auto& entry : network) {
         if (entry["inlet"].as<std::string>("") == "external" ||
             entry["outletType"].as<std::string>("") == "external")

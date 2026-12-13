@@ -7,7 +7,7 @@
 namespace eon::cardio1d {
 // SI units. Flow is positive OUT of the 1D domain at either end.
 enum class End { inlet, outlet };
-enum class Control { pressure, outflow };
+enum class Control { pressure, outflow, absorbing }; // absorbing: resting reference static pressure
 struct PortCommand { std::size_t node; Control control; double value; };
 struct PortSample {
     double area, pressure, outflow, waveSpeed;
@@ -82,5 +82,34 @@ PortSample solvePort(End end, Control control, double value, double interiorArea
         std::abs(u)>=c || !std::isfinite(tangent))
         throw std::runtime_error("invalid port state");
     return {a,p,q,c,tangent};
+}
+// Nonreflecting subcritical boundary relative to a zero-flow reference:
+// retain outgoing w=u_n+I(A), set incoming u_n-I(A)=-I(A_ref).
+// This is characteristic absorption, not a fixed pressure or arbitrary RCR.
+template<class Invariant,class Speed,class Pressure,class AreaFromPressure,class AreaFromInvariant>
+PortSample solveAbsorbingPort(End end,double referencePressure,double interiorArea,
+    double interiorAxialFlow,double rho,Invariant invariant,Speed speed,Pressure pressure,
+    AreaFromPressure inverse,AreaFromInvariant inverseInvariant) {
+    if(!std::isfinite(referencePressure)||!std::isfinite(interiorArea)||interiorArea<=0||
+       !std::isfinite(interiorAxialFlow)||!std::isfinite(rho)||rho<=0)
+        throw std::invalid_argument("invalid absorbing boundary input");
+    const double ui=axialSign(end)*interiorAxialFlow/interiorArea,ci=speed(interiorArea);
+    if(!std::isfinite(ci)||ci<=0||std::abs(ui)>=ci)throw std::runtime_error("non-subcritical absorbing interior");
+    const double ref=inverse(referencePressure);
+    if(!std::isfinite(ref)||ref<=0||!std::isfinite(pressure(ref))||
+       std::abs(pressure(ref)-referencePressure)>1e-8*std::max(1.,std::abs(referencePressure)))
+        throw std::runtime_error("invalid absorbing reference pressure");
+    const double w=ui+invariant(interiorArea),iRef=invariant(ref);
+    const double u=0.5*(w-iRef),i=0.5*(w+iRef),a=inverseInvariant(i);
+    if(!std::isfinite(a)||a<=0||!std::isfinite(u)||!std::isfinite(i)||
+       !std::isfinite(invariant(a))||std::abs(invariant(a)-i)>1e-10*std::max(1.,std::abs(i)))
+        throw std::runtime_error("invalid absorbing characteristic inversion");
+    const double c=speed(a),p=pressure(a),q=a*u;
+    if(!std::isfinite(c)||c<=0||std::abs(u)>=c||!std::isfinite(p)||!std::isfinite(q))
+        throw std::runtime_error("invalid absorbing face state");
+    // Tangent along the fixed outgoing characteristic, not reference-pressure derivative.
+    const double z=-rho*c*c/(a*(c-u));
+    if(!std::isfinite(z))throw std::runtime_error("invalid absorbing tangent");
+    return {a,p,q,c,z};
 }
 } // namespace eon::cardio1d
