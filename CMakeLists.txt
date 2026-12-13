@@ -179,6 +179,12 @@ if(HREATS_BUILD_TESTS)
         set_tests_properties(coupling-impedance PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=2;OMP_DYNAMIC=FALSE")
         add_executable(boileau-loaded-network tests/boileau_loaded_network.cpp)
         target_link_libraries(boileau-loaded-network PRIVATE EON::Cardio1D)
+        add_test(NAME coupling-mesh-plan COMMAND ${CMAKE_COMMAND}
+            "-DEXE=$<TARGET_FILE:boileau-loaded-network>"
+            "-DCONFIG=${CMAKE_CURRENT_SOURCE_DIR}/input/cca/cca.yaml"
+            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/mesh-plan-test"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/check_mesh_plan.cmake")
+        set_tests_properties(coupling-mesh-plan PROPERTIES TIMEOUT 90)
         set(_loaded_parallel_arg)
         if(USE_OpenMP)
             set(_loaded_parallel_arg --parallel)

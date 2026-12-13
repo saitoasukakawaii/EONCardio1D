@@ -46,22 +46,35 @@ struct Geometry {
     double pressure(std::size_t j,double a) const {return external+diastolic+beta(j)*(std::sqrt(a/area0(j))-1.);}
 };
 int main(int argc,char** argv)try {
-    if(argc<5)throw std::invalid_argument("usage: boileau-loaded-network ORIGINAL.yaml dx cycles output.csv [--parallel] [--balanced] [--strict-junction] [--direct-terminal] [--initial-pressure PA] [--initial-load-pressure PA]");
+    if(argc<5)throw std::invalid_argument("usage: boileau-loaded-network ORIGINAL.yaml dx cycles output.csv [--parallel] [--balanced] [--strict-junction] [--direct-terminal] [--initial-pressure PA] [--initial-load-pressure PA] [--mesh-plan YAML]");
     const fs::path path=argv[1];const double dx=std::stod(argv[2]);const int cycles=std::stoi(argv[3]);
     if(!std::isfinite(dx)||dx<=0||cycles<=0||cycles>100)throw std::invalid_argument("invalid grid/cycles");
-    bool parallel=false, balanced=false, strictJunction=false, directTerminal=false;double initialPressure=0.;std::optional<double> initialLoadPressure;
+    bool parallel=false, balanced=false, strictJunction=false, directTerminal=false;double initialPressure=0.;std::optional<double> initialLoadPressure;std::optional<fs::path> meshPlan;
     for(int i=5;i<argc;++i) {
         const std::string arg=argv[i];
         if(arg=="--parallel")parallel=true;
         else if(arg=="--balanced")balanced=true;
         else if(arg=="--strict-junction")strictJunction=true;
         else if(arg=="--direct-terminal")directTerminal=true;
+        else if(arg=="--mesh-plan" && i+1<argc) {
+            if(meshPlan)throw std::invalid_argument("duplicate mesh plan");meshPlan=argv[++i];
+        }
         else if(arg=="--initial-pressure" && i+1<argc)initialPressure=std::stod(argv[++i]);
         else if(arg=="--initial-load-pressure" && i+1<argc)initialLoadPressure=std::stod(argv[++i]);
         else throw std::invalid_argument("unknown option: "+arg);
     }
     if(!std::isfinite(initialPressure)||(initialLoadPressure&&!std::isfinite(*initialLoadPressure)))throw std::invalid_argument("invalid initial pressure");
     auto cfg=YAML::LoadFile(path.string());auto vessels=cfg["network"];
+    std::map<std::string,int> cellOverrides;
+    if(meshPlan) {
+        const auto plan=YAML::LoadFile(meshPlan->string());
+        if(!plan.IsMap()||plan.size()==0)throw std::invalid_argument("mesh plan must be a nonempty label-to-cell-count map");
+        for(const auto& entry:plan) {
+            const auto label=entry.first.as<std::string>();const int count=entry.second.as<int>();
+            if(label.empty()||count<4||count>100000||!cellOverrides.emplace(label,count).second)
+                throw std::invalid_argument("invalid or duplicate mesh-plan entry: "+label);
+        }
+    }
     const double sigma=cfg["blood"]["sigma"].as<double>(.5);
     if(!std::isfinite(sigma)||std::abs(sigma)>=1.)throw std::invalid_argument("invalid Poisson ratio");
     std::map<std::size_t,Outlet> byNode;std::optional<Inflow> inlet;
@@ -72,7 +85,12 @@ int main(int argc,char** argv)try {
         if(radiusType!="linear"&&radiusType!="LINEAR")throw std::invalid_argument("benchmark driver requires linear radius");
         labels.push_back(v["label"].as<std::string>());const double L=v["L"].as<double>();
         const double cells=std::ceil(L/dx);if(!std::isfinite(cells)||cells<1||cells>100000)throw std::invalid_argument("invalid cell count");
-        const int n=std::max(4,int(cells));v["M"]=n;v["reconstruction"]="mc";v["Pinit"]=initialPressure;
+        int n=std::max(4,int(cells));
+        if(const auto it=cellOverrides.find(labels.back());it!=cellOverrides.end()) {
+            if(it->second<n)throw std::invalid_argument("mesh plan cannot coarsen: "+labels.back());
+            n=it->second;cellOverrides.erase(it);
+        }
+        v["M"]=n;v["reconstruction"]="mc";v["Pinit"]=initialPressure;
         if(balanced)v["wellBalancedArtery"]=true;
         const double rp=v["R0"]?v["R0"].as<double>():v["Rp"].as<double>();
         const double rd=v["R0"]?rp:v["Rd"].as<double>();
@@ -88,6 +106,7 @@ int main(int argc,char** argv)try {
         else throw std::invalid_argument("unsupported outlet "+type);
         law.validate();if(!byNode.emplace(v["tn"].as<std::size_t>(),Outlet{law,law.compliance>0?initialLoadPressure.value_or(p):p,0.}).second)throw std::invalid_argument("duplicate terminal");v["outletType"]="external";
     }
+    if(!cellOverrides.empty())throw std::invalid_argument("unknown vessel in mesh plan: "+cellOverrides.begin()->first);
     if(!inlet||byNode.empty())throw std::invalid_argument("missing inlet or terminal loads");
     cfg["solver"]["Period"]=inlet->t.back();cfg["solver"]["Ccfl"]=.8;
     #ifndef _OPENMP
@@ -119,6 +138,8 @@ int main(int argc,char** argv)try {
     std::size_t cellCount=0;for(const auto& g:geometry)cellCount+=g.cells;
     std::cout<<"vessels="<<geometry.size()<<" cells="<<cellCount<<" outlets="<<loads.size()
              <<" well_balanced="<<balanced<<" strict_junction="<<strictJunction<<" direct_terminal="<<directTerminal<<"\n";
+    // Emit exact mesh counts in configuration order for independent audits.
+    if(meshPlan)for(const auto& g:geometry)std::cout<<"mesh_cells "<<std::quoted(g.label)<<' '<<g.cells<<'\n';
     // Explicit initial inventory enables independent recomputation of the ledger.
     std::cout<<std::setprecision(17)<<"initial_pressure_pa="<<initialPressure<<" initial_inventory_m3="<<double(initial)<<'\n';
     std::size_t steps=0,rejects=0,iters=0,networkTrials=0;constexpr int samples=200;
