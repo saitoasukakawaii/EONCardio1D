@@ -302,6 +302,17 @@ Artery::Artery(const YAML::Node& config, const YAML::Node& node,
         Pext[i] = Pext0;
     }
     pressurization = node["pressurization"].as<bool>(false);
+    wellBalancedArtery = node["wellBalancedArtery"].as<bool>(false);
+    if (wellBalancedArtery) {
+        if (isVein() || pressurization || node["viscoelastic"].as<bool>(false) || node["phi_visco"] ||
+            config["Pressurization"] || config["testCase"].as<std::string>("default")!="default")
+            invalid("wellBalancedArtery supports ordinary elastic arterial vessels with static external pressure");
+#ifdef USE_TRANSPORT
+        invalid("wellBalancedArtery is not qualified with transport");
+#endif
+    }
+    if (node["hLists"] && (!wellBalancedArtery || EType!=StiffnessType::DEFAULT || !node["xLists"] || node["h0"] || node["hR"]))
+        invalid("hLists requires wellBalancedArtery, E, xLists/RLists and no h0/hR");
 
     for(size_t i=0;i<M;++i){
         initA0[i] = M_PI*R0[i]*R0[i];
@@ -317,7 +328,21 @@ Artery::Artery(const YAML::Node& config, const YAML::Node& node,
         initA0Interface[i] = M_PI*R0Interface[i]*R0Interface[i];
     }
 
-    if(node["h0"])
+    if (node["hLists"]) {
+        const auto thickness = node["hLists"];
+        if (!thickness.IsSequence() || thickness.size()!=static_cast<std::size_t>(M+1))
+            invalid("hLists must match all M+1 face radii");
+        for (int i=0;i<=M;++i) {
+            h0Interface[i]=thickness[i].as<double>();
+            if (!positive(h0Interface[i])) invalid("positive finite hLists required");
+        }
+        for (int i=0;i<M;++i) {
+            h0[i]=0.5*(h0Interface[i]+h0Interface[i+1]);
+            dh0dx[i]=(h0Interface[i+1]-h0Interface[i])/dx;
+        }
+        for (int i=0;i<=M;++i)
+            dh0Interfacedx[i]=i==0?dh0dx[0]:i==M?dh0dx[M-1]:0.5*(dh0dx[i-1]+dh0dx[i]);
+    } else if(node["h0"])
     {
         double h0tmp = node["h0"].as<double>();
         if (!positive(h0tmp)) invalid("invalid h0");
@@ -840,12 +865,13 @@ void Artery::reconstructCellBoundaryValue(std::span<const double> Q,
     auto &cellQl = work.cellQl, &cellQr = work.cellQr;
     assert(rA.size() >= A.size() && dA.size() > A.size());
 
-    // Reconstruct transmural pressure in a vein. At a face both sides use
-    // that face's K and A0, even when the neighboring cells have different radii.
+    // Limit pressure, not physical area, on the pressure-balanced paths.
+    // For an artery use p-Pext-Pd; the offset is constant in each vessel.
     std::span<const double> limitedField = A;
-    if (isVein()) {
+    if (isVein() || wellBalancedArtery) {
         for (int i = 0; i < M; ++i)
-            cellAl[i] = vein::pressure(A[i], A0[i], beta[i]);
+            cellAl[i] = isVein() ? vein::pressure(A[i], A0[i], beta[i])
+                : beta[i]*(std::sqrt(A[i]/A0[i])-1.0);
         limitedField = std::span<const double>(cellAl).first(M);
     }
 
@@ -936,14 +962,21 @@ void Artery::reconstructCellBoundaryValue(std::span<const double> Q,
         cellPsir[i] = Psi[i] + 0.5*dx*deltaPsideltaXr[i];
         #endif
     }
-    if (isVein()) {
-        // Hancock predictor in (A,Q), using A/rho * dp/dx directly (2.1).
-        // The limited pressure is converted back to physical face areas here.
+    if (isVein() || wellBalancedArtery) {
+        // Hancock predictor in (A,Q), using A/rho * dp/dx directly.
+        // Both reconstructions at a common face use its own reference law.
+        const auto faceArea = [&](double pressure,int j) {
+            if (isVein()) return A0Interface[j]*vein::ratioFromPressure(pressure/betaInterface[j]);
+            const double radiusRatio=1.0+pressure/betaInterface[j];
+            if (!std::isfinite(radiusRatio) || radiusRatio<=0)
+                throw std::runtime_error("arterial pressure left invertible wall-law branch");
+            return A0Interface[j]*radiusRatio*radiusRatio;
+        };
         const double halfStep = 0.5*dt/dx;
         for (int i = 0; i < M; ++i) {
             const double dp = cellAr[i]-cellAl[i];
-            const double al = A0Interface[i] * vein::ratioFromPressure(cellAl[i]/betaInterface[i]);
-            const double ar = A0Interface[i+1] * vein::ratioFromPressure(cellAr[i]/betaInterface[i+1]);
+            const double al = faceArea(cellAl[i],i);
+            const double ar = faceArea(cellAr[i],i+1);
             const double ql = cellQl[i], qr = cellQr[i];
             const double da = -halfStep*(qr-ql);
             const double dq = -halfStep*(qr*qr/ar - ql*ql/al + A[i]/rho*dp)
@@ -957,9 +990,10 @@ void Artery::reconstructCellBoundaryValue(std::span<const double> Q,
                 cellQr_hat[i] = qr+dq;
             } else {
                 // Fall back locally to a constant pressure/flow reconstruction.
-                const double psi = vein::pressure(A[i], A0[i], beta[i]);
-                cellAl[i] = cellAl_hat[i] = A0Interface[i]*vein::ratioFromPressure(psi/betaInterface[i]);
-                cellAr[i] = cellAr_hat[i] = A0Interface[i+1]*vein::ratioFromPressure(psi/betaInterface[i+1]);
+                const double psi = isVein() ? vein::pressure(A[i], A0[i], beta[i])
+                    : beta[i]*(std::sqrt(A[i]/A0[i])-1.0);
+                cellAl[i] = cellAl_hat[i] = faceArea(psi,i);
+                cellAr[i] = cellAr_hat[i] = faceArea(psi,i+1);
                 cellQl[i] = cellQr[i] = cellQl_hat[i] = cellQr_hat[i] = Q[i];
             }
         }
@@ -1120,7 +1154,11 @@ void Artery::RHS(std::span<const double> Q,
     #endif
 
 
-    if (isVein()) {
+    if (isVein() || wellBalancedArtery) {
+        const auto facePressure = [&](double a,int j) {
+            return isVein() ? vein::pressure(a,A0Interface[j],betaInterface[j])
+                : betaInterface[j]*(std::sqrt(a/A0Interface[j])-1.0);
+        };
         for (int i = 0; i < M; ++i) {
             const double am = 0.5*(cellAl_hat[i]+cellAr_hat[i]);
             const double qm = 0.5*(cellQl_hat[i]+cellQr_hat[i]);
@@ -1128,11 +1166,17 @@ void Artery::RHS(std::span<const double> Q,
             if (A0Interface[i] != A0Interface[i+1] || betaInterface[i] != betaInterface[i+1]) {
                 // Integrate dPhi/dx at constant mid-step pressure. This
                 // cancels the pressure flux at rest, including in tapers.
-                const double pm = 0.5*(vein::pressure(cellAl_hat[i], A0Interface[i], betaInterface[i])
-                                     + vein::pressure(cellAr_hat[i], A0Interface[i+1], betaInterface[i+1]));
+                const double pm = 0.5*(facePressure(cellAl_hat[i],i)
+                                     + facePressure(cellAr_hat[i],i+1));
                 const auto equilibrium = [&](int j) {
-                    const double a = A0Interface[j]*vein::ratioFromPressure(pm/betaInterface[j]);
-                    return vein::phi(a, A0Interface[j], betaInterface[j], rho);
+                    if (isVein()) {
+                        const double a=A0Interface[j]*vein::ratioFromPressure(pm/betaInterface[j]);
+                        return vein::phi(a,A0Interface[j],betaInterface[j],rho);
+                    }
+                    const double ratio=1.0+pm/betaInterface[j];
+                    if (!std::isfinite(ratio) || ratio<=0)
+                        throw std::runtime_error("arterial equilibrium pressure outside wall-law branch");
+                    return arterialPhi(A0Interface[j]*ratio*ratio,A0Interface[j],betaInterface[j],rho);
                 };
                 geometry = equilibrium(i+1) - equilibrium(i);
             }

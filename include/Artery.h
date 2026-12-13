@@ -93,6 +93,8 @@ public:
     double dx;
 
     bool pressurization;
+    // Opt-in pressure-balanced elastic arterial reconstruction; legacy default unchanged.
+    bool wellBalancedArtery = false;
     double E = 0.0, Pext0, Pdiastole;
     std::span<double> Pext;
     double rho, mu, sigma;
