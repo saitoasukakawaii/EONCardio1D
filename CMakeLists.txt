@@ -169,6 +169,14 @@ if(HREATS_BUILD_TESTS)
         target_link_libraries(coupling-network-check PRIVATE EON::Cardio1D)
         add_test(NAME coupling-network COMMAND coupling-network-check)
         set_tests_properties(coupling-network PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=2")
+        add_executable(coupling-impedance-check tests/coupling_impedance.cpp)
+        target_link_libraries(coupling-impedance-check PRIVATE EON::Cardio1D)
+        if(USE_OpenMP)
+            add_test(NAME coupling-impedance COMMAND coupling-impedance-check --parallel)
+        else()
+            add_test(NAME coupling-impedance COMMAND coupling-impedance-check)
+        endif()
+        set_tests_properties(coupling-impedance PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=2;OMP_DYNAMIC=FALSE")
         add_executable(boileau-loaded-network tests/boileau_loaded_network.cpp)
         target_link_libraries(boileau-loaded-network PRIVATE EON::Cardio1D)
         set(_loaded_parallel_arg)
@@ -197,6 +205,17 @@ if(HREATS_BUILD_TESTS)
             "${CMAKE_CURRENT_BINARY_DIR}/boileau-adan-strict-smoke.csv" --strict-junction
             --initial-pressure 10000 --initial-load-pressure 10000 ${_loaded_parallel_arg})
         set_tests_properties(boileau-matthys-strict-smoke boileau-adan-strict-smoke PROPERTIES
+            ENVIRONMENT "OMP_NUM_THREADS=2;OMP_DYNAMIC=FALSE" TIMEOUT 180)
+        add_test(NAME boileau-matthys-direct-smoke COMMAND boileau-loaded-network
+            "${CMAKE_CURRENT_SOURCE_DIR}/input/matthys2007/Matthys2007.yaml" 0.008 1
+            "${CMAKE_CURRENT_BINARY_DIR}/boileau-matthys-direct-smoke.csv"
+            --strict-junction --balanced --direct-terminal ${_loaded_parallel_arg})
+        add_test(NAME boileau-adan-direct-smoke COMMAND boileau-loaded-network
+            "${CMAKE_CURRENT_SOURCE_DIR}/input/adan56/adan56.yaml" 0.008 1
+            "${CMAKE_CURRENT_BINARY_DIR}/boileau-adan-direct-smoke.csv"
+            --strict-junction --balanced --direct-terminal
+            --initial-pressure 10000 --initial-load-pressure 10000 ${_loaded_parallel_arg})
+        set_tests_properties(boileau-matthys-direct-smoke boileau-adan-direct-smoke PROPERTIES
             ENVIRONMENT "OMP_NUM_THREADS=2;OMP_DYNAMIC=FALSE" TIMEOUT 180)
         add_executable(boileau-single-pulse tests/boileau_single_pulse.cpp)
         target_link_libraries(boileau-single-pulse PRIVATE EON::Cardio1D)

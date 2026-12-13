@@ -215,3 +215,16 @@ build/boileau-loaded-network input/ibif/ibif.yaml 0.002 16 ibif-002.csv
 原始配置及入流文件不改写；驱动在内存中启用 MC、零表压初值、外部耦合端口。
 见 [v9 独立验收](validation/native-v9.md)。这是论文参数和原始工程数据的
 对照，不等同于全部作者补充数据复现。
+
+### Direct terminal impedance and long large-network tests (v11)
+
+`Control::impedance` accepts a static pressure intercept (Pa) and a nonnegative
+impedance (Pa s/m³) in `PortCommand::impedance`. The affine boundary is solved on
+the reconstructed outgoing characteristic in a single CFL step; it is not a
+multi-substep RCR history. `advanceLoadedNetworkDirect()` derives these coefficients
+from the exact held-flow terminal response and advances the full network once.
+The existing outer-Newton driver remains the default/reference. Select
+`--direct-terminal --balanced --strict-junction` for the long benchmark driver.
+See [v11 methods and qualification](validation/native-v11.md) and
+[raw-data audit metrics](validation/native-v11-large-audit.json). Long strict
+mass and sampled periodic gates passed; the 1% grid flow gate remains open.

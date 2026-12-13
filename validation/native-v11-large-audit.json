@@ -1,0 +1,162 @@
+{
+  "matthys": {
+    "config_sha256": "31fccafe6c1a00dac66841ba21aceb49d0a721ceef5328b88efcf439d8fb450f",
+    "inflow_sha256": "a8ce9e6ebd26b5869fa3a27d695acc50f348034e9f8bfde817dc3988f3c4ef48",
+    "vessels": 37,
+    "outlets": 16,
+    "period_s": 0.827,
+    "grid_8mm": {
+      "sha256": "07a43d6fe1efd78137361a293c6732cb50273ad7f4094629a27714008cd67a09",
+      "cycles": 24,
+      "cells": 675,
+      "initial_inventory_m3": 0.0002588855200750532,
+      "max_sampled_balance_m3": 1.0544408228507773e-15,
+      "first_cycle_sampled_balance_m3": 8.729436851108094e-17,
+      "mass_gate_m3": 1e-14,
+      "mass_pass": true,
+      "periodic_gate": {
+        "max_relative_linf": 1.668668927901685e-05,
+        "channel": "LeftAnteriorTibial_mid_q",
+        "pass": true
+      },
+      "previous_periodic_gate": {
+        "channel": "LeftAnteriorTibial_mid_q",
+        "max_relative_linf": 2.579657724442435e-05,
+        "pass": true
+      },
+      "two_consecutive_periodic_passes": true,
+      "steps": 157724,
+      "accepted_step_network_trials": 157724,
+      "retries": 0,
+      "max_solver_balance_m3": 1.0543890479618764e-15,
+      "max_terminal_pressure_residual_pa": 1.1526935850270092e-08,
+      "log_sha256": "8c8889a7e4dbdf5d56267411c15fd358220f105e378c9c5f118c2758d7716008"
+    },
+    "grid_4mm": {
+      "sha256": "a501fd2aaf0cd5000c63d967d193ab767d01a24344e6a7b938fdcb9b8e7e54e7",
+      "cycles": 24,
+      "cells": 1325,
+      "initial_inventory_m3": 0.0002588927082276521,
+      "max_sampled_balance_m3": 1.0972125985553305e-16,
+      "first_cycle_sampled_balance_m3": 1.552230227490868e-17,
+      "mass_gate_m3": 1e-14,
+      "mass_pass": true,
+      "periodic_gate": {
+        "max_relative_linf": 1.753816491263354e-05,
+        "channel": "LeftPosteriorTibial_mid_q",
+        "pass": true
+      },
+      "previous_periodic_gate": {
+        "channel": "LeftPosteriorTibial_mid_q",
+        "max_relative_linf": 2.7112410482204387e-05,
+        "pass": true
+      },
+      "two_consecutive_periodic_passes": true,
+      "steps": 157650,
+      "accepted_step_network_trials": 157650,
+      "retries": 0,
+      "max_solver_balance_m3": 1.0968515507615633e-16,
+      "max_terminal_pressure_residual_pa": 1.1386873666197062e-08,
+      "log_sha256": "461000c83d2385994dc304ada2982daf22a99c2b0870b338bcf16dbd48fea79c"
+    },
+    "grid_gate": {
+      "channel": "RightCarotid_mid_q",
+      "max_relative_l2": 0.041363249752465664,
+      "limit": 0.01,
+      "pass": false,
+      "p": {
+        "channel": "RightIliacfemoralIii_mid_p",
+        "relative_l2": 0.0024672915834070904
+      },
+      "q": {
+        "channel": "RightCarotid_mid_q",
+        "relative_l2": 0.041363249752465664
+      },
+      "area": {
+        "channel": "Innominate_mid_area",
+        "relative_l2": 0.004425911880634549
+      }
+    },
+    "literature_reproduction": "not established"
+  },
+  "adan": {
+    "config_sha256": "fb4d3aba208e26b3983f7486be98e2abe9330937c8ade8fdae38d98c0ac2bbd1",
+    "inflow_sha256": "dfd6912db1bb733eb491363acf06dbad0f9aab753b06fefb557b6388b58da5f0",
+    "vessels": 77,
+    "outlets": 31,
+    "period_s": 1.0,
+    "grid_8mm": {
+      "sha256": "a6637f0d2eace3b0d50d47df0e3d5defac475eea185299a132850fad0a7262f9",
+      "cycles": 16,
+      "cells": 1187,
+      "initial_inventory_m3": 0.0002896809412889111,
+      "max_sampled_balance_m3": 9.695444046133733e-16,
+      "first_cycle_sampled_balance_m3": 6.774569512139894e-17,
+      "mass_gate_m3": 1e-14,
+      "mass_pass": true,
+      "periodic_gate": {
+        "max_relative_linf": 1.366378515735634e-05,
+        "channel": "load26_q",
+        "pass": true
+      },
+      "previous_periodic_gate": {
+        "channel": "load26_q",
+        "max_relative_linf": 2.402566374737483e-05,
+        "pass": true
+      },
+      "two_consecutive_periodic_passes": true,
+      "steps": 170334,
+      "accepted_step_network_trials": 170334,
+      "retries": 0,
+      "max_solver_balance_m3": 9.695988264802344e-16,
+      "max_terminal_pressure_residual_pa": 1.1972588254138827e-08,
+      "log_sha256": "808a08132b3d3b5a7f3d9edc6eb9f3cecec1ec3b50be6e630a80a5a33f1106f0"
+    },
+    "grid_4mm": {
+      "sha256": "ddf1b07b07507511874b0822c4115030a9bb06c4782be8066c9ce69c34d52c6b",
+      "cycles": 16,
+      "cells": 2284,
+      "initial_inventory_m3": 0.000289685396537324,
+      "max_sampled_balance_m3": 3.465720006985695e-17,
+      "first_cycle_sampled_balance_m3": 3.465720006985695e-17,
+      "mass_gate_m3": 1e-14,
+      "mass_pass": true,
+      "periodic_gate": {
+        "max_relative_linf": 1.6430712722751667e-05,
+        "channel": "tibiofibular_trunk_L_mid_q",
+        "pass": true
+      },
+      "previous_periodic_gate": {
+        "channel": "tibiofibular_trunk_L_mid_q",
+        "max_relative_linf": 2.8890696682721617e-05,
+        "pass": true
+      },
+      "two_consecutive_periodic_passes": true,
+      "steps": 170352,
+      "accepted_step_network_trials": 170352,
+      "retries": 0,
+      "max_solver_balance_m3": 3.48428094731465e-17,
+      "max_terminal_pressure_residual_pa": 1.1856172932311893e-08,
+      "log_sha256": "720559d61d76b6d4f32814ac1c706abfde6b313d8e1a208060e0ba9e5e1efb8a"
+    },
+    "grid_gate": {
+      "channel": "left_gastric_mid_q",
+      "max_relative_l2": 0.09096721994227534,
+      "limit": 0.01,
+      "pass": false,
+      "p": {
+        "channel": "tibiofibular_trunk_R_mid_p",
+        "relative_l2": 0.002519600987862741
+      },
+      "q": {
+        "channel": "left_gastric_mid_q",
+        "relative_l2": 0.09096721994227534
+      },
+      "area": {
+        "channel": "subclavian_R_II_mid_area",
+        "relative_l2": 0.0026270926427523675
+      }
+    },
+    "literature_reproduction": "not established"
+  }
+}
