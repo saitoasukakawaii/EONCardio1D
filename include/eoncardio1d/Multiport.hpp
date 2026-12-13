@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstddef>
 #include <limits>
+#include <optional>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -26,15 +27,44 @@ Matrix responseJacobian(const Vector& x, const Vector& scale, Evaluate evaluate,
     const auto base=evaluate(x); finiteVector(base,base.size());
     if (base.empty()) throw std::invalid_argument("empty response");
     Matrix J(base.size(),Vector(n));
+    // A physically inadmissible perturbation may reject a trial (e.g. a
+    // sonic port). Shrink the central stencil, then use a feasible one-sided
+    // secant if no central stencil exists. Shape/config errors still escape.
+    auto probe=[&](const Vector& y)->std::optional<Vector> {
+        std::optional<Vector> value;
+        try { value=evaluate(y); }
+        catch(const std::runtime_error&) { return std::nullopt; }
+        finiteVector(*value,base.size());
+        return value;
+    };
     for (std::size_t j=0;j<n;++j) {
         if (scale[j]<=0) throw std::invalid_argument("nonpositive perturbation scale");
-        const double h=relativeStep*std::max(std::abs(x[j]),scale[j]);
-        auto a=x,b=x; a[j]+=h; b[j]-=h;
-        const double width=a[j]-b[j];
-        if (!std::isfinite(width) || width<=0) throw std::runtime_error("unrepresentable perturbation");
-        const auto fa=evaluate(a),fb=evaluate(b);
-        finiteVector(fa,base.size()); finiteVector(fb,base.size());
-        for (std::size_t i=0;i<base.size();++i) J[i][j]=(fa[i]-fb[i])/width;
+        double h=relativeStep*std::max(std::abs(x[j]),scale[j]);
+        std::optional<Vector> oneSided;
+        bool central=false;
+        for(int reduce=0;reduce<=8;++reduce,h*=0.5) {
+            auto a=x,b=x; a[j]+=h; b[j]-=h;
+            const double plus=a[j]-x[j], minus=x[j]-b[j];
+            if(!std::isfinite(plus) || !std::isfinite(minus) || plus<=0 || minus<=0) break;
+            const auto fa=probe(a), fb=probe(b);
+            if(fa && fb) {
+                for(std::size_t i=0;i<base.size();++i) J[i][j]=((*fa)[i]-(*fb)[i])/(plus+minus);
+                central=true; break;
+            }
+            if(fa || fb) {
+                Vector column(base.size());
+                for(std::size_t i=0;i<base.size();++i)
+                    column[i]=fa?((*fa)[i]-base[i])/plus:(base[i]-(*fb)[i])/minus;
+                finiteVector(column,base.size());
+                // Keep the first feasible stencil to avoid gratuitous roundoff
+                // amplification when the base is exactly on a domain boundary.
+                if(!oneSided) oneSided=std::move(column);
+            }
+        }
+        if(!central) {
+            if(!oneSided) throw std::runtime_error("no feasible Jacobian perturbation");
+            for(std::size_t i=0;i<base.size();++i) J[i][j]=(*oneSided)[i];
+        }
     }
     for (const auto& row:J) finiteVector(row,n);
     return J;

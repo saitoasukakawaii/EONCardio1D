@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 project(EONCardio1DInterfacePreview LANGUAGES CXX)
 enable_testing()
-foreach(kind multiport exchange port adaptive driver)
+foreach(kind multiport exchange port adaptive driver junction)
   add_executable(coupling-${kind}-check ../tests/coupling_${kind}.cpp)
   target_compile_features(coupling-${kind}-check PRIVATE cxx_std_20)
   target_include_directories(coupling-${kind}-check PRIVATE ../include)

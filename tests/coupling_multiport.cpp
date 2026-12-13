@@ -19,5 +19,19 @@ int main() try {
     require(root.residual<1e-10,"nonlinear convergence");
     bool failed=false;try{solveDense({{1,2},{2,4}},{1,2});}catch(const std::runtime_error&){failed=true;}
     require(failed,"singular rejection");
+    // A feasible boundary root requires an inward one-sided stencil.
+    auto halfspace=[](const Vector& q) {
+        if(q[0]<0.) throw std::runtime_error("outside admissible domain");
+        return Vector{3.*q[0]+2.*q[1]-1.,q[0]+4.*q[1]-2.};
+    };
+    const auto H=responseJacobian(Vector{0.,0.},Vector{1.,1.},halfspace);
+    require(std::abs(H[0][0]-3.)<1e-8 && std::abs(H[1][0]-1.)<1e-8,"one-sided feasible derivative");
+    auto hroot=interfaceNewton(Vector{0.,0.},Vector{1.,1.},Vector{1.,1.},halfspace,1e-10);
+    require(std::abs(hroot.x[0])<1e-9 && std::abs(hroot.x[1]-0.5)<1e-9,"halfspace root");
+    bool invalid=false;
+    try {responseJacobian(Vector{0.},Vector{1.},[](const Vector& q) {
+        if(q[0]!=0.) throw std::invalid_argument("invalid configuration");return Vector{0.};
+    });} catch(const std::invalid_argument&) {invalid=true;}
+    require(invalid,"configuration errors are not perturbation failures");
     std::cout<<"multiport checks passed\n"; return 0;
 } catch(const std::exception& e) {std::cerr<<e.what()<<'\n';return 1;}
