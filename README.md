@@ -187,3 +187,7 @@ The numerical-only option links the upstream production numerical source files w
 ### v6 RK4 pressure coupling and phase convergence
 
 `include/eoncardio1d/RK4Coupling.hpp` provides a separate pressure-controlled RK4 bridge using actual integrated branch fluxes, including the upstream dynamic heart and valve models. It complements, rather than replaces, the BE flow-controlled adapter. `CycleMonitor.hpp` provides phase-matched waveform convergence and consecutive-cycle acceptance. See [native v6 qualification](validation/native-v6.md), [independent refinement audit](validation/native-v6-rk4-audit.json), and [20-cycle log](validation/native-v6-periodic.txt). The synthetic distributed benchmark is not a literature reproduction.
+
+### Experimental affine waveform and matrix-free coupling (v7)
+
+`WaveformCoupling.hpp` provides an opt-in shared-midpoint pressure waveform and conservative two-moment exchange; `NewtonKrylov.hpp` provides optional scaled, matrix-free Newton–GMRES with a local characteristic-impedance preconditioner. The default dense and piecewise-constant drivers remain available. See [v7 qualification and limitations](validation/native-v7.md) for independent refinement and native multiport benchmark evidence. Smooth analytic references demonstrate improved time integration; second-order convergence of the full 1D/0D network is not yet established.

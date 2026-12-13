@@ -28,11 +28,50 @@ double run(double h){
     check(b.volume()>v0&&momentMax>0.,"no waveform response");
     return std::abs(b.state().p[0]-exact(1.));
 }
+// Smooth two-reservoir closed loop. Both sides use the real 0D RK4 kernel;
+// the distributed-side adapter changes the outward sign only. This tests the
+// coupled time algorithm independently of the 1D spatial discretization.
+struct DistributedRC {
+    Cardio0DRK4Bridge bridge;
+    bool badMoment=false;
+    explicit DistributedRC(double p):bridge([&]{auto c=circuit();c.nodes[0].vinit=2*p;return c;}(),::ports,bindings,.1){}
+    const auto& ports()const{return ::ports;}
+    double time()const{return bridge.time();}double volume()const{return bridge.volume();}
+    double maxDt()const{return .1;}bool hasTrial()const{return bridge.hasTrial();}
+    void rollback()noexcept{bridge.rollback();}void commitPrepared()noexcept{bridge.commitPrepared();}
+    StepResult trialPressureWaveform(double h,const PressureWaveform& p,std::size_t n,double){
+        auto b=bridge.trialPressureWaveform(h,p,n);
+        StepResult r{};r.startTime=b.startTime;r.endTime=b.endTime;r.volumeBefore=b.volumeBefore;r.volumeAfter=b.volumeAfter;r.substeps=n;
+        r.outwardVolume=-b.inwardVolume;r.volumeResidual=b.residual;r.ports.resize(1);
+        auto& f=r.ports[0];f.node=1;f.meanPressure=p.center[0];f.outwardVolume=-b.portInwardVolume[0];
+        f.outwardMoment=-b.portInwardMoment[0]+(badMoment?1e-7:0.);f.outwardPressureWork=-b.portInwardPressureWork[0];
+        f.fluxState.dPressureDOutflow=-pressureToSI(.4)*1e6;return r;
+    }
+};
+double coupled(double h){
+    DistributedRC a(100.);auto c=circuit();c.nodes[0].vinit=120.;Cardio0DRK4Bridge b(c,ports,bindings,.1);
+    PressureWaveform p{{pressureToSI(80.)},{0.}};const double initial=a.volume()+b.volume();
+    for(int i=0;i<int(std::lround(1./h));++i){
+        auto r=advanceWaveformClosedLoop(a,b,h,p,Vector{1e4},Vector{1e-4},.8,1e-11,1e-12);
+        p=r.waveform;check(std::abs(a.volume()+b.volume()-initial)<1e-13,"coupled smooth mass");
+    }
+    // Equal compliance and resistances give a fixed mean pressure of 80;
+    // the pressure difference obeys d(delta)/dt=-delta/(R*C).
+    const double reference=80.+20.*std::exp(-1./.8);
+    return std::abs(a.bridge.state().p[0]-reference);
+}
 }
 int main()try{
     const double e0=run(.1),e1=run(.05),e2=run(.025);
     std::cout<<"smooth forced RC error mmHg: "<<e0<<' '<<e1<<' '<<e2<<" ratios: "<<e0/e1<<' '<<e1/e2<<'\n';
     check(e0/e1>3.8&&e1/e2>3.8&&e2<e1,"midpoint waveform forcing not second order");
+    const double c0=coupled(.1),c1=coupled(.05),c2=coupled(.025);
+    std::cout<<"smooth coupled RC error mmHg: "<<c0<<' '<<c1<<' '<<c2<<" ratios: "<<c0/c1<<' '<<c1/c2<<'\n';
+    check(c1<c0&&c2<c1&&c0/c1>3.5&&c1/c2>3.5,"coupled smooth time convergence");
+    DistributedRC a(100.);Cardio0DRK4Bridge zbridge(circuit(),ports,bindings,.1);a.badMoment=true;
+    bool failure=false;try{advanceWaveformClosedLoop(a,zbridge,.02,{{10000.},{100.}},Vector{1e4},Vector{1e-4});}
+    catch(const std::runtime_error&){failure=true;}
+    check(failure&&!a.hasTrial()&&!zbridge.hasTrial()&&a.time()==0.&&zbridge.time()==0.,"corrupt waveform exchange committed");
     Cardio0DRK4Bridge b(circuit(),ports,bindings,.01);
     bool rejected=false;try{b.trialPressureWaveform(.1,{{10000.},{10.}},2);}catch(const std::runtime_error&){rejected=true;}
     check(rejected&&!b.hasTrial()&&b.time()==0.,"invalid shared step mutated state");
