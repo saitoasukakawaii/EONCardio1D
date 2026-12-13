@@ -195,3 +195,23 @@ The numerical-only option links the upstream production numerical source files w
 ### Venous valves, absorbing ports and native restart (v8)
 
 For `CoupledNetwork`, `venousValves: [{node: 2, resistance: 2e8, crackingPressure: 0.25}]` defines a massless check valve at an otherwise plain one-parent/one-daughter elastic venous junction (SI units). It is not a leaflet dynamics model. `Control::absorbing` accepts the resting static pressure, and imposes a zero reflected incoming characteristic, not a fixed outlet pressure. The per-vessel `reconstruction: mc` setting selects a symmetric monotonized-central slope; `legacy` remains the default. `cloneCommitted()`, `checkpointCommitted()` and `restoreCommitted()` expose owned accepted state for EONCardioCoupling, with strict same-configuration restart. See [v8 validation](validation/native-v8.md) and [Boileau single-pulse evidence](validation/native-v8-boileau.json).
+
+### 原生 R/RCR 末端与文献基准 2–4（v9）
+
+`include/eoncardio1d/TerminalLoad.hpp` 提供恒定入流时的 R/RCR 解析步内压力、
+容积交换及压力–流量导数；`LoadedNetwork.hpp` 提供单入口、多个末端的原生
+显式单步特征线 + 隐式 R/RCR 耦合。末端按 `ports()` 中的出口顺序绑定，
+仅接受单个 CFL 合法步，不把局部切线当作跨多个子步的全局 Jacobian。
+动脉可显式指定 `Pinit`（Pa，管内表压）；省略时仍保留历史舒张面积初态。
+
+在启用 `HREATS_BUILD_TESTS` 的构建目录执行：
+
+```sh
+build/boileau-loaded-network input/cca/cca.yaml 0.002 10 cca-002.csv
+build/boileau-loaded-network input/uta_xiao2014/uta.yaml 0.002 16 uta-002.csv
+build/boileau-loaded-network input/ibif/ibif.yaml 0.002 16 ibif-002.csv
+```
+
+原始配置及入流文件不改写；驱动在内存中启用 MC、零表压初值、外部耦合端口。
+见 [v9 独立验收](validation/native-v9.md)。这是论文参数和原始工程数据的
+对照，不等同于全部作者补充数据复现。
