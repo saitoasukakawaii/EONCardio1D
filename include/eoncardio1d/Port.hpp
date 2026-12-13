@@ -7,8 +7,10 @@
 namespace eon::cardio1d {
 // SI units. Flow is positive OUT of the 1D domain at either end.
 enum class End { inlet, outlet };
-enum class Control { pressure, outflow, absorbing }; // absorbing: resting reference static pressure
-struct PortCommand { std::size_t node; Control control; double value; };
+enum class Control { pressure, outflow, absorbing, impedance };
+// absorbing: reference pressure at zero flow. impedance: p = value + impedance*q,
+// where q is outward flow and impedance has units Pa s/m^3.
+struct PortCommand { std::size_t node; Control control; double value; double impedance=0.; };
 struct PortSample {
     double area, pressure, outflow, waveSpeed;
     double dPressureDOutflow; // local characteristic tangent, not a global Jacobian
@@ -82,6 +84,54 @@ PortSample solvePort(End end, Control control, double value, double interiorArea
         std::abs(u)>=c || !std::isfinite(tangent))
         throw std::runtime_error("invalid port state");
     return {a,p,q,c,tangent};
+}
+// Direct local solve for a passive affine terminal pressure response. At fixed
+// outgoing characteristic, Q(A)=A*(w-I(A)); solve p(A)-p0-Z*Q(A)=0 in log-area.
+// dF/d(log A) = rho*c^2 + Z*A*(c-u_n) > 0 on the subcritical branch.
+// Start at the reconstructed interior state; never prescribe pressure AND flow.
+template<class Invariant,class Speed,class Pressure>
+PortSample solveImpedancePort(End end,double intercept,double impedance,double interiorArea,
+    double interiorAxialFlow,double rho,Invariant invariant,Speed speed,Pressure pressure) {
+    const auto positive=[](double x){return std::isfinite(x)&&x>0.;};
+    if(!std::isfinite(intercept)||!std::isfinite(impedance)||impedance<0.||
+       !positive(interiorArea)||!positive(rho)||!std::isfinite(interiorAxialFlow))
+        throw std::invalid_argument("invalid impedance port input");
+    const double u0=axialSign(end)*interiorAxialFlow/interiorArea,c0=speed(interiorArea);
+    const double w=u0+invariant(interiorArea);
+    if(!positive(c0)||!std::isfinite(w)||std::abs(u0)>=c0)
+        throw std::runtime_error("impedance interior is not subcritical");
+    struct Candidate {double a,u,c,p,q,f,df;};
+    const auto evaluate=[&](double a) {
+        if(!positive(a))throw std::runtime_error("invalid impedance area");
+        const double u=w-invariant(a),c=speed(a),p=pressure(a),q=a*u;
+        const double f=p-intercept-impedance*q,df=rho*c*c+impedance*a*(c-u);
+        if(!positive(c)||std::abs(u)>=c||!std::isfinite(q)||!std::isfinite(p)||
+           !std::isfinite(f)||!positive(df))throw std::runtime_error("invalid impedance state");
+        return Candidate{a,u,c,p,q,f,df};
+    };
+    auto a=evaluate(interiorArea);
+    for(int iter=0;iter<80;++iter) {
+        const double tolerance=1e-8+1e-13*std::max({std::abs(a.p),std::abs(intercept),std::abs(impedance*a.q)});
+        if(std::abs(a.f)<=tolerance) {
+            const double tangent=-rho*a.c*a.c/(a.a*(a.c-a.u));
+            if(!std::isfinite(tangent))throw std::runtime_error("invalid impedance tangent");
+            return {a.a,a.p,a.q,a.c,tangent};
+        }
+        const double dz=std::clamp(-a.f/a.df,-.5,.5);
+        bool accepted=false;
+        for(int ls=0;ls<40;++ls) {
+            const double next=a.a*std::exp(std::ldexp(dz,-ls));
+            if(next==a.a)continue;
+            try {
+                // Remain on the connected admissible subcritical branch.
+                (void)evaluate(std::sqrt(a.a)*std::sqrt(next));
+                const auto b=evaluate(next);
+                if(std::abs(b.f)<std::abs(a.f)){a=b;accepted=true;break;}
+            } catch(const std::runtime_error&) {}
+        }
+        if(!accepted)throw std::runtime_error("impedance Newton line search failed");
+    }
+    throw std::runtime_error("impedance Newton iteration limit");
 }
 // Nonreflecting subcritical boundary relative to a zero-flow reference:
 // retain outgoing w=u_n+I(A), set incoming u_n-I(A)=-I(A_ref).

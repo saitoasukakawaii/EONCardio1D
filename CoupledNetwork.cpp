@@ -125,6 +125,8 @@ PortSample resolve(Artery& v, End end, const PortCommand& command) {
     };
     const auto result=command.control==Control::absorbing?
         solveAbsorbingPort(end,command.value,a,q,v.rho,invariant,speed,pressure,inverse,inverseInvariant):
+        command.control==Control::impedance?
+        solveImpedancePort(end,command.value,command.impedance,a,q,v.rho,invariant,speed,pressure):
         solvePort(end,command.control,command.value,a,q,v.rho,invariant,speed,pressure,inverse);
     const double axial=axialSign(end)*result.outflow;
     if (inlet) { v.A0Star=result.area; v.Q0Star=axial; }
@@ -419,6 +421,8 @@ StepResult CoupledNetwork::trialImpl(double dt, std::span<const PortCommand> com
         const auto pos=std::find_if(i.ports.begin(),i.ports.end(),[&](const PortInfo& p){return p.node==command.node;});
         if (pos==i.ports.end() || ordered[pos-i.ports.begin()] || !std::isfinite(command.value))
             throw std::invalid_argument("unknown, duplicate or nonfinite port command");
+        if(command.control==Control::impedance && (subcycle || !std::isfinite(command.impedance) || command.impedance<0.))
+            throw std::invalid_argument("impedance requires a single CFL step and nonnegative finite coefficient");
         ordered[pos-i.ports.begin()]=&command;
     }
     Impl::Trial saved;

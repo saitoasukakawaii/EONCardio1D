@@ -46,15 +46,16 @@ struct Geometry {
     double pressure(std::size_t j,double a) const {return external+diastolic+beta(j)*(std::sqrt(a/area0(j))-1.);}
 };
 int main(int argc,char** argv)try {
-    if(argc<5)throw std::invalid_argument("usage: boileau-loaded-network ORIGINAL.yaml dx cycles output.csv [--parallel] [--balanced] [--strict-junction] [--initial-pressure PA] [--initial-load-pressure PA]");
+    if(argc<5)throw std::invalid_argument("usage: boileau-loaded-network ORIGINAL.yaml dx cycles output.csv [--parallel] [--balanced] [--strict-junction] [--direct-terminal] [--initial-pressure PA] [--initial-load-pressure PA]");
     const fs::path path=argv[1];const double dx=std::stod(argv[2]);const int cycles=std::stoi(argv[3]);
     if(!std::isfinite(dx)||dx<=0||cycles<=0||cycles>100)throw std::invalid_argument("invalid grid/cycles");
-    bool parallel=false, balanced=false, strictJunction=false;double initialPressure=0.;std::optional<double> initialLoadPressure;
+    bool parallel=false, balanced=false, strictJunction=false, directTerminal=false;double initialPressure=0.;std::optional<double> initialLoadPressure;
     for(int i=5;i<argc;++i) {
         const std::string arg=argv[i];
         if(arg=="--parallel")parallel=true;
         else if(arg=="--balanced")balanced=true;
         else if(arg=="--strict-junction")strictJunction=true;
+        else if(arg=="--direct-terminal")directTerminal=true;
         else if(arg=="--initial-pressure" && i+1<argc)initialPressure=std::stod(argv[++i]);
         else if(arg=="--initial-load-pressure" && i+1<argc)initialLoadPressure=std::stod(argv[++i]);
         else throw std::invalid_argument("unknown option: "+arg);
@@ -117,17 +118,17 @@ int main(int argc,char** argv)try {
     if(std::abs(independentInitial-initial)>1e-12L*initial)throw std::runtime_error("initial geometry inventory mismatch");
     std::size_t cellCount=0;for(const auto& g:geometry)cellCount+=g.cells;
     std::cout<<"vessels="<<geometry.size()<<" cells="<<cellCount<<" outlets="<<loads.size()
-             <<" well_balanced="<<balanced<<" strict_junction="<<strictJunction<<"\n";
+             <<" well_balanced="<<balanced<<" strict_junction="<<strictJunction<<" direct_terminal="<<directTerminal<<"\n";
     // Explicit initial inventory enables independent recomputation of the ledger.
     std::cout<<std::setprecision(17)<<"initial_pressure_pa="<<initialPressure<<" initial_inventory_m3="<<double(initial)<<'\n';
-    std::size_t steps=0,rejects=0,iters=0;constexpr int samples=200;
+    std::size_t steps=0,rejects=0,iters=0,networkTrials=0;constexpr int samples=200;
     for(int beat=0;beat<cycles;++beat){
         for(int k=1;k<=samples;++k){
             const double phase=double(k)/samples,target=(beat+phase)*inlet->t.back();
             while(net.time()<target){
                 const double dt=std::min(.75*net.maxDt(),target-net.time());
-                auto r=retryStep(net.time(),dt,[&](double h){return advanceLoadedNetwork(net,loads,h,inlet->at(net.time()+.5*h));},RetryPolicy{std::min(dt,1e-13),.5,16});
-                ++steps;rejects+=r.rejectedAttempts;iters+=r.result.iterations;
+                auto r=retryStep(net.time(),dt,[&](double h){return directTerminal?advanceLoadedNetworkDirect(net,loads,h,inlet->at(net.time()+.5*h)):advanceLoadedNetwork(net,loads,h,inlet->at(net.time()+.5*h));},RetryPolicy{std::min(dt,1e-13),.5,16});
+                ++steps;rejects+=r.rejectedAttempts;iters+=r.result.iterations;networkTrials+=r.result.networkTrials;
                 std::size_t j=0;for(std::size_t p=0;p<net.ports().size();++p){
                     const auto& port=r.result.step.ports[p];if(net.ports()[p].end==End::inlet)in-=port.outwardVolume;
                     else{distal+=r.result.loads[j].distalVolume;maxPressure=std::max(maxPressure,std::abs(port.meanPressure-r.result.loads[j++].pressure));}
@@ -146,6 +147,6 @@ int main(int argc,char** argv)try {
         }
     }
     out.close();if(!out)throw std::runtime_error("network CSV write failed");
-    std::cout<<std::setprecision(17)<<"cycles="<<cycles<<" steps="<<steps<<" retries="<<rejects<<" Newton_iterations="<<iters<<" max_mass_drift_m3="<<maxDrift<<" max_pressure_residual_pa="<<maxPressure<<'\n';
+    std::cout<<std::setprecision(17)<<"cycles="<<cycles<<" steps="<<steps<<" retries="<<rejects<<" Newton_iterations="<<iters<<" accepted_step_network_trials="<<networkTrials<<" max_mass_drift_m3="<<maxDrift<<" max_pressure_residual_pa="<<maxPressure<<'\n';
     if(maxDrift>(strictJunction?1e-14:1e-12)||maxPressure>1e-5)throw std::runtime_error("network ledger failed");return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
