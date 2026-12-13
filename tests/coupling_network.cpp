@@ -1,4 +1,6 @@
 #include "eoncardio1d/CoupledNetwork.hpp"
+#include "eoncardio1d/LoadedNetwork.hpp"
+#include <numbers>
 #include <yaml-cpp/yaml.h>
 #include <algorithm>
 #include <array>
@@ -138,7 +140,32 @@ network:
         serial.commit();parallel.commit();
     }
 }
-int main() try { transactions(false); transactions(true); implicitRCR();
+void arterialInitialAndTerminal() {
+    auto cfg=config();cfg["network"][0]["Pinit"]=0.;
+    CoupledNetwork net(cfg);
+    const double A0=std::numbers::pi*std::pow(.003,2),beta=700000.*.0003/(.75*.003);
+    const double area=A0*std::pow(1.-10000./beta,2);
+    check(std::abs(net.volume()-.1*area)<1e-19,"explicit arterial initial pressure");
+    const std::array rest{PortCommand{1,Control::pressure,0.},PortCommand{2,Control::pressure,0.}};
+    const double h=.2*net.maxDt();auto step=net.trialStep(h,rest);
+    check(std::abs(step.ports[0].fluxState.outflow)+std::abs(step.ports[1].fluxState.outflow)<1e-16,"zero pressure rest");net.rollback();
+    // Native single-step local analytic tangent checked against independent
+    // pressure differences, then exact terminal coupling uses that tangent.
+    const double q=1e-7,eps=1e-9;
+    auto probe=[&](double x){const std::array c{PortCommand{1,Control::outflow,-q},PortCommand{2,Control::outflow,x}};return net.trialStep(h,c).ports[1].fluxState;};
+    const auto center=probe(q);const double fd=(probe(q+eps).pressure-probe(q-eps).pressure)/(2*eps);
+    net.rollback();check(std::abs(fd/center.dPressureDOutflow-1)<1e-6,"native terminal analytic derivative");
+    std::vector<Outlet> loads{{{2e8,1e9,1e-10,0.},0.,0.}};
+    const auto r=advanceLoadedNetwork(net,loads,h,q);
+    check(net.time()==h&&std::abs(r.step.ports[1].meanPressure-r.loads[0].pressure)<1e-5,"exact native terminal step");
+    const auto saved=net.checkpointCommitted();const auto pc=loads[0].pc;
+    bool fail=false;try{advanceLoadedNetwork(net,loads,.1*net.maxDt(),1.);}catch(const std::runtime_error&){fail=true;}
+    check(fail&&!net.hasTrial()&&net.checkpointCommitted()==saved&&loads[0].pc==pc,"failed terminal step changed accepted state");
+    cfg["network"][0]["Pinit"]=-1e9;fail=false;
+    try{CoupledNetwork bad(cfg);}catch(const std::invalid_argument&){fail=true;}
+    check(fail,"nonpositive arterial tube-law branch accepted");
+}
+int main() try { arterialInitialAndTerminal(); transactions(false); transactions(true); implicitRCR();
     macroTransactions(false,false,false); macroTransactions(true,false,false);
     macroTransactions(false,true,false); macroTransactions(false,false,true); parallelComparison();
     std::cout<<"coupled network checks passed\n"; return 0;

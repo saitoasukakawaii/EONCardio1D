@@ -209,8 +209,8 @@ Artery::Artery(const YAML::Node& config, const YAML::Node& node,
             invalid("legacy testCase overrides are incompatible with a vein");
     } else if (kind != "artery" && kind != "ARTERY") {
         invalid("vesselType must be artery or vein");
-    } else if (node["K"] || node["Pinit"]) {
-        invalid("K and Pinit require vesselType: vein");
+    } else if (node["K"]) {
+        invalid("K requires vesselType: vein");
     } else if (!node["E"])
     {
         EType = StiffnessType::OLUFSEN;
@@ -437,6 +437,21 @@ Artery::Artery(const YAML::Node& config, const YAML::Node& node,
         }
     }
 
+    // Opt-in arterial initial gauge pressure, distinct from the reference
+    // diastolic area. Preserve the historical Aold=A0 default when absent.
+    if (!isVein() && node["Pinit"]) {
+        if (!std::isfinite(initialP) || config["testCase"].as<std::string>("default")!="default")
+            invalid("invalid arterial Pinit or incompatible legacy testCase");
+        auto initialArea = [&](double a, double b, double external) {
+            const double ratio=1.+(initialP-external-Pdiastole)/b;
+            const double area=a*ratio*ratio;
+            if(!positive(b)||!positive(ratio)||!positive(area))invalid("arterial Pinit outside positive tube-law branch");
+            return area;
+        };
+        for(int j=0;j<M;++j) Aold[j]=initialArea(A0[j],beta[j],Pext[j]);
+        A0Star=initialArea(A0Interface.front(),betaInterface.front(),Pext.front());
+        AMStar=initialArea(A0Interface.back(),betaInterface.back(),Pext.back());
+    }
     std::string testCase;
     testCase = config["testCase"].as<std::string>("default");
     if (testCase=="test1") {

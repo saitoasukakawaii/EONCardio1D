@@ -1,0 +1,184 @@
+{
+  "cca": {
+    "config_sha256": "352c1c801054515d05cae52327aaea8fa3b85828290ac9f0e6b4f77c0fe15918",
+    "inflow_sha256": "48db0aa12c00a9d9d54e57cb0b770f3e5ed5ed2536894e0c0d4f1b48193e1a34",
+    "coarse": {
+      "cycles": 10,
+      "samples_per_cycle": 200,
+      "sha256": "b1b6454334b955f3bc62af232e71e4fa48295837ddcb3dca07127eb0fdd34967",
+      "final_time_s": 11.0,
+      "initial_inventory_m3": 2.776817330109016e-06,
+      "max_sampled_mass_error_m3": 2.710505431213761e-20,
+      "periodic_channel_linf_relative": {
+        "common_carotid_artery_mid_p": 6.348833432924384e-09,
+        "common_carotid_artery_mid_q": 7.040785788431872e-10,
+        "common_carotid_artery_mid_area": 2.0139565240388518e-09,
+        "load0_pc": 6.963848193947421e-09,
+        "load0_q": 1.544781486769449e-09
+      }
+    },
+    "fine": {
+      "cycles": 10,
+      "samples_per_cycle": 200,
+      "sha256": "449b32974a368eac5f9444decd4428e195e62c2e93ab4d94937b77e8881479a6",
+      "final_time_s": 11.0,
+      "initial_inventory_m3": 2.776817330109016e-06,
+      "max_sampled_mass_error_m3": 2.710505431213761e-20,
+      "periodic_channel_linf_relative": {
+        "common_carotid_artery_mid_p": 6.34844837630073e-09,
+        "common_carotid_artery_mid_q": 7.032691506422206e-10,
+        "common_carotid_artery_mid_area": 2.0138377465409857e-09,
+        "load0_pc": 6.963350945271928e-09,
+        "load0_q": 1.54268292177367e-09
+      }
+    },
+    "grid_relative_l2": {
+      "common_carotid_artery_mid_p": 4.662910755419121e-06,
+      "common_carotid_artery_mid_q": 4.145580077218451e-05,
+      "common_carotid_artery_mid_area": 1.3441420558581589e-06,
+      "load0_pc": 1.9180697263604553e-06,
+      "load0_q": 0.0004271361932176697
+    }
+  },
+  "uta": {
+    "config_sha256": "5219365d2f868995c372b5fa07e0a9684eb04ece110f433497bb0851cbb9fc37",
+    "inflow_sha256": "58ab58648ce245ecd0a1f0e41d8ce6da3eb1d972f3fd2dcbf59cd891d4a51664",
+    "coarse": {
+      "cycles": 16,
+      "samples_per_cycle": 200,
+      "sha256": "8c3fadd233a30de43cf6f087f3c6592f3fa80e064b253d68a3a5dad16f3d3915",
+      "final_time_s": 15.28,
+      "initial_inventory_m3": 7.38698927481469e-05,
+      "max_sampled_mass_error_m3": 2.168404344971009e-18,
+      "periodic_channel_linf_relative": {
+        "upper_thoracic_aorta_mid_p": 7.039161784062504e-05,
+        "upper_thoracic_aorta_mid_q": 8.499354904028347e-06,
+        "upper_thoracic_aorta_mid_area": 3.395567815528894e-05,
+        "load0_pc": 7.989301055627772e-05,
+        "load0_q": 1.6620189054617532e-05
+      }
+    },
+    "fine": {
+      "cycles": 16,
+      "samples_per_cycle": 200,
+      "sha256": "cbd1808945d8c238829e3677ccae409fbba0507968d711bdfe7a57c4647eeab2",
+      "final_time_s": 15.28,
+      "initial_inventory_m3": 7.38698927481469e-05,
+      "max_sampled_mass_error_m3": 2.3852447794681098e-18,
+      "periodic_channel_linf_relative": {
+        "upper_thoracic_aorta_mid_p": 7.038994233745241e-05,
+        "upper_thoracic_aorta_mid_q": 8.51011964376734e-06,
+        "upper_thoracic_aorta_mid_area": 3.3955079797042796e-05,
+        "load0_pc": 7.989236889386604e-05,
+        "load0_q": 1.669051746684896e-05
+      }
+    },
+    "grid_relative_l2": {
+      "upper_thoracic_aorta_mid_p": 1.1235363826280499e-05,
+      "upper_thoracic_aorta_mid_q": 7.438432353386826e-05,
+      "upper_thoracic_aorta_mid_area": 5.202267263789812e-06,
+      "load0_pc": 2.947590009121641e-06,
+      "load0_q": 0.0015106664863216107
+    },
+    "supplied_mat_comparison": {
+      "source_sha256": "f310c3e6928a95e0e75e4326404a99ce449dc80ae98e7d4ad67bec99cdaa7066",
+      "reference_kind": "supplied MAT history, not authenticated author archive",
+      "sample_hz": 1000.0,
+      "distance_m": 0.120686,
+      "phase_offset_s": 0.024,
+      "inlet_relative_l2": 0.011546459592924368,
+      "inlet_peak_normalized_rms": 0.004655979441505299,
+      "channels": {
+        "P": {
+          "relative_l2": 0.0018252197405050077,
+          "unshifted_relative_l2": 0.038842343792627285,
+          "peak_normalized_rms": 0.0014378929986360455,
+          "max_absolute_error": 96.41397856814001,
+          "pointwise_relative_rms": 0.0018961392734745605
+        },
+        "Q": {
+          "relative_l2": 0.012226453883430856,
+          "unshifted_relative_l2": 0.26842233859127906,
+          "peak_normalized_rms": 0.004899110807325087,
+          "max_absolute_error": 9.986729978009865e-06
+        },
+        "A": {
+          "relative_l2": 0.0008267296460559599,
+          "unshifted_relative_l2": 0.017582899028577178,
+          "peak_normalized_rms": 0.0007330518686034686,
+          "max_absolute_error": 1.6914080539896402e-06
+        }
+      }
+    }
+  },
+  "ibif": {
+    "config_sha256": "1a0af77cbbc4ab608bbf1cd8ee0ec5f52bad0b06efcf5520008427188f1d7f1f",
+    "inflow_sha256": "1261f5085c9e1c4eb413a93a87aae84bac0d1b6a677f66f862395c436f8f7805",
+    "coarse": {
+      "cycles": 16,
+      "samples_per_cycle": 200,
+      "sha256": "aa0eb4b9e6a69ec5ac718c9fda3212b7f460643ebb8aab4e1fb69790b3ca0517",
+      "final_time_s": 17.6,
+      "initial_inventory_m3": 3.164665925487715e-05,
+      "max_sampled_mass_error_m3": 4.825539924244171e-15,
+      "periodic_channel_linf_relative": {
+        "parent_mid_p": 0.0004235741211271367,
+        "parent_mid_q": 1.3238947418212863e-05,
+        "parent_mid_area": 0.00015072704458813884,
+        "d1_mid_p": 0.0004203996074937172,
+        "d1_mid_q": 4.5571820024582324e-05,
+        "d1_mid_area": 0.00011268509830156042,
+        "d2_mid_p": 0.0004203996074937172,
+        "d2_mid_q": 4.557182004256152e-05,
+        "d2_mid_area": 0.00011268509830166556,
+        "load0_pc": 0.00042601511674414524,
+        "load0_q": 6.480706084180382e-05,
+        "load1_pc": 0.0004260151167453503,
+        "load1_q": 6.48070608372201e-05
+      }
+    },
+    "fine": {
+      "cycles": 16,
+      "samples_per_cycle": 200,
+      "sha256": "c6f14704c9e9ac4c319e3b3893026bf8093f1d711c5a66f35f460e9d7d24fa10",
+      "final_time_s": 17.6,
+      "initial_inventory_m3": 3.164665925487715e-05,
+      "max_sampled_mass_error_m3": 7.329748787088253e-16,
+      "periodic_channel_linf_relative": {
+        "parent_mid_p": 0.0004235679602624196,
+        "parent_mid_q": 1.3232923971131885e-05,
+        "parent_mid_area": 0.00015072549574987162,
+        "d1_mid_p": 0.0004203960353069145,
+        "d1_mid_q": 4.5582083487180444e-05,
+        "d1_mid_area": 0.00011268426610535866,
+        "d2_mid_p": 0.0004203960353069145,
+        "d2_mid_q": 4.558208349990873e-05,
+        "d2_mid_area": 0.00011268426610525352,
+        "load0_pc": 0.00042601071396236595,
+        "load0_q": 6.500966524571712e-05,
+        "load1_pc": 0.0004260107139624755,
+        "load1_q": 6.500966523671172e-05
+      }
+    },
+    "grid_relative_l2": {
+      "parent_mid_p": 1.0792996537788847e-05,
+      "parent_mid_q": 6.059320184626619e-05,
+      "parent_mid_area": 3.341694557763642e-06,
+      "d1_mid_p": 7.730604497295611e-06,
+      "d1_mid_q": 6.849624911997851e-05,
+      "d1_mid_area": 1.7245558479297398e-06,
+      "d2_mid_p": 7.73060449717829e-06,
+      "d2_mid_q": 6.849624912251403e-05,
+      "d2_mid_area": 1.7245558479214605e-06,
+      "load0_pc": 7.4270466440811225e-06,
+      "load0_q": 0.001688185494546362,
+      "load1_pc": 7.427046644051463e-06,
+      "load1_q": 0.0016881854945476667
+    },
+    "symmetry_max_absolute": {
+      "p": 5.093170329928398e-11,
+      "q": 8.87055254012066e-19,
+      "area": 1.0842021724855044e-19
+    }
+  }
+}
