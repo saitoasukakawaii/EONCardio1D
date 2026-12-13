@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.16)
+project(EONCardio1DInterfacePreview LANGUAGES CXX)
+enable_testing()
+add_executable(coupling-multiport-check ../tests/coupling_multiport.cpp)
+target_compile_features(coupling-multiport-check PRIVATE cxx_std_20)
+target_include_directories(coupling-multiport-check PRIVATE ../include)
+add_test(NAME coupling-multiport COMMAND coupling-multiport-check)
