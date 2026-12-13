@@ -1,0 +1,16 @@
+# Used by the C++ CoupledNetwork driver, not by the legacy CLI.
+project_name: elastic_external
+blood: {rho: 1060.0, mu: 0.004, sigma: 0.5}
+solver: {Period: 1.0, Ccfl: 0.5}
+network:
+  - label: artery
+    sn: 1
+    tn: 2
+    L: 0.1
+    M: 20
+    R0: 0.003
+    E: 700000
+    h0: 0.0003
+    Pd: 10000
+    inlet: external
+    outletType: external

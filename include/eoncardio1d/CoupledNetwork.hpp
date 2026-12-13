@@ -1,0 +1,60 @@
+#pragma once
+#include "Port.hpp"
+#include "Multiport.hpp"
+#include "Exchange.hpp"
+#include <memory>
+#include <span>
+#include <string>
+#include <vector>
+namespace YAML { class Node; }
+
+namespace eon::cardio1d {
+struct PortInfo { std::size_t node; std::string vessel; End end; };
+struct PortResult {
+    std::size_t node; PortSample fluxState; // last substep face state
+    double outwardVolume=0, meanPressure=0, outwardPressureWork=0;
+};
+struct StepResult {
+    double startTime, endTime, volumeBefore, volumeAfter;
+    double outwardVolume, volumeResidual; // V_after - V_before + outwardVolume
+    std::vector<PortResult> ports;
+    std::size_t substeps=0;
+    PortWindowExchange exchange(std::size_t k) const {
+        const auto& p=ports.at(k);
+        return {startTime,endTime,p.outwardVolume,p.meanPressure,p.outwardPressureWork};
+    }
+};
+
+// A single transactional 1D network, with all terminal nodes marked external.
+// One command per port per step, in SI units. No implicit 0D coupling iteration
+// is performed here: a caller may repeat trialStep and only commit on convergence.
+class CoupledNetwork {
+public:
+    explicit CoupledNetwork(const YAML::Node& config);
+    ~CoupledNetwork();
+    CoupledNetwork(const CoupledNetwork&) = delete;
+    CoupledNetwork& operator=(const CoupledNetwork&) = delete;
+    const std::vector<PortInfo>& ports() const noexcept;
+    double time() const noexcept;     // committed time
+    double volume() const noexcept;   // committed blood volume, m^3
+    double maxDt() const noexcept;    // committed state CFL limit, including Ccfl
+    bool hasTrial() const noexcept;
+    StepResult trialStep(double dt, std::span<const PortCommand> commands);
+    // Piecewise constant commands over an entire macro-step, with CFL subcycling.
+    StepResult trialWindow(double dt, std::span<const PortCommand> commands,
+                           double cflFraction=0.8, std::size_t maxSubsteps=10000);
+    // Full-window mean static pressure derivatives w.r.t. outward flow.
+    // All ports must be flow-controlled. Leaves no pending trial.
+    Matrix flowResponse(double dt, const Vector& flows, const Vector& scales,
+                        double cflFraction=0.8);
+    void rollback() noexcept;
+    void commit();
+    // Internal two-phase commit contract: call only after hasTrial() is true.
+    void commitPrepared() noexcept;
+private:
+    StepResult trialImpl(double dt, std::span<const PortCommand> commands,
+                         bool subcycle, double cflFraction, std::size_t maxSubsteps);
+    struct Impl;
+    std::unique_ptr<Impl> impl;
+};
+} // namespace eon::cardio1d

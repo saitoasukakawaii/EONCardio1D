@@ -217,12 +217,13 @@ void solveNode(Artery *artery[], std::vector<NetNode> &NetNodeLists, const TimeI
 }
 
 void solveNodesInTeam(Artery *artery[], std::vector<NetNode> &NetNodeLists, const TimeInfo &timeInfo,
-                     NodePlan::Bins bins) {
+                     NodePlan::Bins bins, bool serial) {
     const double dt = timeInfo.dt;
     const double currentTime = timeInfo.tstart;
     const double Period = timeInfo.Period;
 
     const auto solveOne = [&](std::size_t i) {
+        if (NetNodeLists[i].boundaryType == NodeBase::COUPLED) return;
         auto currentNodeType = NetNodeLists[i].nodeType;
         switch(currentNodeType){
             case NodeBase::BIFURCATIONS:{
@@ -366,6 +367,12 @@ void solveNodesInTeam(Artery *artery[], std::vector<NetNode> &NetNodeLists, cons
         }//end switch case
 
     };
+
+    // The transactional adapter executes serially so exceptions propagate to rollback.
+    if (serial) {
+        for (std::size_t i = 0; i < NetNodeLists.size(); ++i) solveOne(i);
+        return;
+    }
 
     // A smaller actual team still visits every bin. Both paths retain the
     // work-sharing barrier before the Euler stage reads the boundary states.

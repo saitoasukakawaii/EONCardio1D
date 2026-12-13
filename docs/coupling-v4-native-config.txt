@@ -1,0 +1,45 @@
+-- The CXX compiler identification is GNU 14.2.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- The Fortran compiler identification is GNU 14.2.0
+-- Detecting Fortran compiler ABI info
+-- Detecting Fortran compiler ABI info - done
+-- Check for working Fortran compiler: /usr/bin/gfortran - skipped
+
+Find third party packages...
+-- Include /mnt/data/cardio_import_repo/cmake/FIND_ADIOS2.cmake
+-- ADIOS2 support is disabled.
+-- Include /mnt/data/cardio_import_repo/cmake/FIND_EIGEN3.cmake
+-- Using explicit Eigen 3.4.0 headers: /opt/pyvenv/lib/python3.13/site-packages/casadi/include/eigen3
+-- Include /mnt/data/cardio_import_repo/cmake/FIND_MUPARSE.cmake
+-- muparser disabled. Skipping search for muparser.
+-- Include /mnt/data/cardio_import_repo/cmake/FIND_YAML_CPP.cmake
+CMake Warning at cmake/FIND_YAML_CPP.cmake:1 (find_package):
+  By not providing "Findyaml-cpp.cmake" in CMAKE_MODULE_PATH this project has
+  asked CMake to find a package configuration file provided by "yaml-cpp",
+  but CMake did not find one.
+
+  Could not find a package configuration file provided by "yaml-cpp"
+  (requested version 0.8) with any of the following names:
+
+    yaml-cppConfig.cmake
+    yaml-cpp-config.cmake
+
+  Add the installation prefix of "yaml-cpp" to CMAKE_PREFIX_PATH or set
+  "yaml-cpp_DIR" to a directory containing one of the above files.  If
+  "yaml-cpp" provides a separate development package or SDK, be sure it has
+  been installed.
+Call Stack (most recent call first):
+  CMakeLists.txt:62 (include)
+
+
+CMake Error at cmake/FIND_YAML_CPP.cmake:9 (message):
+  Missing yaml-cpp 0.8; install it or enable EONCARDIO1D_ALLOW_FETCH_DEPS
+Call Stack (most recent call first):
+  CMakeLists.txt:62 (include)
+
+
+-- Configuring incomplete, errors occurred!

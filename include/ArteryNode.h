@@ -54,7 +54,8 @@ struct NodeBase{
         WINDKESSEL,
         STRUCTURETREE,
         REFLECTION,
-        RESISTANCE
+        RESISTANCE,
+        COUPLED // externally resolved numerical flux state
     };
 
     NodeType nodeType;
@@ -129,7 +130,7 @@ void solveNode(Artery *artery[], std::vector<NetNode>& nodes, const TimeInfo& cl
                      NodePlan::Bins bins = {});
 // All members of the current team must participate.
 void solveNodesInTeam(Artery *artery[], std::vector<NetNode>& nodes, const TimeInfo& clock,
-                     NodePlan::Bins bins = {});
+                     NodePlan::Bins bins = {}, bool serial = false);
 
 
 

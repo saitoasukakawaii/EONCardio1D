@@ -1,17 +1,30 @@
-find_package(yaml-cpp 0.8)
-
-IF(yaml-cpp_FOUND)
-    message("find yaml-cpp version: ${yaml-cpp_VERSION}")
-    message("find yaml-cpp include dir: ${YAML_CPP_INCLUDE_DIR}")
-    message("find yaml-cpp lib: ${YAML_CPP_LIBRARIES}")
-ELSE()
+# Respect a parent-provided target, a preinstalled prefix, or an explicit
+# staged upstream source checkout before attempting any network fetch.
+set(EONCARDIO1D_YAML_SOURCE_DIR "" CACHE PATH "Optional yaml-cpp 0.8 source directory")
+if(NOT TARGET yaml-cpp::yaml-cpp)
+    if(EONCARDIO1D_YAML_SOURCE_DIR)
+        if(NOT EXISTS "${EONCARDIO1D_YAML_SOURCE_DIR}/CMakeLists.txt")
+            message(FATAL_ERROR "Invalid EONCARDIO1D_YAML_SOURCE_DIR")
+        endif()
+        set(YAML_CPP_BUILD_TESTS OFF CACHE BOOL "" )
+        set(YAML_CPP_BUILD_TOOLS OFF CACHE BOOL "" )
+        add_subdirectory("${EONCARDIO1D_YAML_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/yaml-cpp" EXCLUDE_FROM_ALL)
+    else()
+        find_package(yaml-cpp 0.8 CONFIG QUIET)
+    endif()
+endif()
+if(NOT TARGET yaml-cpp::yaml-cpp)
+    if(NOT EONCARDIO1D_ALLOW_FETCH_DEPS)
+        message(FATAL_ERROR "Missing yaml-cpp 0.8; use CMAKE_PREFIX_PATH or EONCARDIO1D_YAML_SOURCE_DIR")
+    endif()
     include(FetchContent)
-    FetchContent_Declare(
-        yaml-cpp
+    set(YAML_CPP_BUILD_TESTS OFF CACHE BOOL "")
+    set(YAML_CPP_BUILD_TOOLS OFF CACHE BOOL "")
+    FetchContent_Declare(yaml-cpp
         GIT_REPOSITORY https://github.com/jbeder/yaml-cpp
-        GIT_TAG        f7320141120f720aecc4c32be25586e7da9eb978) # 0.8.0
+        GIT_TAG f7320141120f720aecc4c32be25586e7da9eb978) # 0.8.0
     FetchContent_MakeAvailable(yaml-cpp)
-    message("Fetch yaml-cpp from github, version is: ${yaml-cpp_VERSION}")
-ENDIF()
-
-include_directories(${YAML_CPP_INCLUDE_DIR})
+endif()
+if(NOT TARGET yaml-cpp::yaml-cpp)
+    message(FATAL_ERROR "yaml-cpp discovery did not provide yaml-cpp::yaml-cpp")
+endif()

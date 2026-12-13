@@ -171,6 +171,11 @@ int main(int argc, char *argv[]) try {
     if (!solverConfig.IsMap()) throw std::invalid_argument("Expected solver mapping");
     TimeInfo timeInfo = readTimeInfo(solverConfig);
     const int lenNetWork = validateNetwork(network);
+    for (const auto& entry : network) {
+        if (entry["inlet"].as<std::string>("") == "external" ||
+            entry["outletType"].as<std::string>("") == "external")
+            throw std::invalid_argument("external ports require the CoupledNetwork library driver");
+    }
     configureThreads(config, lenNetWork);
 
     Options option{};

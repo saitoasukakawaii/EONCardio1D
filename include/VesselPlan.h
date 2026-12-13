@@ -2,6 +2,7 @@
 #include "ArteryNode.h"
 #include <algorithm>
 #include <cmath>
+#include <exception>
 #include <memory>
 #include <limits>
 #include <stdexcept>
@@ -108,6 +109,36 @@ public:
             for (int g = 0; g < groups; ++g) advance(g, clock.dt);
         }
         validateState(clock);
+    }
+
+    // Transactional coupling path: no OpenMP team may swallow an exception.
+    template<class Boundaries>
+    void advanceOneStepSerial(double dt, Boundaries solveBoundaries) {
+        for (int g = 0; g < groups; ++g) reconstruct(g, dt);
+        solveBoundaries();
+        for (int g = 0; g < groups; ++g) advance(g, dt);
+    }
+
+    // Optional parallel trial stages. Capture errors per bin and rethrow on
+    // the caller thread, outside OpenMP. Boundary and junction solves remain serial.
+    template<class Boundaries>
+    void advanceOneStepChecked(double dt, Boundaries solveBoundaries) {
+        std::vector<std::exception_ptr> errors(groups);
+#ifdef _OPENMP
+#pragma omp parallel for schedule(static) num_threads(groups) if(groups > 1)
+#endif
+        for(int g=0;g<groups;++g) {
+            try { reconstruct(g,dt); } catch (...) { errors[g]=std::current_exception(); }
+        }
+        for (auto& e:errors) if(e) std::rethrow_exception(e);
+        solveBoundaries();
+#ifdef _OPENMP
+#pragma omp parallel for schedule(static) num_threads(groups) if(groups > 1)
+#endif
+        for(int g=0;g<groups;++g) {
+            try { advance(g,dt); } catch (...) { errors[g]=std::current_exception(); }
+        }
+        for (auto& e:errors) if(e) std::rethrow_exception(e);
     }
 
     // Custom boundary and heart solvers run once, outside the parallel loops.

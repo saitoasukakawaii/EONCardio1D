@@ -1,4 +1,6 @@
-# 1D血流动力学求解程序HEART-TFBLAB
+# EONCardio1D（原 HEART-TFBLAB 1D 血流动力学求解程序）
+
+新增独立 C++ 链接库 `EON::Cardio1D` 和外部压力/流量端口；原命令行 `HREATS-TFBLAB` 及原算例继续保留。详见 [耦合接口](docs/coupling.md) 与 [本次验证状态](docs/coupling-validation.md)。耦合 v2 已增加全网络响应、宏步事务、历史变量和可选 0D 适配器。详见 [COUPLE1D-06～15 开发与验收状态](docs/coupling-v2.md)。独立测试已通过，完整网络与联合计算待依赖齐备后验证。v4 已通过真实 EONCardio0D 后向欧拉双端口解析桥接测试及新版事务驱动 GitHub CI，详见 [v4 验收记录](docs/coupling-v4.md)。
 ## 依赖
 1. eigen3，用于边界节点耦合求解
 2. yaml-cpp，用于输入配置文件读取
@@ -158,3 +160,26 @@ solver:
 调参收敛后，程序重新读取序列化的 R1、R2、Cc，构建不共享血管和出口状态的冷启动网络。逐周期结果记录在 `tuneWK_validation.log`。冷启动至少计算原 `solver.cycles` 和 `minCycles` 中较大的周期数，直到舒张压、脉压相对误差均低于 `tolerance`，且周期漂移低于 `periodicTol`。若达到 `maxCycles` 仍未通过，程序报错且不发布本次结果。冷启动复验会增加调参时间。
 
 生成的 `<project_name>_new.yaml` 自动填写复验通过时的 `cycles`，并调整 `outputCycles` 保留原输出周期数。原进程仍从已收敛的热状态按原周期数继续正算。独立复跑请将导出文件与入口波形放在同一工作目录。
+
+Latest coupling qualification: [COUPLE1D v3](docs/coupling-v3.md).
+
+### v5 native coupling qualification
+
+The FFTW 3.3.11 and yaml-cpp 0.8.0 source build is now qualified by the pinned dependency workflow. See [the native v5 receipt](validation/native-v5.md) and [independent audit metrics](validation/native-v5-audit.json). The original network has been built locally with both serial and OpenMP support and tested against the actual EONCardio0D numerical sources. The synthetic two-cycle closed-loop benchmark is not a literature reproduction or a proof of physiological convergence. The local source bundle remains the complete import; the GitHub preview branch contains the coupling changes and validation evidence only.
+
+For the pinned native source artifact from [dependency CI](https://github.com/saitoasukakawaii/EONCardio1D/actions/runs/49111835870), extract the artifact to a directory containing `SHA256SUMS` and the `.tar.gz` files. Run `bash scripts/build-native-deps.sh /path/to/sources /path/to/prefix 4`; use `tar -xzf /path/to/sources/cardio0d-numeric.tar.gz -C /path/to/unpacked` to recover the upstream numerical source. With Eigen 3.4 installed or its header path provided through `EONCARDIO1D_EIGEN_INCLUDE_DIR`, configure:
+
+```sh
+export PKG_CONFIG_PATH=/path/to/prefix/lib/pkgconfig:/path/to/prefix/lib64/pkgconfig
+cmake -S . -B build-native -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_PREFIX_PATH=/path/to/prefix \
+  -DHREATS_BUILD_TESTS=ON -DHREATS_NATIVE=OFF -DHREATS_STRICT_FP=ON \
+  -DUSE_OpenMP=ON -DEONCARDIO1D_ALLOW_FETCH_DEPS=OFF \
+  -DEONCARDIO0D_SOURCE_DIR=/path/to/unpacked/cardio0d \
+  -DEONCARDIO0D_NUMERIC_ONLY=ON
+cmake --build build-native --parallel 4
+OMP_NUM_THREADS=2 OMP_DYNAMIC=FALSE build-native/coupling-closed-loop-check --parallel --csv closed-omp.csv
+python3 tests/audit_closed_loop.py closed-omp.csv
+```
+
+The numerical-only option links the upstream production numerical source files without their YAML/JSON configuration parsers, for validation; regular integration can instead link the full EONCardio0D target.
