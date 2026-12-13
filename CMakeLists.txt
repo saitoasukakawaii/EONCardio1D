@@ -188,6 +188,16 @@ if(HREATS_BUILD_TESTS)
                 "${CMAKE_CURRENT_BINARY_DIR}/boileau-${_case}-smoke.csv" ${_loaded_parallel_arg})
             set_tests_properties(boileau-${_case}-smoke PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=2;OMP_DYNAMIC=FALSE")
         endforeach()
+        # Large supplied networks: a one-period native regression, not literature closure.
+        add_test(NAME boileau-matthys-strict-smoke COMMAND boileau-loaded-network
+            "${CMAKE_CURRENT_SOURCE_DIR}/input/matthys2007/Matthys2007.yaml" 0.008 1
+            "${CMAKE_CURRENT_BINARY_DIR}/boileau-matthys-strict-smoke.csv" --strict-junction ${_loaded_parallel_arg})
+        add_test(NAME boileau-adan-strict-smoke COMMAND boileau-loaded-network
+            "${CMAKE_CURRENT_SOURCE_DIR}/input/adan56/adan56.yaml" 0.008 1
+            "${CMAKE_CURRENT_BINARY_DIR}/boileau-adan-strict-smoke.csv" --strict-junction
+            --initial-pressure 10000 --initial-load-pressure 10000 ${_loaded_parallel_arg})
+        set_tests_properties(boileau-matthys-strict-smoke boileau-adan-strict-smoke PROPERTIES
+            ENVIRONMENT "OMP_NUM_THREADS=2;OMP_DYNAMIC=FALSE" TIMEOUT 180)
         add_executable(boileau-single-pulse tests/boileau_single_pulse.cpp)
         target_link_libraries(boileau-single-pulse PRIVATE EON::Cardio1D)
         add_test(NAME boileau-pulse-smoke COMMAND boileau-single-pulse 1000 0 "${CMAKE_CURRENT_BINARY_DIR}/boileau-smoke.csv" mc)
