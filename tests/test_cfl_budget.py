@@ -75,4 +75,57 @@ class CorrectionTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     read_current_counts(p,base)
 
+
+class ResidualAuditTests(unittest.TestCase):
+    def test_literal_channels_and_missing_load(self):
+        from audit_residual_mesh import relative_errors
+        keys = ['a-b_mid_p', 'a-b_mid_q', 'a-b_mid_area', 'load0_pc', 'load0_q']
+        reference = {k: [1.] * 200 for k in keys}
+        waves = dict(reference)
+        waves['a-b_mid_q'] = [1.04] * 200
+        errors = relative_errors(waves, reference, ['a-b'], 1)
+        self.assertAlmostEqual(errors['a-b_mid_q'], .04)
+        self.assertEqual(errors['load0_pc'], 0.)
+        del waves['load0_q']
+        with self.assertRaises(ValueError):
+            relative_errors(waves, reference, ['a-b'], 1)
+
+    def test_independent_plan_and_tampering(self):
+        from audit_residual_mesh import check_plan, independent_work
+        from plan_residual_mesh import choose_correction
+        vessels = [{'label': 'a', 'sn': 1, 'tn': 2}]
+        current, target, limits = {'a': 4}, {'a': 12}, {'a': .004}
+        errors = {'a_mid_p': .04, 'a_mid_q': 0., 'a_mid_area': 0.,
+                  'load0_pc': .02, 'load0_q': 0.}
+        planned, report = choose_correction(vessels, {'a': .04}, current, target,
+                                             limits, work_ratio=4., min_cfl_ratio=.5)
+        report.update(policy={'base_dx': .004, 'target_dx': .002, 'factor': 2.,
+                              'fraction': .5, 'work_ratio': 4., 'min_cfl_ratio': .5},
+                      scores={'a': .04}, terminal_relative_l2={'load0_pc': .02, 'load0_q': 0.})
+        self.assertEqual(independent_work(current, current, limits), (.004, 2000.))
+        checked = check_plan(report, current, planned, target, limits, errors, ['a'], 1)
+        self.assertEqual(checked, {'predicted_cfl_ratio': .5, 'predicted_work_ratio': 4.})
+        with self.assertRaises(ValueError):
+            check_plan(report, current, {'a': 3}, target, limits, errors, ['a'], 1)
+        report['scores']['a'] = .01
+        with self.assertRaises(ValueError):
+            check_plan(report, current, planned, target, limits, errors, ['a'], 1)
+        report['scores']['a'] = .04
+        report['max_predicted_dyadic_work'] *= 2
+        with self.assertRaises(ValueError):
+            check_plan(report, current, planned, target, limits, errors, ['a'], 1)
+
+    def test_native_mesh_receipt(self):
+        from audit_residual_mesh import verify_mesh_log
+        log = ('vessels=2 cells=12 outlets=1 well_balanced=1 strict_junction=1 direct_terminal=1\n'
+               'mesh_cells "a-b" 4\nmesh_cells "c" 8\n'
+               'initial_pressure_pa=10000 initial_inventory_m3=0.01\n')
+        self.assertEqual(verify_mesh_log(log, ['a-b', 'c'], {'a-b': 4, 'c': 8}, 1, 10000), .01)
+        with self.assertRaises(ValueError):
+            verify_mesh_log(log, ['a-b', 'c'], {'a-b': 8, 'c': 4}, 1, 10000)
+        with self.assertRaises(ValueError):
+            verify_mesh_log(log.replace('strict_junction=1', 'strict_junction=0'),
+                            ['a-b', 'c'], {'a-b': 4, 'c': 8}, 1, 10000)
+
+
 if __name__=='__main__':unittest.main()
