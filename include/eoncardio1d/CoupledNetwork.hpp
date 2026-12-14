@@ -13,6 +13,7 @@
 #include "VesselBlockPreconditioner.hpp"
 #include "DirectionalBaseCache.hpp"
 #include "PressureCouplingColumns.hpp"
+#include "JunctionCorrection.hpp"
 #include <memory>
 #include <span>
 #include <string>
@@ -201,6 +202,11 @@ public:
     // same zero-predictor native base. Does not assemble a full network JVP.
     std::vector<PressurePortLinearization> pressurePortColumns(std::span<const double> state,
         std::span<const PortCommand> commands);
+    // Off-vessel entries of the fixed-step BE cell Jacobian at stateless
+    // internal nodes. Diagonal vessel blocks remain the frozen approximation.
+    // Uses only local endpoint derivatives, no full-network JVP basis sweep.
+    std::vector<SchurEntry> junctionCrossEntries(std::span<const double> state,
+        std::span<const PortCommand> commands,double dt);
     CellBlockJacobi cellBlockJacobi(std::span<const double> state,double dt) const;
     VesselBlockTridiagonal vesselBlockTridiagonal(std::span<const double> state,double dt) const;
     // Strong output guarantee: output is unchanged on any failure.
