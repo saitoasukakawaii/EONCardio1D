@@ -1,0 +1,47 @@
+name: Native cell residual workspace qualification
+on:
+  pull_request:
+    branches: [main, dev/mono-cell-residual-foundation]
+    paths:
+      - 'CoupledNetwork.cpp'
+      - 'include/eoncardio1d/CoupledNetwork.hpp'
+      - 'include/eoncardio1d/NetworkResidual.hpp'
+      - 'tests/coupling_cell_residual.cpp'
+      - 'tests/network_residual_layout.cpp'
+      - 'CMakeLists.txt'
+      - '.github/workflows/cell-residual-workspace.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  workspace:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        openmp: ["ON", "OFF"]
+    env:
+      OMP_NUM_THREADS: '2'
+      OMP_DYNAMIC: 'FALSE'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y gfortran pkg-config libyaml-cpp-dev libfftw3-dev
+      - name: Build only residual tests
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DHREATS_BUILD_TESTS=ON -DHREATS_NATIVE=OFF -DHREATS_STRICT_FP=ON -DEONCARDIO1D_ALLOW_FETCH_DEPS=OFF -DCMAKE_DISABLE_FIND_PACKAGE_Eigen3=TRUE -DUSE_OpenMP=${{ matrix.openmp }}
+          cmake --build build --target network-residual-layout-check coupling-cell-residual-check --parallel 2
+      - name: Check native residual and workspace recovery
+        run: |
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/commit.txt
+          set -o pipefail
+          ctest --test-dir build -R '^(network-residual-layout|coupling-cell-residual)$' --output-on-failure -V 2>&1 | tee evidence/residual.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: residual-workspace-${{ matrix.openmp }}
+          path: evidence/
+          if-no-files-found: warn
