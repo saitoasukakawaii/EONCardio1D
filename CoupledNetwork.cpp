@@ -1,6 +1,7 @@
 #include "eoncardio1d/CoupledNetwork.hpp"
 #include "VesselPlan.h"
 #include "eoncardio1d/JunctionAudit.hpp"
+#include "eoncardio1d/JunctionHistory.hpp"
 #include <array>
 #include <bit>
 #include <cstdint>
@@ -239,6 +240,7 @@ struct CoupledNetwork::Impl {
     bool parallel=false, conservativeJunctions=false, reuseLocalJunctions=false;
     struct Trial {
         std::vector<SavedVessel> saved;
+        JunctionHistory history;
         TimeInfo next{};
         double volume=0, maxDt=0;
     };
@@ -333,6 +335,8 @@ std::unique_ptr<CoupledNetwork> CoupledNetwork::cloneCommitted() const {
     for(std::size_t k=0;k<src.plan->view().size();++k) {
         SavedVessel saved(*src.plan->view()[k]);saved.restore(*dst.plan->view()[k]);
     }
+    if(!JunctionHistory::capture(src.nodes).restore(dst.nodes))
+        throw std::logic_error("clone junction history topology mismatch");
     dst.clock=src.clock;dst.acceptedVolume=src.acceptedVolume;dst.acceptedDt=src.acceptedDt;
     return result;
 }
@@ -341,7 +345,8 @@ std::string CoupledNetwork::checkpointCommitted() const {
     const auto& i=*impl;
     std::ostringstream out;out.imbue(std::locale::classic());
     out<<std::setprecision(std::numeric_limits<double>::max_digits10);
-    out<<"EON1D 1 "<<std::quoted(i.identity)<<' '<<i.clock.tstart<<' '<<i.clock.dt<<' '<<i.clock.step
+    const auto history=JunctionHistory::capture(i.nodes);
+    out<<"EON1D "<<history.checkpointVersion()<<' '<<std::quoted(i.identity)<<' '<<i.clock.tstart<<' '<<i.clock.dt<<' '<<i.clock.step
        <<' '<<i.acceptedVolume<<' '<<i.acceptedDt<<' '<<i.plan->view().size()<<' ';
     auto scalar=[&](double v){if(!std::isfinite(v))throw std::runtime_error("nonfinite 1D checkpoint field");out<<v<<' ';};
     auto vec=[&](const Vector& v){out<<v.size()<<' ';for(double x:v)scalar(x);};
@@ -352,16 +357,18 @@ std::string CoupledNetwork::checkpointCommitted() const {
         for(double x:{s.a0,s.am,s.q0,s.qm,s.maxSpeed,s.c0d})scalar(x);
         out<<s.badCell<<' ';
     }
+    history.write(out);
     return out.str();
 }
 void CoupledNetwork::restoreCommitted(const std::string& payload) {
     if(hasTrial())throw std::logic_error("restore requires accepted 1D state");
     std::istringstream in(payload);in.imbue(std::locale::classic());
     auto candidate=std::make_unique<Impl>(impl->configuration);auto& i=*candidate;
+    const auto layout=JunctionHistory::capture(i.nodes);
     std::string tag,identity;int version=0;std::size_t count=0;
     double time=0,dt=0,volume=0,limit=0;std::uint64_t step=0;
     if(!(in>>tag>>version>>std::quoted(identity)>>time>>dt>>step>>volume>>limit>>count)||
-       tag!="EON1D"||version!=1||identity!=i.identity||count!=i.plan->view().size()||
+       tag!="EON1D"||version!=layout.checkpointVersion()||identity!=i.identity||count!=i.plan->view().size()||
        !std::isfinite(time)||time<0||!std::isfinite(dt)||dt<0||dt>time||
        !std::isfinite(volume)||volume<=0||!std::isfinite(limit)||limit<=0||
        (step==0&&(time!=0||dt!=0))||(step>0&&(!(time>0)||!(dt>0))))
@@ -391,6 +398,18 @@ void CoupledNetwork::restoreCommitted(const std::string& payload) {
         }
         if(!consistent(maxSpeed,s.maxSpeed))throw std::invalid_argument("checkpoint speed bound mismatch");
         s.restore(*vessel);
+    }
+    if(!layout.empty()) {
+        const auto history=JunctionHistory::read(in,layout);
+        // Qold is the previous accepted upstream numerical face flow.
+        // Reject an internally inconsistent restart before publishing it.
+        for(const auto& e:history.entries()) {
+            const auto& node=i.nodes.at(e.node-1);
+            const auto& up=*i.plan->view().at(node.fatherArteries.at(0));
+            if((step==0&&e.flow!=0.)||(step>0&&e.flow!=up.QMStar))
+                throw std::invalid_argument("stenosis checkpoint history/face mismatch");
+        }
+        if(!history.restore(i.nodes))throw std::invalid_argument("checkpoint junction history mismatch");
     }
     in>>std::ws;if(!in.eof())throw std::invalid_argument("trailing 1D checkpoint data");
     i.clock.tstart=time;i.clock.dt=dt;i.clock.step=step;
@@ -429,6 +448,7 @@ void CoupledNetwork::rollback() noexcept {
     auto& i=*impl;
     if (!i.trial) return;
     for (std::size_t v=0;v<i.trial->saved.size();++v) i.trial->saved[v].restore(*i.plan->view()[v]);
+    if(!i.trial->history.restore(i.nodes))std::terminate(); // immutable topology invariant
     i.trial.reset();
 }
 void CoupledNetwork::commit() {
@@ -479,6 +499,7 @@ StepResult CoupledNetwork::trialImpl(double dt, std::span<const PortCommand> com
     saved.next=i.clock;
     saved.saved.reserve(i.plan->view().size());
     for (auto* v : i.plan->view()) saved.saved.emplace_back(*v);
+    saved.history=JunctionHistory::capture(i.nodes);
     i.trial.emplace(std::move(saved));
     try {
         StepResult result{time(),target,volume(),0,0,0,{}};
@@ -574,6 +595,7 @@ std::vector<VesselCfl> CoupledNetwork::committedCfl() const {
     return out;
 }
 bool CoupledNetwork::supportsLocalTime() const {
+    for(const auto& node:impl->nodes)if(node.boundaryType==NodeBase::STENOSIS)return false;
     for(const auto* v:impl->plan->view())if(v->visco)return false;
     return true;
 }
@@ -604,6 +626,8 @@ LocalStepResult CoupledNetwork::trialLocalImpl(double dt,std::span<const PortCom
                                               double fraction,std::size_t maxTicks,std::span<const Outlet> loads,
                                               const PressureWaveform* waveform) {
     rollback();auto& i=*impl;const auto& vessels=i.plan->view();
+    for(const auto& node:i.nodes)if(node.boundaryType==NodeBase::STENOSIS)
+        throw std::invalid_argument("LTS stenosis history is not qualified");
     const double start=time(),target=start+dt;
     if(!std::isfinite(dt)||dt<=0||!std::isfinite(target)||target<=start)
         throw std::invalid_argument("LTS requires representable time");
@@ -660,6 +684,7 @@ LocalStepResult CoupledNetwork::trialLocalImpl(double dt,std::span<const PortCom
     Vector localH(vessels.size()),localResidual(vessels.size());
     Impl::Trial saved;saved.next=i.clock;saved.saved.reserve(vessels.size());
     for(auto* v:vessels)saved.saved.emplace_back(*v);
+    saved.history=JunctionHistory::capture(i.nodes);
     i.trial.emplace(std::move(saved));
     try {
         LocalStepResult result{};auto& r=result.step;
