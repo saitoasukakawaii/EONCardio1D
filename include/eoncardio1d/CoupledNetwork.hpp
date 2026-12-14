@@ -84,8 +84,14 @@ public:
     std::vector<VesselCfl> committedCfl() const;
     // Experimental dyadic LTS: frozen local Hancock predictors,
     // shared microtick node solves, separately integrated A/Q boundary fluxes.
-    // Elastic vessels, stateless held external conditions only. No higher
-    // order or stability claim beyond the tested regime. Entire window rolls back.
+    // Elastic vessels with stateless internal check valves and held external
+    // conditions. No higher order or stability claim beyond the tested regime.
+    // Entire window rolls back. Viscoelastic local stepping remains unsupported.
+    bool supportsLocalTime() const;
+    // Sample an affine external pressure at each shared microtick midpoint.
+    // Local Hancock predictors remain frozen; not a second-order LTS claim.
+    LocalStepResult trialLocalPressureWaveform(double dt,const PressureWaveform& pressure,
+                                               double fraction=.5,std::size_t maxTicks=1024);
     LocalStepResult trialLocalWindow(double dt,std::span<const PortCommand> commands,
                                      double fraction=.5,std::size_t maxTicks=1024);
     // One prescribed inward flow, ordered R/RCR loads at all outlets.
@@ -114,7 +120,8 @@ private:
                          bool subcycle, double cflFraction, std::size_t maxSubsteps,
                          const PressureWaveform* waveform=nullptr);
     LocalStepResult trialLocalImpl(double dt,std::span<const PortCommand> commands,
-                                  double fraction,std::size_t maxTicks,std::span<const Outlet> loads);
+                                  double fraction,std::size_t maxTicks,std::span<const Outlet> loads,
+                                  const PressureWaveform* waveform=nullptr);
     struct Impl;
     std::unique_ptr<Impl> impl;
 };

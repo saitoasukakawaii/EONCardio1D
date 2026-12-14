@@ -221,4 +221,16 @@ class ResidualRegistryTests(unittest.TestCase):
                 self.assertEqual(sorted(pool.map(attempt, (1, 2))), [False, True])
 
 
+class ArchivedEvidenceTests(unittest.TestCase):
+    def test_pinned_receipt_rejects_untrusted_and_missing(self):
+        from audit_archived_budget import read_pinned_receipt
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d)/'audit.json'
+            with self.assertRaises(FileNotFoundError):
+                read_pinned_receipt(p)
+            p.write_text('{}')
+            with self.assertRaisesRegex(ValueError, 'published SHA-256'):
+                read_pinned_receipt(p)
+
+
 if __name__=='__main__':unittest.main()

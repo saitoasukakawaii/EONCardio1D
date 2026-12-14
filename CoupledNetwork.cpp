@@ -566,6 +566,18 @@ std::vector<VesselCfl> CoupledNetwork::committedCfl() const {
     for(auto* v:impl->plan->view())out.push_back({v->name,static_cast<std::size_t>(v->M),impl->clock.CFL*v->getMinDtLocal()});
     return out;
 }
+bool CoupledNetwork::supportsLocalTime() const {
+    for(const auto* v:impl->plan->view())if(v->visco)return false;
+    return true;
+}
+LocalStepResult CoupledNetwork::trialLocalPressureWaveform(double dt,const PressureWaveform& pressure,
+                                                         double fraction,std::size_t maxTicks) {
+    rollback();pressure.validate(ports().size());
+    std::vector<PortCommand> commands;commands.reserve(ports().size());
+    for(std::size_t k=0;k<ports().size();++k)
+        commands.push_back({ports()[k].node,Control::pressure,pressure.center[k]});
+    return trialLocalImpl(dt,commands,fraction,maxTicks,{},&pressure);
+}
 LocalStepResult CoupledNetwork::trialLocalWindow(double dt,std::span<const PortCommand> commands,
                                                 double fraction,std::size_t maxTicks) {
     return trialLocalImpl(dt,commands,fraction,maxTicks,{});
@@ -582,11 +594,13 @@ LocalStepResult CoupledNetwork::trialLocalLoadedWindow(double dt,double input,st
     return trialLocalImpl(dt,commands,fraction,maxTicks,loads);
 }
 LocalStepResult CoupledNetwork::trialLocalImpl(double dt,std::span<const PortCommand> commands,
-                                              double fraction,std::size_t maxTicks,std::span<const Outlet> loads) {
+                                              double fraction,std::size_t maxTicks,std::span<const Outlet> loads,
+                                              const PressureWaveform* waveform) {
     rollback();auto& i=*impl;const auto& vessels=i.plan->view();
     const double start=time(),target=start+dt;
-    if(!std::isfinite(target)||target<=start||!i.valves.empty())
-        throw std::invalid_argument("LTS requires representable time and elastic network without valves");
+    if(!std::isfinite(dt)||dt<=0||!std::isfinite(target)||target<=start)
+        throw std::invalid_argument("LTS requires representable time");
+    if(waveform&&!loads.empty())throw std::invalid_argument("LTS waveform and loads are exclusive");
     if(commands.size()!=i.ports.size())throw std::invalid_argument("one LTS command per port required");
     std::vector<const PortCommand*> ordered(i.ports.size(),nullptr);
     for(const auto& command:commands) {
@@ -604,6 +618,8 @@ LocalStepResult CoupledNetwork::trialLocalImpl(double dt,std::span<const PortCom
         maxCells=std::max(maxCells,static_cast<std::size_t>(v->M));totalCells+=v->M;
     }
     const auto schedule=planLocalTime(dt,limits,fraction,maxTicks);
+    std::vector<std::size_t> strides;strides.reserve(vessels.size());
+    for(std::size_t k=0;k<vessels.size();++k)strides.push_back(schedule.stride(k));
     if(schedule.ticks>std::numeric_limits<std::uint64_t>::max()-i.clock.step||
        totalCells>std::numeric_limits<std::size_t>::max()/schedule.ticks||
        i.nodes.size()>std::numeric_limits<std::size_t>::max()/schedule.ticks)
@@ -641,6 +657,7 @@ LocalStepResult CoupledNetwork::trialLocalImpl(double dt,std::span<const PortCom
     try {
         LocalStepResult result{};auto& r=result.step;
         r.startTime=start;r.endTime=target;r.volumeBefore=volume();r.ports.resize(i.ports.size());
+        r.valves.resize(i.valves.size());
         for(const auto& l:loads)result.loads.push_back({l});
         std::vector<long double> distal(loads.size(),0.L);
         result.vesselUpdates.assign(vessels.size(),0);
@@ -650,7 +667,7 @@ LocalStepResult CoupledNetwork::trialLocalImpl(double dt,std::span<const PortCom
             const double a=windowEndpoint(start,dt,tick,schedule.ticks),b=windowEndpoint(start,dt,tick+1,schedule.ticks),h=b-a;
             if(!std::isfinite(h)||h<=0||a!=clock.tstart)throw std::runtime_error("unrepresentable LTS microtick");
             forVessels([&](std::size_t k,Workspace& work) {
-                const auto stride=schedule.stride(k);if(tick%stride)return;
+                const auto stride=strides[k];if(tick%stride)return;
                 auto& v=*vessels[k];const double step=windowEndpoint(start,dt,tick+stride,schedule.ticks)-a;
                 if(!std::isfinite(step)||step<=0||step>i.clock.CFL*v.getMinDtLocal())
                     throw std::runtime_error("local vessel CFL violation");
@@ -689,9 +706,29 @@ LocalStepResult CoupledNetwork::trialLocalImpl(double dt,std::span<const PortCom
             auditInternalNodes(*i.plan,i.nodes,h,i.clock.CFL);
             if(i.reuseLocalJunctions)for(std::size_t k=0;k<i.nodes.size();++k)
                 if(active[k]&&reusableJunction(i.nodes[k]))keys[k]=junctionKey(*i.plan,i.nodes[k]);
+            // Internal check valves have no history. Resolve once on each
+            // shared microtick, publish equal axial mass flux on both faces,
+            // and let the full local-interval face CFL audit below reject.
+            for(std::size_t k=0;k<i.valves.size();++k) {
+                const auto& valve=i.valves[k];
+                auto& up=*vessels[valve.upstream];auto& down=*vessels[valve.downstream];
+                const auto sample=solveVenousValve(valve.law,up.rho,
+                    [&](double q){return resolve(up,End::outlet,{valve.node,Control::outflow,q});},
+                    [&](double q){return resolve(down,End::inlet,{valve.node,Control::outflow,q});});
+                up.AMStar=sample.upstream.area;up.QMStar=sample.flow;
+                down.A0Star=sample.downstream.area;down.Q0Star=sample.flow;
+                auto& ledger=r.valves[k];ledger.node=valve.node;ledger.last=sample;
+                ledger.forwardVolume+=h*sample.flow;
+                ledger.dissipatedHeadWork+=h*sample.lossPower;
+                if(sample.open)ledger.openDuration+=h;
+                if(!std::isfinite(ledger.forwardVolume)||!std::isfinite(ledger.dissipatedHeadWork)||
+                   !std::isfinite(ledger.openDuration))throw std::runtime_error("nonfinite LTS valve ledger");
+            }
             std::size_t loadIndex=0;
             for(std::size_t k=0;k<i.ports.size();++k) {
                 const auto& port=i.ports[k];auto command=*ordered[k];
+                const double coordinate=2.*((a-start)+.5*h)/(target-start)-1.;
+                if(waveform)command.value=waveform->at(k,coordinate);
                 if(command.control==Control::impedance) {
                     const auto& l=result.loads.at(loadIndex).final;
                     const auto affine=trialLoad(l.law,l.pc,0.,h);
@@ -732,7 +769,7 @@ LocalStepResult CoupledNetwork::trialLocalImpl(double dt,std::span<const PortCom
                     v.getFluxMomentum(v.QMStar,v.AMStar,v.A0Interface[v.M],v.betaInterface[v.M],v.rho)});
             }
             forVessels([&](std::size_t k,Workspace& work) {
-                if((tick+1)%schedule.stride(k))return;
+                if((tick+1)%strides[k])return;
                 const auto average=registers[k].finish(localH[k]);
                 auto& v=*vessels[k];
                 const auto inventory=[&] {long double vol=0;for(double a:v.Aold)vol+=static_cast<long double>(a)*v.dx;return vol;};

@@ -28,13 +28,14 @@ Config closedConfig() {
     return c;
 }
 int main(int argc,char** argv) try {
-    bool parallel=false;
+    bool parallel=false,localTime=false;
     std::string csv;
     for(int i=1;i<argc;++i) {
         const std::string arg=argv[i];
         if(arg=="--parallel") parallel=true;
+        else if(arg=="--local-time") localTime=true;
         else if(arg=="--csv" && i+1<argc) csv=argv[++i];
-        else throw std::invalid_argument("usage: coupling-closed-loop-check [--parallel] [--csv PATH]");
+        else throw std::invalid_argument("usage: coupling-closed-loop-check [--parallel] [--local-time] [--csv PATH]");
     }
 #ifndef _OPENMP
     if(parallel) throw std::invalid_argument("parallel test requires an OpenMP build");
@@ -52,7 +53,10 @@ network:
     const double V=one.volume()+zero.volume(); Vector guess(4,0.);
     // Two cycles at 75 bpm. Macrostep > CFL limit exercises subcycling.
     // This is a synthetic numerical benchmark, not a physiological fit.
-    constexpr double target=1.6;
+    // New LTS path exercises a short implicit coupled transient; the
+    // existing synchronous two-cycle benchmark is unchanged.
+    const double target=localTime?.04:1.6;
+    LocalTimeClosedLoopView local(one);
     std::ofstream raw;
     if(!csv.empty()) {
         raw.open(csv);
@@ -66,8 +70,11 @@ network:
     while(one.time()<target && steps<100000) {
         const double t0=one.time(),v1=one.volume(),v0=zero.volume();
         const double dt=std::min(1.2*one.maxDt(),target-t0);
-        auto r=advanceClosedLoopAdaptive(one,zero,dt,guess,Vector(4,1e-6),Vector(4,1e4),
-                                        RetryPolicy{std::min(1e-13,dt),0.5,18},0.5,1e-8,1e-10);
+        auto r=localTime?
+            advanceClosedLoopAdaptive(local,zero,dt,guess,Vector(4,1e-6),Vector(4,1e4),
+                                      RetryPolicy{std::min(1e-13,dt),0.5,18},0.5,1e-8,1e-10):
+            advanceClosedLoopAdaptive(one,zero,dt,guess,Vector(4,1e-6),Vector(4,1e4),
+                                      RetryPolicy{std::min(1e-13,dt),0.5,18},0.5,1e-8,1e-10);
         const auto& step=r.result;
         guess=step.nonlinear.x;
         ++steps;substeps+=step.distributed.substeps;rejected+=r.rejectedAttempts;
@@ -85,10 +92,10 @@ network:
         if(maxMass>1e-12 || maxPressure>1e-4 || maxWork>1e-9 || one.time()!=zero.time())
             throw std::runtime_error("closed-loop mass, pressure, work or time mismatch");
     }
-    if(one.time()!=target || steps<100 || substeps<=steps)
+    if(one.time()!=target || steps<(localTime?2u:100u) || substeps<=steps)
         throw std::runtime_error("two-cycle subcycling benchmark incomplete");
     if(raw.is_open()) {raw.close();if(!raw) throw std::runtime_error("failed writing evidence CSV");}
-    std::cout<<std::setprecision(12)<<"synthetic 0D-1D two-cycle checks passed: t="<<one.time()
+    std::cout<<std::setprecision(12)<<(localTime?"synthetic implicit 0D-1D LTS transient passed: t=":"synthetic 0D-1D two-cycle checks passed: t=")<<one.time()
              <<" steps="<<steps<<" substeps="<<substeps<<" rejected="<<rejected
              <<" initial_volume_m3="<<V<<" max_drift_m3="<<maxMass
              <<" max_pressure_residual_Pa="<<maxPressure<<" max_work_residual_J="<<maxWork<<'\n';

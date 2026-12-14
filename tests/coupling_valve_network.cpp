@@ -92,8 +92,27 @@ void switching(){
     std::cout<<std::setprecision(15)<<"switching t="<<n.time()<<" open="<<opened<<" closed="<<closed
         <<" max_mass_m3="<<maxResidual<<" cumulative_mass_m3="<<std::abs(n.volume()-initial+transfer)<<" loss_J="<<work<<'\n';
 }
+void localValve(double p1,double p2,bool open){
+    CoupledNetwork n(config(p1,p2));
+    const auto initial=n.checkpointCommitted();
+    const double h=.2*n.maxDt();
+    const auto ref=n.trialStep(h,pressures(p1,p2));n.rollback();
+    const auto lts=n.trialLocalWindow(h,pressures(p1,p2),.5);
+    check(lts.step.substeps==1&&lts.step.valves.size()==1,"local valve receipt");
+    const auto& v=lts.step.valves[0];
+    check(v.last.open==open&&v.forwardVolume==ref.valves[0].forwardVolume&&
+          v.dissipatedHeadWork==ref.valves[0].dissipatedHeadWork,"local valve single tick equivalence");
+    check(std::abs(lts.step.volumeResidual)<1e-17,"local valve mass");
+    n.rollback();check(n.checkpointCommitted()==initial,"local valve rollback");
+    const auto multi=n.trialLocalWindow(1.2*n.maxDt(),pressures(p1,p2),.5);
+    check(multi.step.substeps>1&&multi.step.valves[0].forwardVolume>=0&&
+          multi.step.valves[0].dissipatedHeadWork>=0&&
+          std::abs(multi.step.volumeResidual)<1e-16,"local valve shared microticks");
+    n.commit();
+}
 int main()try{
     run(62.,58.,true);run(58.,62.,false);switching();
+    localValve(62.,58.,true);localValve(58.,62.,false);
     auto c=config(60.,60.);c["venousValves"][0]["node"]=1;
     bool failed=false;try{CoupledNetwork n(c);}catch(const std::invalid_argument&){failed=true;}
     check(failed,"terminal valve accepted");
