@@ -9,9 +9,14 @@ on:
       full_closed_loop:
         description: 'Require periodic convergence in all five synthetic configured loops'
         type: boolean
+        default: true
+      recompute_mapped:
+        description: 'Force fresh Boileau trajectories instead of reusing unchanged native evidence'
+        type: boolean
         default: false
 permissions:
   contents: read
+  actions: read
 jobs:
   native-closed-loop:
     runs-on: ubuntu-latest
@@ -151,7 +156,7 @@ jobs:
       - name: Native loop and independent audit
         env:
           CASE: ${{ matrix.case }}
-          FULL: ${{ inputs.full_closed_loop }}
+          FULL: ${{ github.event_name == 'pull_request' || inputs.full_closed_loop }}
         run: |
           mkdir configured-evidence
           git rev-parse HEAD > configured-evidence/cardio1d-sha.txt
@@ -249,6 +254,8 @@ jobs:
         benchmark: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/checkout@v4
         with:
           repository: saitoasukakawaii/EONCardio0D
@@ -258,26 +265,121 @@ jobs:
         with:
           name: boileau-2015-author-data
           path: author-data
-      - name: Dependencies and dedicated native build
+      - name: Audit dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y gfortran libeigen3-dev libyaml-cpp-dev libfftw3-dev libjsoncpp-dev pkg-config python3-numpy python3-yaml
+          sudo apt-get install -y python3-numpy python3-yaml
+      - name: Reuse original native trajectories only with compatible sources
+        id: reuse
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BENCHMARK: ${{ matrix.benchmark }}
+          FORCE_RECOMPUTE: ${{ inputs.recompute_mapped }}
+          OLD_RUN: '49219264621'
+          OLD_HEAD: f5a5f6fcb055acd3d9f1cf64c679cdb93741773f
+          OLD_NATIVE: bdcadfe75d8cf5201c5008143ec2ad5d664f0e71
+        run: |
+          echo 'reused=false' >> "$GITHUB_OUTPUT"
+          if [ "$FORCE_RECOMPUTE" = true ]; then exit 0; fi
+          # OLD_HEAD is the source branch of the verified prior PR merge.
+          # Compare the entire tracked native source tree and build definitions.
+          # Validation Python/audit/workflow-only changes may reuse trajectories.
+          if ! git cat-file -e "$OLD_HEAD^{commit}" ||
+             ! git diff --quiet "$OLD_HEAD" HEAD -- . ':!validation/literature/**' ':!.github/workflows/**' ||
+             ! git diff --quiet "$OLD_HEAD" HEAD -- validation/literature/CMakeLists.txt 'validation/literature/*.cpp' 'validation/literature/*.hpp' 'validation/literature/*.h' validation/literature/prepare_boileau.py; then
+            # prepare_boileau.py has a known audit-reader-only change in this PR.
+            # Verify its generator and all other native inputs are byte-identical.
+            if ! git cat-file -e "$OLD_HEAD^{commit}" ||
+               ! git diff --quiet "$OLD_HEAD" HEAD -- . ':!validation/literature/**' ':!.github/workflows/**' ||
+               ! git diff --quiet "$OLD_HEAD" HEAD -- validation/literature/CMakeLists.txt 'validation/literature/*.cpp' 'validation/literature/*.hpp' 'validation/literature/*.h'; then
+              echo 'Native sources differ or prior source unavailable; perform fresh solve.'
+              exit 0
+            fi
+          fi
+          # Do not start a second large-network solve while the exact prior job is running.
+          case "$BENCHMARK" in
+            1) old_job=151421056331;;
+            2) old_job=151421056333;;
+            3) old_job=151421056334;;
+            4) old_job=151421056405;;
+            5) old_job=151421056324;;
+            6) old_job=151421056323;;
+            *) exit 1;;
+          esac
+          deadline=$((SECONDS+5400))
+          while :; do
+            status=$(gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$old_job" --jq .status)
+            if [ "$status" = completed ]; then break; fi
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo 'Prior trajectory job still active; no duplicate solve launched.'
+              exit 1
+            fi
+            sleep 30
+          done
+          if ! gh run download "$OLD_RUN" --repo "$GITHUB_REPOSITORY" --name "mapped-boileau-$BENCHMARK" --dir mapped-evidence; then
+            rm -rf mapped-evidence
+            echo 'Prior artifact unavailable; fresh solve required.'
+            exit 0
+          fi
+          # A prior failure may be an audit failure rather than a solver failure.
+          # Only a complete, provenance-matched native series can be re-audited.
+          test "$(cat mapped-evidence/cardio1d-sha.txt)" = "$OLD_NATIVE"
+          test "$(cat mapped-evidence/cardio0d-sha.txt)" = "$(git -C upstream-cardio0d rev-parse HEAD)"
+          /usr/bin/python3 - <<'PY'
+          import json,pathlib
+          old=json.loads(pathlib.Path('mapped-evidence/derived.provenance.json').read_text())
+          new=json.loads(pathlib.Path('author-data/derived.provenance.json').read_text())
+          for key in ('wiley_sha256','packages','all_text_members_match_wiley'):
+              if old[key]!=new[key]:raise ValueError('source provenance changed: '+key)
+          if not new['all_text_members_match_wiley']:raise ValueError('source equivalence failed')
+          PY
+          if [ "$BENCHMARK" = 1 ]; then
+            for mu in 0 0.004; do
+              for n in 1000 2000 4000; do
+                test -s "mapped-evidence/pulse-$mu-$n.csv"
+              done
+            done
+          else
+            for tag in 004 002 001; do
+              test -s "mapped-evidence/native-$tag/waveforms.csv"
+              /usr/bin/python3 validation/literature/prepare_boileau.py author-data/derived.zip "reuse-input-$tag" --benchmark "$BENCHMARK" --dx "0.$tag"
+              for f in case.yaml network.yaml inflow.dat; do
+                if ! cmp -s "reuse-input-$tag/b$BENCHMARK/$f" "mapped-evidence/native-$tag/$f"; then
+                  rm -rf mapped-evidence
+                  echo 'Generated input differs; perform fresh solve.'
+                  exit 0
+                fi
+              done
+            done
+          fi
+          echo "$OLD_RUN" > mapped-evidence/reused-run-id.txt
+          echo 'reused=true' >> "$GITHUB_OUTPUT"
+      - name: Dedicated native build when trajectories must be recomputed
+        if: steps.reuse.outputs.reused != 'true'
+        run: |
+          sudo apt-get install -y gfortran libeigen3-dev libyaml-cpp-dev libfftw3-dev libjsoncpp-dev pkg-config
           cmake -S validation/literature -B build-literature -DCMAKE_BUILD_TYPE=Release -DEONCARDIO0D_SOURCE_DIR="$PWD/upstream-cardio0d"
           cmake --build build-literature --target literature-published-network literature-single-pulse --parallel 2
-      - name: Run new mapped native trajectories and audit independently
+      - name: Compute only missing trajectories and audit independently
         env:
           BENCHMARK: ${{ matrix.benchmark }}
+          REUSED: ${{ steps.reuse.outputs.reused }}
         run: |
-          mkdir mapped-evidence
-          git rev-parse HEAD > mapped-evidence/cardio1d-sha.txt
-          git -C upstream-cardio0d rev-parse HEAD > mapped-evidence/cardio0d-sha.txt
-          cp author-data/receipt.json author-data/derived.provenance.json mapped-evidence/
+          mkdir -p mapped-evidence
+          git rev-parse HEAD > mapped-evidence/audit-cardio1d-sha.txt
+          cp author-data/receipt.json mapped-evidence/audit-receipt.json
+          cp author-data/derived.provenance.json mapped-evidence/audit-derived.provenance.json
+          if [ "$REUSED" != true ]; then
+            git rev-parse HEAD > mapped-evidence/cardio1d-sha.txt
+            git -C upstream-cardio0d rev-parse HEAD > mapped-evidence/cardio0d-sha.txt
+            cp author-data/receipt.json author-data/derived.provenance.json mapped-evidence/
+          fi
           rc=0
           if [ "$BENCHMARK" = 1 ]; then
             for mu in 0 0.004; do
               for n in 1000 2000 4000; do
                 tag="pulse-$mu-$n"
-                if build-literature/literature-single-pulse "$n" "$mu" "mapped-evidence/$tag.csv" mc > "mapped-evidence/$tag.log" 2>&1; then
+                if [ "$REUSED" = true ] || build-literature/literature-single-pulse "$n" "$mu" "mapped-evidence/$tag.csv" mc > "mapped-evidence/$tag.log" 2>&1; then
                   /usr/bin/python3 validation/literature/audit_boileau.py author-data/derived.zip --pulse "mapped-evidence/$tag.csv" --mu "$mu" --out "mapped-evidence/$tag.audit.json" || { if [ "$n" = 4000 ]; then rc=1; fi; }
                 else
                   cat "mapped-evidence/$tag.log"
@@ -287,9 +389,10 @@ jobs:
             done
           else
             for tag in 004 002 001; do
-              if /usr/bin/python3 validation/literature/prepare_boileau.py author-data/derived.zip "mapped-evidence/input-$tag" --benchmark "$BENCHMARK" --dx "0.$tag" &&
-                 build-literature/literature-published-network "mapped-evidence/input-$tag/b$BENCHMARK/case.yaml" "mapped-evidence/native-$tag" > "mapped-evidence/native-$tag.log" 2>&1; then
-                /usr/bin/python3 validation/literature/audit_boileau.py "mapped-evidence/input-$tag/b$BENCHMARK" --native "mapped-evidence/native-$tag" --out "mapped-evidence/native-$tag.audit.json" || { if [ "$tag" = 001 ]; then rc=1; fi; }
+              input="mapped-evidence/audit-input-$tag"
+              if /usr/bin/python3 validation/literature/prepare_boileau.py author-data/derived.zip "$input" --benchmark "$BENCHMARK" --dx "0.$tag" &&
+                 { [ "$REUSED" = true ] || build-literature/literature-published-network "$input/b$BENCHMARK/case.yaml" "mapped-evidence/native-$tag" > "mapped-evidence/native-$tag.log" 2>&1; }; then
+                /usr/bin/python3 validation/literature/audit_boileau.py "$input/b$BENCHMARK" --native "mapped-evidence/native-$tag" --out "mapped-evidence/native-$tag.audit.json" || { if [ "$tag" = 001 ]; then rc=1; fi; }
               else
                 if [ -f "mapped-evidence/native-$tag.log" ]; then cat "mapped-evidence/native-$tag.log"; fi
                 rc=1
