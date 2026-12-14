@@ -9,6 +9,7 @@
 #include "TerminalLoad.hpp"
 #include "NetworkResidual.hpp"
 #include "PortTangent.hpp"
+#include "ImplicitBlocks.hpp"
 #include <memory>
 #include <span>
 #include <string>
@@ -141,6 +142,11 @@ public:
     // caller must publish final loads together with the accepted network.
     LocalStepResult trialLocalLoadedWindow(double dt,double input,std::span<const Outlet> loads,
                                            double fraction=.5,std::size_t maxTicks=1024);
+    // Experimental BE preparation of an independently converged candidate.
+    // No mutation on rejection; normal commitPrepared()/rollback() contract.
+    StepResult prepareCellBackwardEuler(double dt,std::span<const double> candidate,
+        std::span<const PortCommand> commands,std::span<const double> residualScale,
+        double tolerance=1e-10);
     StepResult trialStep(double dt, std::span<const PortCommand> commands);
     // Piecewise constant commands over an entire macro-step, with CFL subcycling.
     StepResult trialWindow(double dt, std::span<const PortCommand> commands,
@@ -186,6 +192,7 @@ public:
     CellSpatialDirection evaluateDirection(std::span<const double> state,
         std::span<const PortCommand> commands,std::span<const double> direction,
         std::span<const CellPortCommandDirection> commandDirections);
+    CellBlockJacobi cellBlockJacobi(std::span<const double> state,double dt) const;
     // Strong output guarantee: output is unchanged on any failure.
     // Swapping completed buffers permits reuse with a persistent output.
     void evaluateInto(std::span<const double> state,

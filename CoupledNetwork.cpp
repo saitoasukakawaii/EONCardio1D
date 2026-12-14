@@ -995,6 +995,81 @@ CellSpatialDirection CellResidualEvaluator::evaluateDirection(std::span<const do
         throw std::runtime_error("spatial JVP mass balance failed");
     return result;
 }
+CellBlockJacobi CellResidualEvaluator::cellBlockJacobi(std::span<const double> state,double dt) const {
+    const auto& layout=impl->layout;layout.validateState(state);
+    if(!std::isfinite(dt)||dt<=0.)throw std::invalid_argument("invalid preconditioner timestep");
+    const auto& i=*impl->scratch->impl;
+    std::vector<CellJacobiEntry> blocks;blocks.reserve(layout.size()/2);
+    for(std::size_t k=0;k<layout.blocks().size();++k){
+        const auto& b=layout.blocks()[k];auto& v=*i.plan->view()[k];
+        for(std::size_t j=0;j<b.cells;++j){
+            const auto ai=b.areaOffset+j,qi=b.flowOffset+j;
+            const double a=state[ai],q=state[qi],c=v.getWaveSpeed(a,v.A0[j],v.beta[j],v.rho),u=q/a;
+            if(!std::isfinite(c)||c<=0.||std::abs(u)>=c)throw std::runtime_error("inadmissible preconditioner state");
+            const double wave=(std::abs(u)+c)/v.dx;
+            blocks.push_back({ai,qi,1.+dt*wave,dt*v.Cf*u/a,1.+dt*(wave-v.Cf/a)});
+        }
+    }
+    return CellBlockJacobi(layout,std::move(blocks));
+}
+StepResult CoupledNetwork::prepareCellBackwardEuler(double dt,std::span<const double> candidate,
+    std::span<const PortCommand> commands,std::span<const double> residualScale,double tolerance){
+    if(hasTrial())throw std::logic_error("BE preparation requires accepted network");
+    if(!supportsCellResidual()||!std::isfinite(dt)||dt<=0.||
+       !std::isfinite(tolerance)||tolerance<=0.||tolerance>1e-6)
+        throw std::invalid_argument("unsupported or invalid BE preparation");
+    const double target=time()+dt;
+    auto& live=*impl;
+    if(!std::isfinite(target)||target<=time()||live.clock.step==std::numeric_limits<std::uint64_t>::max())
+        throw std::invalid_argument("unrepresentable BE endpoint");
+    auto evaluator=makeCellResidualEvaluator();
+    const auto& layout=evaluator->layout();layout.validateVector(residualScale);
+    const auto previous=committedCellState(),rhs=evaluator->evaluate(candidate,commands);
+    const auto residual=backwardEulerCellResidual(layout,candidate,previous,rhs.rhs,dt);
+    for(std::size_t j=0;j<residual.size();++j)
+        if(residualScale[j]<=0.||std::abs(residual[j]/residualScale[j])>tolerance)
+            throw std::runtime_error("BE candidate failed scaled residual gate");
+    auto& scratch=*evaluator->impl->scratch->impl;
+    StepResult result{time(),target,volume(),scratch.currentVolume(),0.,0.,{}};
+    result.substeps=1;result.ports.resize(rhs.ports.size());
+    for(std::size_t j=0;j<rhs.ports.size();++j){
+        auto& p=result.ports[j];p.node=ports()[j].node;p.fluxState=rhs.ports[j];
+        p.outwardVolume=dt*p.fluxState.outflow;p.meanPressure=p.fluxState.pressure;
+        p.outwardPressureWork=p.outwardVolume*p.meanPressure;
+        if(!std::isfinite(p.outwardVolume)||!std::isfinite(p.outwardPressureWork))
+            throw std::runtime_error("nonfinite BE exchange");
+        result.outwardVolume+=p.outwardVolume;
+    }
+    result.volumeResidual=result.volumeAfter-result.volumeBefore+result.outwardVolume;
+    if(!std::isfinite(result.volumeResidual)||
+       std::abs(result.volumeResidual)>1e-15+1e-10*std::max(result.volumeAfter,result.volumeBefore))
+        throw std::runtime_error("BE candidate failed inventory gate");
+    Impl::Trial trial;trial.next=live.clock;trial.next.tstart=target;trial.next.dt=dt;++trial.next.step;
+    trial.volume=result.volumeAfter;trial.history=JunctionHistory::capture(live.nodes);
+    trial.saved.reserve(live.plan->view().size());
+    std::vector<SavedVessel> ready;ready.reserve(scratch.plan->view().size());
+    for(std::size_t k=0;k<live.plan->view().size();++k){
+        trial.saved.emplace_back(*live.plan->view()[k]);
+        auto& v=*scratch.plan->view()[k];v.maxCharacteristicSpeed=0.;v.badCell=-1;
+        for(int j=0;j<v.M;++j){
+            v.U[j]=v.Qold[j]/v.Aold[j];v.c[j]=v.getWaveSpeed(v.Aold[j],v.A0[j],v.beta[j],v.rho);
+            const double speed=std::abs(v.U[j])+v.c[j];
+            if(!std::isfinite(speed)||speed<=0.)throw std::runtime_error("invalid BE diagnostic");
+            v.maxCharacteristicSpeed=std::max(v.maxCharacteristicSpeed,speed);
+        }
+        if(v.trackC0D)v.updateC0D();
+        v.sampleDerived(dt);
+        for(int j=0;j<v.M;++j)if(!std::isfinite(v.P[j])||!std::isfinite(v.WSS[j]))
+            throw std::runtime_error("nonfinite BE derived field");
+        ready.emplace_back(v);
+    }
+    trial.maxDt=scratch.limit();scratch.plan->validateState(trial.next);
+    // All potentially throwing work completed on scratch. Publish trial
+    // fields using the same nonthrowing span-copy path as rollback.
+    live.trial.emplace(std::move(trial));
+    for(std::size_t k=0;k<ready.size();++k)ready[k].restore(*live.plan->view()[k]);
+    return result;
+}
 std::vector<VesselCfl> CoupledNetwork::committedCfl() const {
     if(hasTrial())throw std::logic_error("CFL diagnostics require committed state");
     std::vector<VesselCfl> out;
