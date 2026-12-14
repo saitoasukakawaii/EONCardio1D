@@ -10,7 +10,7 @@
         "native_linear_closed_loop"
       ],
       "state": "partial",
-      "notes": "reference resolution checked previously; native and archive CI required"
+      "notes": "Native linear closed-loop CI passed (49208008797); Figshare download schema fixed, exact publisher-vs-upload member audit pending."
     },
     {
       "id": "LITVAL-02",
@@ -21,7 +21,8 @@
         "author_waveforms",
         "native_resolution_series"
       ],
-      "state": "blocked_author_mapping"
+      "state": "source_mapped_native_pending",
+      "notes": "Uploaded Wiley pulse reference independently checked; new three-resolution native job required."
     },
     {
       "id": "LITVAL-03",
@@ -32,7 +33,8 @@
         "author_waveforms",
         "native_resolution_series"
       ],
-      "state": "blocked_author_mapping"
+      "state": "source_mapped_native_pending",
+      "notes": "Uploaded CCA mid-vessel P/Q/radius and original inflow mapped; native three-grid run and pressure-gradient qualification pending."
     },
     {
       "id": "LITVAL-04",
@@ -43,7 +45,8 @@
         "author_waveforms",
         "native_resolution_series"
       ],
-      "state": "blocked_author_mapping"
+      "state": "source_mapped_native_pending",
+      "notes": "Uploaded UTA mid-vessel P/Q/radius and original inflow mapped; native three-grid run and pressure-gradient qualification pending."
     },
     {
       "id": "LITVAL-05",
@@ -54,7 +57,8 @@
         "author_waveforms",
         "native_resolution_series"
       ],
-      "state": "blocked_author_mapping"
+      "state": "source_mapped_native_pending",
+      "notes": "Original bifurcation geometry and midpoint references mapped; junction/end-point pressure-gradient qualification remains."
     },
     {
       "id": "LITVAL-06",
@@ -65,8 +69,8 @@
         "experimental_waveforms",
         "native_resolution_series"
       ],
-      "state": "blocked_author_mapping",
-      "notes": "v12 4/2mm Q gate not closed"
+      "state": "source_mapped_native_pending",
+      "notes": "Original 37 segments, 16 loads and eight experimental stations mapped; 1% native grid gate and distinct viscoelastic validation remain."
     },
     {
       "id": "LITVAL-07",
@@ -77,8 +81,8 @@
         "author_waveforms",
         "native_resolution_series"
       ],
-      "state": "blocked_author_mapping",
-      "notes": "supplied 77-segment network is not an authenticated author dataset"
+      "state": "source_mapped_native_pending",
+      "notes": "Original supplied Wiley mesh has 77 rows, 31 loads. Exact publisher member equivalence and new native run pending."
     },
     {
       "id": "LITVAL-08",
@@ -91,7 +95,7 @@
         "native_resolution_series"
       ],
       "state": "blocked_model_equivalence",
-      "notes": "Witzig-Womersley friction and nonlinear viscoelastic wall cannot be silently replaced by elastic Poiseuille"
+      "notes": "Witzig-Womersley friction and nonlinear viscoelastic wall cannot be silently replaced by elastic Poiseuille."
     },
     {
       "id": "LITVAL-09",
@@ -100,8 +104,8 @@
         "native_terminal_frequency",
         "native_harmonic_tube"
       ],
-      "state": "partial",
-      "notes": "isolated local RCR nine cases passed; full network CI pending"
+      "state": "synthetic_native_pass",
+      "notes": "Terminal and harmonic tube frequency tests passed CI 49208008797; scope is analytical engineering verification."
     },
     {
       "id": "LITVAL-10",
@@ -110,7 +114,8 @@
         "native_harmonic_y",
         "native_arterial_y"
       ],
-      "state": "implemented_unexecuted"
+      "state": "synthetic_native_pass",
+      "notes": "Harmonic Y and one-cycle native arterial-Y passed CI 49208008797; scope is synthetic verification."
     },
     {
       "id": "LITVAL-11",
@@ -122,7 +127,8 @@
         "author_waveforms",
         "native_resolution_series"
       ],
-      "state": "blocked_model_equivalence"
+      "state": "blocked_model_equivalence",
+      "notes": "Kroon source and independent compliance reference available; full pressure-dependent wall/friction implementation, original inlet and reference comparison remain."
     },
     {
       "id": "LITVAL-12",
@@ -132,7 +138,8 @@
         "periodic_arterial_y",
         "time_space_refinement"
       ],
-      "state": "implemented_unexecuted"
+      "state": "partial",
+      "notes": "Native synthetic arterial-Y one-cycle CI passed; Mynard elastic law independent 36-case check passed; periodicity and time/space refinement remain."
     },
     {
       "id": "LITVAL-13",
@@ -142,7 +149,8 @@
         "periodic_arterial_venous_y",
         "time_space_refinement"
       ],
-      "state": "implemented_unexecuted"
+      "state": "partial",
+      "notes": "Native synthetic arterial-venous-Y one-cycle CI passed; periodicity and time/space refinement remain."
     },
     {
       "id": "LITVAL-14",
@@ -154,8 +162,8 @@
         "author_waveforms",
         "native_resolution_series"
       ],
-      "state": "blocked_author_mapping",
-      "notes": "synthetic systemic-pulmonary case does not reproduce full cerebral/coronary/portal network; consult 2016 erratum"
+      "state": "partial_source_inventory",
+      "notes": "396 source vessel rows, 56 indexed beds, one unindexed liver parameter row; literal multiplicity expansion 436, 19 unresolved reference occurrences, 16 coronary instance references. Full graph, wall law integration, viscosity, reference waveforms and native run remain."
     },
     {
       "id": "LITVAL-15",
@@ -166,8 +174,8 @@
         "periodic_parameter_sweeps",
         "published_disease_reference"
       ],
-      "state": "implemented_unexecuted",
-      "notes": "25% synthetic changes only, no patient/disease accuracy"
+      "state": "partial",
+      "notes": "Native high-resistance and stiff-artery single-cycle CI passed; periodic sweeps and published disease reference remain."
     },
     {
       "id": "LITVAL-16",
@@ -179,7 +187,8 @@
         "independent_cross_backend_audit",
         "all_01_15_pass"
       ],
-      "state": "blocked_prior_gates"
+      "state": "blocked_prior_gates",
+      "notes": "Current Coupling main test requires absent tangent APIs; compatible pre-MONO pinned adapter CI requested, not yet qualified. All prior gates still required."
     }
   ]
 }
