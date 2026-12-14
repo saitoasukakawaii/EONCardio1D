@@ -57,6 +57,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Retrieve original data and checksums
         run: python3 validation/literature/fetch_boileau.py author-data
+      - name: Verify all six packages against supplied Wiley data
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-numpy python3-yaml
+          /usr/bin/python3 validation/literature/assemble_boileau.py author-data author-data/derived.zip
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -186,7 +191,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: saitoasukakawaii/EONCardioCoupling
-          ref: 8db67296f5ca6df04f03945f4f42b12578dcfa86
+          # Compatible pre-MONO adapter baseline. Current main requires
+          # tangent APIs absent from this Cardio1D baseline; track separately.
+          ref: 356f12c2cd0612a1f31e672bb23a093872049721
           path: upstream-coupling
       - name: Build adapters against the actual PR checkout
         run: |
@@ -232,3 +239,67 @@ jobs:
         working-directory: validation/literature
         run: |
           /usr/bin/python3 -m unittest -v test_inspect_upload test_spatial_metrics test_kroon_reference test_compare_author
+  mapped-boileau:
+    needs: author-archive
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        benchmark: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: saitoasukakawaii/EONCardio0D
+          ref: 10bfa63e4a83815778741d47706a3d4dd6396e67
+          path: upstream-cardio0d
+      - uses: actions/download-artifact@v4
+        with:
+          name: boileau-2015-author-data
+          path: author-data
+      - name: Dependencies and dedicated native build
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gfortran libeigen3-dev libyaml-cpp-dev libfftw3-dev libjsoncpp-dev pkg-config python3-numpy python3-yaml
+          cmake -S validation/literature -B build-literature -DCMAKE_BUILD_TYPE=Release -DEONCARDIO0D_SOURCE_DIR="$PWD/upstream-cardio0d"
+          cmake --build build-literature --target literature-published-network literature-single-pulse --parallel 2
+      - name: Run new mapped native trajectories and audit independently
+        env:
+          BENCHMARK: ${{ matrix.benchmark }}
+        run: |
+          mkdir mapped-evidence
+          git rev-parse HEAD > mapped-evidence/cardio1d-sha.txt
+          git -C upstream-cardio0d rev-parse HEAD > mapped-evidence/cardio0d-sha.txt
+          cp author-data/receipt.json author-data/derived.provenance.json mapped-evidence/
+          rc=0
+          if [ "$BENCHMARK" = 1 ]; then
+            for mu in 0 0.004; do
+              for n in 1000 2000 4000; do
+                tag="pulse-$mu-$n"
+                if build-literature/literature-single-pulse "$n" "$mu" "mapped-evidence/$tag.csv" mc > "mapped-evidence/$tag.log" 2>&1; then
+                  /usr/bin/python3 validation/literature/audit_boileau.py author-data/derived.zip --pulse "mapped-evidence/$tag.csv" --mu "$mu" --out "mapped-evidence/$tag.audit.json" || { if [ "$n" = 4000 ]; then rc=1; fi; }
+                else
+                  cat "mapped-evidence/$tag.log"
+                  rc=1
+                fi
+              done
+            done
+          else
+            for tag in 004 002 001; do
+              if /usr/bin/python3 validation/literature/prepare_boileau.py author-data/derived.zip "mapped-evidence/input-$tag" --benchmark "$BENCHMARK" --dx "0.$tag" &&
+                 build-literature/literature-published-network "mapped-evidence/input-$tag/b$BENCHMARK/case.yaml" "mapped-evidence/native-$tag" > "mapped-evidence/native-$tag.log" 2>&1; then
+                /usr/bin/python3 validation/literature/audit_boileau.py "mapped-evidence/input-$tag/b$BENCHMARK" --native "mapped-evidence/native-$tag" --out "mapped-evidence/native-$tag.audit.json" || { if [ "$tag" = 001 ]; then rc=1; fi; }
+              else
+                if [ -f "mapped-evidence/native-$tag.log" ]; then cat "mapped-evidence/native-$tag.log"; fi
+                rc=1
+              fi
+            done
+          fi
+          /usr/bin/python3 validation/literature/audit_boileau_refinement.py mapped-evidence "$BENCHMARK" || rc=1
+          exit "$rc"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mapped-boileau-${{ matrix.benchmark }}
+          path: mapped-evidence/
