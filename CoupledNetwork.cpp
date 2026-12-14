@@ -2,6 +2,7 @@
 #include "VesselPlan.h"
 #include "eoncardio1d/JunctionAudit.hpp"
 #include "eoncardio1d/JunctionHistory.hpp"
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <cstdint>
