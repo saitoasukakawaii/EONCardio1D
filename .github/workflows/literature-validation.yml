@@ -5,6 +5,11 @@ on:
       - 'validation/literature/**'
       - '.github/workflows/literature-validation.yml'
   workflow_dispatch:
+    inputs:
+      full_closed_loop:
+        description: 'Require periodic convergence in all five synthetic configured loops'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -58,3 +63,113 @@ jobs:
           name: boileau-2015-author-data
           path: author-data/
           if-no-files-found: warn
+  terminal-frequency:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile standalone native RCR kernel
+        run: g++ -std=c++20 -O2 -fno-fast-math -ffp-contract=off -Iinclude validation/literature/terminal_frequency.cpp -o terminal-frequency
+      - name: Compute and audit
+        run: |
+          mkdir terminal-evidence
+          ./terminal-frequency terminal-evidence/terminal.csv
+          python3 validation/literature/audit_terminal_frequency.py terminal-evidence/terminal.csv terminal-evidence/audit.json
+          git rev-parse HEAD > terminal-evidence/commit.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: terminal-frequency
+          path: terminal-evidence/
+  harmonic-network:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: saitoasukakawaii/EONCardio0D
+          ref: 10bfa63e4a83815778741d47706a3d4dd6396e67
+          path: upstream-cardio0d
+      - name: Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gfortran libeigen3-dev libyaml-cpp-dev libfftw3-dev libjsoncpp-dev pkg-config python3-numpy python3-scipy
+      - name: Build
+        run: |
+          cmake -S validation/literature -B build-literature -DCMAKE_BUILD_TYPE=Release -DEONCARDIO0D_SOURCE_DIR="$PWD/upstream-cardio0d"
+          cmake --build build-literature --target literature-harmonic-network --parallel 2
+      - name: Native tube and Y frequency refinement
+        run: |
+          mkdir harmonic-evidence
+          git rev-parse HEAD > harmonic-evidence/cardio1d-sha.txt
+          git -C upstream-cardio0d rev-parse HEAD > harmonic-evidence/cardio0d-sha.txt
+          for case in tube y; do
+            for f in 2 5; do
+              for n in 20 40 80; do
+                build-literature/literature-harmonic-network "$case" "$n" "$f" "harmonic-evidence/$case-$f-$n.csv" > "harmonic-evidence/$case-$f-$n.log" 2>&1 || { cat "harmonic-evidence/$case-$f-$n.log"; exit 1; }
+              done
+            done
+          done
+      - name: Independent continuum comparison
+        run: /usr/bin/python3 validation/literature/audit_harmonic_network.py harmonic-evidence
+      - name: Author comparator unit tests
+        run: /usr/bin/python3 validation/literature/test_compare_author.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: harmonic-network
+          path: harmonic-evidence/
+  configured-loop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [arterial-y, arterial-venous-y, systemic-pulmonary, high-resistance, stiff-artery]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: saitoasukakawaii/EONCardio0D
+          ref: 10bfa63e4a83815778741d47706a3d4dd6396e67
+          path: upstream-cardio0d
+      - name: Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gfortran libeigen3-dev libyaml-cpp-dev libfftw3-dev libjsoncpp-dev pkg-config python3-numpy python3-yaml
+      - name: Generate and build
+        run: |
+          /usr/bin/python3 validation/literature/prepare_coupled_cases.py upstream-cardio0d/examples/mynard.yaml configured-cases
+          cmake -S validation/literature -B build-literature -DCMAKE_BUILD_TYPE=Release -DEONCARDIO0D_SOURCE_DIR="$PWD/upstream-cardio0d"
+          cmake --build build-literature --target literature-configured-closed-loop --parallel 2
+      - name: Native loop and independent audit
+        env:
+          CASE: ${{ matrix.case }}
+          FULL: ${{ inputs.full_closed_loop }}
+        run: |
+          mkdir configured-evidence
+          git rev-parse HEAD > configured-evidence/cardio1d-sha.txt
+          git -C upstream-cardio0d rev-parse HEAD > configured-evidence/cardio0d-sha.txt
+          cp configured-cases/source.json configured-evidence/
+          set +e
+          if [ "$FULL" = true ]; then
+            build-literature/literature-configured-closed-loop "configured-cases/$CASE/case.yaml" "configured-evidence/$CASE" > configured-evidence/solver.log 2>&1
+            rc=$?
+            /usr/bin/python3 validation/literature/audit_configured_loop.py "configured-evidence/$CASE"
+            audit=$?
+          else
+            build-literature/literature-configured-closed-loop "configured-cases/$CASE/case.yaml" "configured-evidence/$CASE" smoke > configured-evidence/solver.log 2>&1
+            rc=$?
+            /usr/bin/python3 validation/literature/audit_configured_loop.py "configured-evidence/$CASE" --smoke
+            audit=$?
+          fi
+          printf '%s\n' "$rc" > configured-evidence/solver.exit
+          printf '%s\n' "$audit" > configured-evidence/audit.exit
+          cat configured-evidence/solver.log
+          test "$rc" -eq 0 && test "$audit" -eq 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: configured-loop-${{ matrix.case }}
+          path: configured-evidence/
