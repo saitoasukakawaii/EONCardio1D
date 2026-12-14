@@ -1,6 +1,7 @@
 #include "eoncardio1d/CoupledNetwork.hpp"
 #include "eoncardio1d/LoadedNetwork.hpp"
 #include <yaml-cpp/yaml.h>
+#include "eoncardio1d/LocalTimeError.hpp"
 #include <cmath>
 #include <iomanip>
 #include <iostream>
@@ -120,4 +121,33 @@ void loaded(){
     require(mass<1e-15&&pressure<1e-5&&err<.02&&work<fast,"dynamic load multirate qualification");
     std::cout<<std::setprecision(17)<<"loaded LTS: windows=200 mass="<<mass<<" pressure_residual="<<pressure<<" flow_error="<<err<<" FV_updates="<<work<<" all_fast_updates="<<fast<<'\n';
 }
-int main()try{native(false);native(true);loaded();return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
+void waveformAndError(){
+    CoupledNetwork n(config());
+    const auto before=n.checkpointCommitted();
+    const double h=.25*n.maxDt();
+    const auto c=commands(n,10000.,30.);
+    PressureWaveform p;
+    for(const auto& port:n.ports()){
+        const auto it=std::find_if(c.begin(),c.end(),[&](const auto& x){return x.node==port.node;});
+        require(it!=c.end()&&it->control==Control::pressure,"pressure test controls");
+        p.center.push_back(it->value);p.amplitude.push_back(0.);
+    }
+    const auto held=n.trialLocalWindow(h,c,.5);
+    n.rollback();
+    const auto wave=n.trialLocalPressureWaveform(h,p,.5);
+    require(held.step.volumeAfter==wave.step.volumeAfter&&
+            held.step.outwardVolume==wave.step.outwardVolume,"constant waveform compatibility");
+    n.rollback();
+    p.amplitude[0]=1.;
+    const auto varying=n.trialLocalPressureWaveform(1.5*n.maxDt(),p,.5);
+    require(varying.step.substeps>1&&std::abs(varying.step.volumeResidual)<1e-16,
+            "affine pressure LTS inventory");
+    n.rollback();
+    const auto estimate=estimateLocalError(n,h,c);
+    require(std::isfinite(estimate.scaledDifference)&&estimate.suggestedDt>0&&
+            n.checkpointCommitted()==before,"step doubling is read-only");
+    bool failed=false;
+    try{estimateLocalError(n,h,c,LocalErrorControl{0.});}catch(const std::invalid_argument&){failed=true;}
+    require(failed&&n.checkpointCommitted()==before,"invalid estimator controls");
+}
+int main()try{native(false);native(true);loaded();waveformAndError();return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

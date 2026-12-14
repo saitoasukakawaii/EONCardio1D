@@ -9,6 +9,30 @@ namespace eon::cardio1d {
 struct LumpedTrial { Vector pressure; double volumeBefore, volumeAfter, inwardVolume, residual; };
 struct CoupledStep { StepResult distributed; LumpedTrial lumped; NewtonResult nonlinear; double totalResidual; double pressureWorkResidual; };
 
+// Explicit opt-in view for constant-flux, implicit BE/1D multirate coupling.
+// It does not own the network; callers retain the usual exclusive ownership
+// contract. No fallback, no commits in trialWindow and no change to the
+// synchronous default. Frozen local predictors still limit temporal order.
+class LocalTimeClosedLoopView {
+    CoupledNetwork& network;
+    std::size_t maxTicks;
+public:
+    explicit LocalTimeClosedLoopView(CoupledNetwork& n,std::size_t budget=1024)
+        :network(n),maxTicks(budget) {
+        if(!n.supportsLocalTime()||!budget||budget>1048576)
+            throw std::invalid_argument("unsupported LTS closed-loop configuration");
+    }
+    const auto& ports() const noexcept {return network.ports();}
+    double time() const noexcept {return network.time();}
+    double volume() const noexcept {return network.volume();}
+    bool hasTrial() const noexcept {return network.hasTrial();}
+    void rollback() noexcept {network.rollback();}
+    void commitPrepared() noexcept {network.commitPrepared();}
+    StepResult trialWindow(double dt,std::span<const PortCommand> commands,double fraction) {
+        return network.trialLocalWindow(dt,commands,fraction,maxTicks).step;
+    }
+};
+
 // Constant flux per macrostep; exact equal-and-opposite transferred volume.
 // BE end pressure is matched to average 1D flux-face pressure (first-order
 // coupled time accuracy only). No commit occurs on a failed iteration/check.
