@@ -725,7 +725,7 @@ struct My_Func {
                                   vesselD.Pext[D_INDEX],
                                   vesselD.Pdiastole)
                      +0.5*vesselD.rho*std::pow(U(1)/U(3),2)
-                    + netNode.coef1*U(0)+netNode.coef1*U(0)*std::abs(U(0))+netNode.coef3*(U(0)-netNode.Qold)/dt
+                    + netNode.coef1*U(0)+netNode.coef2*U(0)*std::abs(U(0))+netNode.coef3*(U(0)-netNode.Qold)/dt
                     )
                         /vesselD.rho/gravity/Lr;    // total pressure is same, P_p = P_d
             return 0;
@@ -756,10 +756,10 @@ struct My_Func {
 
 
             // dF(3)/dU(0)
-            // Differentiate the existing residual exactly (including its
-            // historical coef1*Q*abs(Q) term); do not change the stenosis law.
+            // Differentiate the configured linear, quadratic and inertial
+            // pressure losses, including the zero-flow limit of Q*abs(Q).
             Jac(3,0) = (U(0)/U(2)/U(2) -
-                (netNode.coef1+2.*netNode.coef1*std::abs(U(0))+netNode.coef3/dt)/vesselD.rho)/gravity/Lr;
+                (netNode.coef1+2.*netNode.coef2*std::abs(U(0))+netNode.coef3/dt)/vesselD.rho)/gravity/Lr;
             // dF(3)/dU(1)
             Jac(3,1) = - U(1)/U(3)/U(3)/gravity/Lr;
             // dF(3)/dU(2)
