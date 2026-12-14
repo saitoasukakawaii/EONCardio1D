@@ -1,0 +1,48 @@
+name: Native stenosis solver equivalence
+on:
+  pull_request:
+    branches: [main, dev/stenosis-characteristic-coupling]
+    paths:
+      - 'validation/stenosis-equivalence/**'
+      - 'include/eoncardio1d/StenosisCoupling.hpp'
+      - '.github/workflows/stenosis-equivalence.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          # Qualified corrected native baseline (#22 and #23).
+          repository: saitoasukakawaii/EONCardio1D
+          ref: d0edc0f8755c40862594bd2d95f1e4e6bb789f3a
+          path: native-source
+          persist-credentials: false
+      - name: Install native dependencies
+        run: sudo apt-get update && sudo apt-get install -y gfortran pkg-config libyaml-cpp-dev libfftw3-dev
+      - name: Build only real-library paired node comparison
+        run: |
+          cmake -S validation/stenosis-equivalence -B build-compare -DCMAKE_BUILD_TYPE=Release -DEON_STENOSIS_NATIVE_ROOT="$PWD/native-source"
+          cmake --build build-compare --target stenosis-equivalence --parallel 2
+      - name: Run 360 matched reconstructed face states
+        run: |
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/candidate-sha.txt
+          git -C native-source rev-parse HEAD > evidence/native-sha.txt
+          sha256sum include/eoncardio1d/StenosisCoupling.hpp native-source/ArteryNode.cpp native-source/include/eoncardio1d/Port.hpp > evidence/source-sha256.txt
+          python3 validation/stenosis-equivalence/audit.py --self-test
+          build-compare/stenosis-equivalence evidence/paired.csv > evidence/solver.log 2>&1 || { cat evidence/solver.log; exit 1; }
+      - name: Independent SI and completeness audit
+        run: python3 validation/stenosis-equivalence/audit.py evidence/paired.csv evidence/audit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stenosis-equivalence
+          path: evidence/
+          if-no-files-found: warn
