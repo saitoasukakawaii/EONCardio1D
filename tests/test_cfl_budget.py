@@ -128,4 +128,42 @@ class ResidualAuditTests(unittest.TestCase):
                             ['a-b', 'c'], {'a-b': 4, 'c': 8}, 1, 10000)
 
 
+class ResidualRunnerTests(unittest.TestCase):
+    def test_run_once_preserves_failed_receipt(self):
+        import json
+        import sys
+        from run_residual_mesh import run_once
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d)/'candidate'
+            code = run_once(out, [sys.executable, '-c', 'print("failure"); raise SystemExit(7)'],
+                            {'case': 'synthetic'})
+            self.assertEqual(code, 7)
+            self.assertEqual((out/'candidate.exit').read_text(), '7\n')
+            self.assertIn('failure', (out/'candidate.log').read_text())
+            self.assertEqual(json.loads((out/'preflight.json').read_text())['case'], 'synthetic')
+            with self.assertRaises(FileExistsError):
+                run_once(out, [sys.executable, '-c', 'raise SystemExit(0)'], {})
+            self.assertEqual((out/'candidate.exit').read_text(), '7\n')
+
+    def test_skip_already_qualified_and_exact_threshold(self):
+        from run_residual_mesh import require_new_run
+        with self.assertRaises(ValueError):
+            require_new_run({'errors': {'v_mid_p': .009}})
+        require_new_run({'errors': {'v_mid_p': .01}})
+
+    def test_command_binds_benchmark_policy(self):
+        from types import SimpleNamespace
+        from run_residual_mesh import make_command
+        args = SimpleNamespace(candidate_csv=Path('/tmp/out/candidate.csv'),
+                               candidate_plan=Path('/tmp/plan.yaml'),
+                               candidate_profile=Path('/tmp/out/candidate-cfl.csv'))
+        ctx = dict(config=Path('/tmp/case.yaml'), cycles=16, p0=10000., lp=10000.)
+        cmd = make_command(Path('/tmp/native'), args, ctx)
+        self.assertEqual(cmd[:5], ['/tmp/native', '/tmp/case.yaml', '0.004', '16',
+                                   '/tmp/out/candidate.csv'])
+        self.assertEqual(cmd[cmd.index('--local-time')+1], '2')
+        self.assertIn('--reuse-junctions', cmd)
+        self.assertEqual(cmd[cmd.index('--mesh-plan')+1], '/tmp/plan.yaml')
+
+
 if __name__=='__main__':unittest.main()
