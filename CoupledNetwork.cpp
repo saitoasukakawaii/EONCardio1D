@@ -751,10 +751,21 @@ struct CellResidualEvaluator::Impl {
     std::vector<std::size_t> ordered;
     std::vector<double> outward;
     CellSpatialRhs pending;
+    DirectionalBaseCache<PortCommand,CellSpatialRhs> directionalBase;
+    struct VesselDirection {
+        std::vector<FaceDirection> cells;
+        std::vector<FaceMaterial> material,faces;
+        std::vector<ReconstructedCellDirection> rec;
+        std::vector<FluxDirection> flux;
+        bool left=false,right=false;
+    };
+    std::vector<VesselDirection> directions;
+    std::vector<double> outwardDirection;
     explicit Impl(const CoupledNetwork& source):
         scratch(source.cloneCommitted()),layout(scratch->cellResidualLayout()),
         work(residualMaxCells(layout)),ordered(scratch->ports().size()),
-        outward(scratch->ports().size()) {
+        outward(scratch->ports().size()),directions(layout.blocks().size()),
+        outwardDirection(scratch->ports().size()) {
         pending.rhs.resize(layout.size());
         pending.ports.resize(ordered.size());
     }
@@ -782,6 +793,9 @@ CellSpatialRhs CellResidualEvaluator::evaluate(std::span<const double> state,
 }
 void CellResidualEvaluator::evaluateInto(std::span<const double> state,
     std::span<const PortCommand> commands,CellSpatialRhs& output) {
+    // Even an invalid or failing public primal call must not leave a
+    // directional cache key attached to possibly overwritten scratch.
+    impl->directionalBase.invalidate();
     const auto& layout=impl->layout;layout.validateState(state);
     if(commands.size()!=ports().size())throw std::invalid_argument("one residual command per port required");
     auto& ordered=impl->ordered;
@@ -871,6 +885,14 @@ void CellResidualEvaluator::evaluateInto(std::span<const double> state,
     output.ports.swap(result.ports);
     std::swap(output.mass,result.mass);
 }
+const CellSpatialRhs& CellResidualEvaluator::prepareDirectionalBase(std::span<const double> state,
+    std::span<const PortCommand> commands){
+    return impl->directionalBase.get(state,commands,
+        [this](std::span<const double> s,std::span<const PortCommand> c){return evaluate(s,c);});
+}
+DirectionalBaseStats CellResidualEvaluator::directionalBaseStats() const noexcept{
+    return impl->directionalBase.stats();
+}
 CellSpatialDirection CellResidualEvaluator::evaluateDirection(std::span<const double> state,
     std::span<const PortCommand> commands,std::span<const double> direction,
     std::span<const CellPortCommandDirection> commandDirections) {
@@ -883,25 +905,19 @@ CellSpatialDirection CellResidualEvaluator::evaluateDirection(std::span<const do
             throw std::invalid_argument("invalid residual command direction");
     }
     CellSpatialDirection result;
-    // Evaluate exactly the production zero-predictor spatial operator first.
-    // This fills the owned scratch with native reconstructed and solved faces.
-    result.primal=evaluate(state,commands);
+    // Exact-key hits reuse the native reconstructed and solved base faces.
+    // The public primal path invalidates the key before any scratch mutation.
+    result.primal=prepareDirectionalBase(state,commands);
     auto& i=*impl->scratch->impl;
-    struct VesselDirection {
-        std::vector<FaceDirection> cells;
-        std::vector<FaceMaterial> material,faces;
-        std::vector<ReconstructedCellDirection> rec;
-        std::vector<FluxDirection> flux;
-        bool left=false,right=false;
-    };
-    std::vector<VesselDirection> vd(layout.blocks().size());
+    auto& vd=impl->directions;
     const auto near=[](double actual,double expected,double scale){
         if(!std::isfinite(actual)||!std::isfinite(expected)||!std::isfinite(scale)||scale<=0.||
            std::abs(actual-expected)>2e-9*std::max({scale,std::abs(actual),std::abs(expected)}))
             throw std::runtime_error("native JVP primal mismatch");
     };
     for(std::size_t k=0;k<vd.size();++k){
-        auto& d=vd[k];const auto& blk=layout.blocks()[k];auto& v=*i.plan->view()[k];
+        auto& d=vd[k];d.left=d.right=false;
+        const auto& blk=layout.blocks()[k];auto& v=*i.plan->view()[k];
         const auto n=blk.cells;const auto kind=v.isVein()?WallKind::vein:WallKind::artery;
         d.cells.resize(n);d.material.resize(n);d.faces.resize(n+1);d.rec.resize(n);d.flux.resize(n+1);
         for(std::size_t j=0;j<n;++j){
@@ -960,7 +976,7 @@ CellSpatialDirection CellResidualEvaluator::evaluateDirection(std::span<const do
         const auto tangent=linearizeJunctionSample(std::span<const JunctionDirectionInput>(f.data(),count));
         for(std::size_t j=0;j<count;++j)publish(ids[j],f[j].end,tangent.faces[j].flux);
     }
-    result.ports.resize(i.ports.size());std::vector<double> outward(i.ports.size());
+    result.ports.resize(i.ports.size());auto& outward=impl->outwardDirection;
     for(std::size_t j=0;j<i.ports.size();++j){
         const auto k=i.vesselIds[j];const auto end=i.ports[j].end;const auto f=link(k,end,0.);
         const auto index=impl->ordered[j];const auto cmd=commands[index];const auto dc=commandDirections[index];
@@ -993,6 +1009,78 @@ CellSpatialDirection CellResidualEvaluator::evaluateDirection(std::span<const do
     result.massDirection=spatialMassBalance(layout,result.rhsDirection,outward);
     if(std::abs(result.massDirection.defect)>1e-18+1e-10*result.massDirection.scale)
         throw std::runtime_error("spatial JVP mass balance failed");
+    return result;
+}
+std::vector<PressurePortLinearization> CellResidualEvaluator::pressurePortColumns(
+    std::span<const double> state,std::span<const PortCommand> commands){
+    for(const auto& c:commands)if(c.control!=Control::pressure)
+        throw std::invalid_argument("local columns require pressure-controlled ports");
+    const auto& primal=prepareDirectionalBase(state,commands);
+    const auto& layout=impl->layout;auto& i=*impl->scratch->impl;
+    std::vector<PressurePortLinearization> result;result.reserve(i.ports.size());
+    for(std::size_t k=0;k<i.ports.size();++k){
+        using namespace reconstruction_detail;
+        const auto vessel=i.vesselIds[k];auto& v=*i.plan->view()[vessel];
+        const auto& blk=layout.blocks()[vessel];const auto end=i.ports[k].end;
+        const bool inlet=end==End::inlet;
+        const std::size_t j=inlet?0:blk.cells-1,f=inlet?0:blk.cells;
+        const bool balanced=v.isVein()||v.wellBalancedArtery;
+        const auto kind=v.isVein()?WallKind::vein:WallKind::artery;
+        const auto limiter=v.mcReconstruction?ReconstructionKind::mc:ReconstructionKind::legacy;
+        const FaceMaterial material{v.A0Interface[f],v.betaInterface[f],v.rho,kind};
+        const auto offset=v.Pext[j]+(v.isVein()?0.:v.Pdiastole);
+        const auto cellMaterial=[&](std::size_t c){return FaceMaterial{v.A0[c],v.beta[c],v.rho,kind};};
+        const auto cell=[&](std::size_t c,std::size_t column){
+            return FaceDirection{v.Aold[c],v.Qold[c],column==blk.areaOffset+c?1.:0.,
+                column==blk.flowOffset+c?1.:0.};
+        };
+        // At the first cell the native left slope is identically zero;
+        // at the last cell MC is zero, and legacy uses only its left
+        // difference and the fixed zero right difference.
+        const auto local=[&](std::size_t column,double commandDirection){
+            const auto current=cell(j,column);
+            const Jet a=limitedValue(current,cellMaterial(j),balanced),q(current.flow,current.dFlow);
+            Jet leftA,leftQ;
+            if(!inlet&&j>0){
+                const auto prev=cell(j-1,column);
+                leftA=a-limitedValue(prev,cellMaterial(j-1),balanced);
+                leftQ=q-Jet(prev.flow,prev.dFlow);
+            }
+            const bool first=inlet||blk.cells==1,last=!inlet||blk.cells==1;
+            const auto sa=limitedSlopeDirection(scalar(leftA),{},v.dx,limiter,first,last);
+            const auto sq=limitedSlopeDirection(scalar(leftQ),{},v.dx,limiter,first,last);
+            if(!sa.smooth||!sa.directional||!sq.smooth||!sq.directional)
+                throw std::runtime_error("nonsmooth endpoint cannot define a pressure coupling column");
+            const double sign=inlet?-.5:.5;
+            auto interior=face(areaFromLimited(a+sign*v.dx*jet(inlet?sa.left:sa.right),material,balanced),
+                q+sign*v.dx*jet(inlet?sq.left:sq.right),material);
+            const double actualA=inlet?v.cellAl_hat[j]:v.cellAr_hat[j];
+            const double actualQ=inlet?v.cellQl_hat[j]:v.cellQr_hat[j];
+            const double c=v.getWaveSpeed(actualA,material.a0,material.beta,material.rho);
+            const auto near=[](double a,double b,double scale){
+                return std::isfinite(a)&&std::isfinite(b)&&std::isfinite(scale)&&scale>0.&&
+                    std::abs(a-b)<=2e-9*std::max({scale,std::abs(a),std::abs(b)});};
+            if(!near(interior.area,actualA,material.a0)||!near(interior.flow,actualQ,material.a0*c))
+                throw std::runtime_error("native local endpoint primal mismatch");
+            interior.area=actualA;interior.flow=actualQ;
+            return linearizePortSample(end,Control::pressure,commands[impl->ordered[k]].value,
+                commandDirection,interior,material,offset,primal.ports[k]);
+        };
+        const auto p=local(layout.size(),1.);
+        // Left boundary flux enters the cell RHS, right boundary leaves it.
+        const double rhsSign=-axialSign(end)/blk.dx;
+        PressurePortLinearization row{blk.areaOffset+j,blk.flowOffset+j,
+            rhsSign*p.flux.dArea,rhsSign*p.flux.dMomentum,p.dOutflow,{}};
+        const auto append=[&](std::size_t c){
+            for(auto col:{blk.areaOffset+c,blk.flowOffset+c}){
+                const double dq=local(col,0.).dOutflow;
+                if(dq!=0.)row.cells.push_back({col,dq});
+            }
+        };
+        append(j);
+        if(!inlet&&!v.mcReconstruction&&j>0)append(j-1);
+        result.push_back(std::move(row));
+    }
     return result;
 }
 CellBlockJacobi CellResidualEvaluator::cellBlockJacobi(std::span<const double> state,double dt) const {
