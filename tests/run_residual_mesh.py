@@ -5,6 +5,7 @@ Use the existing accepted baseline and archived fine numerical reference.
 Never overwrite or automatically restart an existing run directory.
 """
 import argparse
+import hashlib
 import json
 import os
 import subprocess
@@ -58,6 +59,55 @@ def write_json(path, data):
         f.write('\n')
 
 
+def execution_identity(case, prepared, hashes, executable_sha256):
+    """Identify the physical run, not its output path or proposal encoding."""
+    return {
+        'schema_version': 1,
+        'case': case,
+        'config_sha256': hashes['config'],
+        'inlet_sha256': hashes['inlet'],
+        'executable_sha256': executable_sha256,
+        'mesh_counts': dict(prepared['planned']),
+        'cycles': prepared['cycles'],
+        'initial_pressure': prepared['p0'],
+        'initial_load_pressure': prepared['lp'],
+        'policy': {'base_dx': .004, 'balanced': True, 'strict_junction': True,
+                   'direct_terminal': True, 'local_time_factor': 2,
+                   'reuse_junctions': True},
+    }
+
+
+def execution_key(identity):
+    encoded = json.dumps(identity, sort_keys=True, separators=(',', ':'),
+                         allow_nan=False).encode('utf-8')
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def reserve_run(registry, identity, output):
+    """Atomically reserve a key in an existing shared filesystem directory.
+
+    Never remove a reservation automatically: an interrupted process may
+    have started or even completed the native calculation.
+    """
+    root = registry.resolve(strict=True)
+    if not root.is_dir():
+        raise ValueError('run registry must be an existing directory')
+    slot = root / execution_key(identity)
+    try:
+        slot.mkdir()
+    except FileExistsError as exc:
+        raise ValueError('run already reserved; inspect ' + str(slot) +
+                         ' and reuse preserved evidence; no automatic retry') from exc
+    write_json(slot/'reservation.json', {'identity': identity,
+                                        'output_dir': str(output.resolve())})
+    return slot
+
+
+def finish_run(slot, outcome):
+    if slot is not None:
+        write_json(slot/'outcome.json', outcome)
+
+
 def run_once(directory, command, report):
     # Exclusive directory creation protects receipts, logs and outputs of
     # previous runs, including partially completed or interrupted runs.
@@ -80,6 +130,7 @@ def main():
     p.add_argument('--source', type=Path, default=Path(__file__).resolve().parents[1])
     p.add_argument('--executable', type=Path)
     p.add_argument('--preflight-only', action='store_true')
+    p.add_argument('--run-registry', type=Path, help='existing shared directory for persistent duplicate-run prevention')
     args = p.parse_args()
     for key in ('current_plan', 'current_csv', 'current_profile', 'reference_csv',
                 'proposal_json', 'candidate_plan', 'output_dir', 'source'):
@@ -111,9 +162,16 @@ def main():
         p.error('native executable is not an executable regular file')
     command = make_command(executable, args, prepared)
     report.update(command=command, executable_sha256=sha(executable))
+    identity = execution_identity(args.case, prepared, hashes, report['executable_sha256'])
+    report.update(execution_identity=identity, execution_key=execution_key(identity))
     require_unchanged(args, hashes)
+    slot = None
+    if args.run_registry is not None:
+        slot = reserve_run(args.run_registry, identity, args.output_dir)
+        report['registry_reservation'] = str(slot)
     code = run_once(args.output_dir, command, report)
     if code != 0:
+        finish_run(slot, {'status': 'native_failed', 'native_exit': code})
         print('Native run failed; inspect preserved candidate.log and candidate.exit.')
         return 3
     require_unchanged(args, hashes)
@@ -122,6 +180,9 @@ def main():
     result = audit_candidate(args, prepared)
     require_unchanged(args, hashes)
     write_json(args.output_dir/'audit.json', result)
+    finish_run(slot, {'status': 'audited', 'native_exit': 0,
+                      'qualified': result['qualified'],
+                      'audit_sha256': sha(args.output_dir/'audit.json')})
     print(json.dumps(result, indent=2, allow_nan=False))
     return 0 if result['qualified'] else 2
 

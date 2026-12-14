@@ -166,4 +166,59 @@ class ResidualRunnerTests(unittest.TestCase):
         self.assertEqual(cmd[cmd.index('--mesh-plan')+1], '/tmp/plan.yaml')
 
 
+class ResidualRegistryTests(unittest.TestCase):
+    def identity(self, counts):
+        from run_residual_mesh import execution_identity
+        prepared = dict(planned=counts, cycles=16, p0=10000., lp=10000.)
+        return execution_identity('adan', prepared,
+                                  {'config': 'config-hash', 'inlet': 'inlet-hash'},
+                                  'executable-hash')
+
+    def test_identity_is_path_independent_and_mesh_sensitive(self):
+        from run_residual_mesh import execution_key
+        a = self.identity({'a': 8, 'b': 4})
+        self.assertEqual(execution_key(a), execution_key(self.identity({'b': 4, 'a': 8})))
+        self.assertNotEqual(execution_key(a), execution_key(self.identity({'a': 9, 'b': 4})))
+        self.assertNotEqual(execution_key(a), execution_key(dict(a, executable_sha256='different')))
+        self.assertNotEqual(execution_key(a), execution_key(dict(a, cycles=24)))
+
+    def test_reservation_survives_failure_and_path_changes(self):
+        import json
+        from run_residual_mesh import reserve_run, finish_run
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            identity = self.identity({'a': 8})
+            slot = reserve_run(root, identity, root/'one')
+            rec = json.loads((slot/'reservation.json').read_text())
+            self.assertEqual(rec['identity'], identity)
+            self.assertEqual(rec['output_dir'], str(root/'one'))
+            with self.assertRaises(ValueError):
+                reserve_run(root, identity, root/'two')
+            finish_run(slot, {'status': 'native_failed', 'native_exit': 7})
+            self.assertEqual(json.loads((slot/'outcome.json').read_text())['native_exit'], 7)
+            with self.assertRaises(ValueError):
+                reserve_run(root, identity, root/'three')
+            with self.assertRaises(FileExistsError):
+                finish_run(slot, {'status': 'audited'})
+            self.assertNotEqual(slot, reserve_run(root, self.identity({'a': 9}), root/'two'))
+
+    def test_concurrent_reservations_have_one_winner(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+        from run_residual_mesh import reserve_run
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            barrier = Barrier(2)
+            identity = self.identity({'a': 8})
+            def attempt(n):
+                barrier.wait()
+                try:
+                    reserve_run(root, identity, root/str(n))
+                except ValueError:
+                    return False
+                return True
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                self.assertEqual(sorted(pool.map(attempt, (1, 2))), [False, True])
+
+
 if __name__=='__main__':unittest.main()
