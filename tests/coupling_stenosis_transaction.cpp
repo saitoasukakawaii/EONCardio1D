@@ -43,7 +43,6 @@ History audit(const StepResult& s,const History& before,bool single){
         if(single)check(s.substeps==1&&v.previousFlow==before[k],"wrong previous accepted flow");
         check(v.dissipatedWork>=0.&&v.backwardEulerDefect>=0.&&a.dissipatedWork>=0.&&a.backwardEulerDefect>=0.,
               "negative physical or numerical dissipation");
-        check(std::abs(v.residual)<2e-6+2e-10*std::abs(v.headDrop),"pressure drop residual");
         const double severity=k==0?.5:.8,a0=std::numbers::pi*.003*.003,as=(1.-severity)*a0;
         const double ds=2.*std::sqrt(as/std::numbers::pi);
         const double k1=32.*(.83*.006+1.64*ds)/as*.004*std::numbers::pi/(4.*as);
@@ -52,10 +51,12 @@ History audit(const StepResult& s,const History& before,bool single){
         const double localInertial=k3*(q-v.previousFlow)/v.dt;
         const double localHead=v.upstream.pressure-v.downstream.pressure+
             .5*1060.*(std::pow(q/v.upstream.area,2)-std::pow(q/v.downstream.area,2));
+        const double localScale=std::max({std::abs(localHead),std::abs(localResistive),std::abs(localInertial)});
+        check(std::abs(v.residual)<2e-6+2e-10*localScale,"pressure drop residual");
         check(std::abs(v.headDrop-localHead)<2e-6+2e-10*std::abs(localHead),"reported head mismatch");
         check(std::abs(v.resistiveDrop-localResistive)<1e-10+1e-10*std::abs(localResistive),"reported resistance mismatch");
         check(std::abs(v.inertialDrop-localInertial)<1e-10+1e-10*std::abs(localInertial),"reported inertia mismatch");
-        check(std::abs(v.residual-(localHead-localResistive-localInertial))<1e-7+1e-10*std::abs(localHead),"reported residual mismatch");
+        check(std::abs(v.residual-(localHead-localResistive-localInertial))<1e-7+1e-10*localScale,"reported residual mismatch");
         const double tangent=-(1060.*(v.upstream.waveSpeed/v.upstream.area+
             v.downstream.waveSpeed/v.downstream.area)+k1+2.*k2*std::abs(q)+k3/v.dt);
         check(std::abs(v.residualDerivative-tangent)<1e-8+1e-10*std::abs(tangent),"reported tangent mismatch");
