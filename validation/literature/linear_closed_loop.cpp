@@ -31,7 +31,7 @@ Config reservoirs() {
 int main(int argc,char** argv) try {
     if(argc!=3)throw std::invalid_argument("usage: literature-linear-closed-loop CELLS output.csv");
     const int n=std::stoi(argv[1]);
-    if(n<20||n>2000||n%2)throw std::invalid_argument("even grid size in [20,2000] required");
+    if(n<20||n>2000||n%4)throw std::invalid_argument("grid size divisible by four in [20,2000] required");
     auto cfg=YAML::Load(R"(
 blood: {rho: 1060, mu: 0.004, sigma: 0.5}
 solver: {Period: 0.8, Ccfl: 0.5, couplingConservativeJunctions: true}
@@ -46,7 +46,7 @@ network:
     const double beta=young*wall/((1.-sigma*sigma)*radius);
     std::ofstream out(argv[2]);
     if(!out)throw std::runtime_error("cannot open evidence");
-    out<<std::setprecision(17)<<"t,p_left,p_right,p_mid,q_mid,volume_0d,volume_1d\n";
+    out<<std::setprecision(17)<<"t,p_left,p_right,p_quarter,p_mid,q_mid,volume_0d,volume_1d\n";
     auto record=[&] {
         const auto fields=one.committedFields();
         if(fields.size()!=1||fields[0].area.size()!=static_cast<std::size_t>(n))
@@ -54,7 +54,8 @@ network:
         const auto& f=fields[0];
         const auto p=[&](int k){return pbase+beta*(std::sqrt(f.area[k]/area0)-1.);};
         out<<one.time()<<','<<pressureToSI(zero.state().p.at(0))<<','
-           <<pressureToSI(zero.state().p.at(1))<<','<<.5*(p(n/2-1)+p(n/2))<<','
+           <<pressureToSI(zero.state().p.at(1))<<','<<.5*(p(n/4-1)+p(n/4))<<','
+           <<.5*(p(n/2-1)+p(n/2))<<','
            <<.5*(f.flow[n/2-1]+f.flow[n/2])<<','<<zero.volume()<<','<<one.volume()<<'\n';
     };
     Vector guess(2,0.);std::size_t steps=0;double maxDrift=0.;
