@@ -36,7 +36,7 @@ jobs:
       - name: Build only affected native and standalone tests
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DHREATS_BUILD_TESTS=ON -DHREATS_STRICT_FP=ON -DHREATS_NATIVE=OFF -DEONCARDIO1D_ALLOW_FETCH_DEPS=OFF -DCMAKE_DISABLE_FIND_PACKAGE_Eigen3=TRUE -DUSE_OpenMP=${{ matrix.openmp }}
-          cmake --build build --target coupling-stenosis-transaction-check coupling-stenosis-config-check coupling-stenosis-geometry-check coupling-stenosis-characteristic-check coupling-junction-history-check coupling-network-check --parallel 2
+          cmake --build build --target coupling-stenosis-transaction-check coupling-stenosis-config-check coupling-stenosis_geometry-check coupling-stenosis-characteristic-check coupling-junction-history-check coupling-network-check --parallel 2
       - name: State, restart and conservation checks
         run: |
           mkdir -p evidence
