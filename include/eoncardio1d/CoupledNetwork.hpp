@@ -79,6 +79,7 @@ struct VesselSnapshot {
 // A single transactional 1D network, with all terminal nodes marked external.
 // One command per port per step, in SI units. No implicit 0D coupling iteration
 // is performed here: a caller may repeat trialStep and only commit on convergence.
+class CellResidualEvaluator;
 class CoupledNetwork {
 public:
     explicit CoupledNetwork(const YAML::Node& config);
@@ -108,6 +109,9 @@ public:
     bool supportsCellResidual() const;
     CellSpatialRhs evaluateCellRhs(std::span<const double> state,
                                   std::span<const PortCommand> commands) const;
+    // Construct once from an accepted, supported elastic configuration.
+    // The evaluator owns its scratch network and may outlive this instance.
+    std::unique_ptr<CellResidualEvaluator> makeCellResidualEvaluator() const;
     // Local CFL diagnostics at committed state only.
     std::vector<VesselCfl> committedCfl() const;
     // Experimental dyadic LTS: frozen local Hancock predictors,
@@ -144,6 +148,7 @@ public:
     // Internal two-phase commit contract: call only after hasTrial() is true.
     void commitPrepared() noexcept;
 private:
+    friend class CellResidualEvaluator;
     std::vector<VesselSnapshot> sampleFields() const;
     StepResult trialImpl(double dt, std::span<const PortCommand> commands,
                          bool subcycle, double cflFraction, std::size_t maxSubsteps,
@@ -151,6 +156,29 @@ private:
     LocalStepResult trialLocalImpl(double dt,std::span<const PortCommand> commands,
                                   double fraction,std::size_t maxTicks,std::span<const Outlet> loads,
                                   const PressureWaveform* waveform=nullptr);
+    struct Impl;
+    std::unique_ptr<Impl> impl;
+};
+// Reusable reference spatial evaluator. Each call supplies the complete
+// candidate and all port commands. No accepted state is ever advanced.
+// One context per concurrent caller; this mutable workspace is not reentrant.
+class CellResidualEvaluator {
+public:
+    ~CellResidualEvaluator();
+    CellResidualEvaluator(const CellResidualEvaluator&)=delete;
+    CellResidualEvaluator& operator=(const CellResidualEvaluator&)=delete;
+    const CellResidualLayout& layout() const noexcept;
+    const std::vector<PortInfo>& ports() const noexcept;
+    CellSpatialRhs evaluate(std::span<const double> state,
+                            std::span<const PortCommand> commands);
+    // Strong output guarantee: output is unchanged on any failure.
+    // Swapping completed buffers permits reuse with a persistent output.
+    void evaluateInto(std::span<const double> state,
+                      std::span<const PortCommand> commands,
+                      CellSpatialRhs& output);
+private:
+    friend class CoupledNetwork;
+    explicit CellResidualEvaluator(const CoupledNetwork& accepted);
     struct Impl;
     std::unique_ptr<Impl> impl;
 };

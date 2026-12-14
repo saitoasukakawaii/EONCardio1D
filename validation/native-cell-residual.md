@@ -23,7 +23,7 @@ ADIOS2, viscoelastic, valves or stateful stenosis. Networks containing
 ordinary/resistive interior junctions must explicitly enable
 couplingConservativeJunctions. Nonfinite, nonpositive or supercritical
 states fail closed; a pending trial is rejected without destroying it.
-The clone-based implementation is a correctness reference, not an HPC
+The fresh-context implementation is a correctness reference, not an HPC
 allocation-free implementation, and dt=0 spatial reconstruction has
 nonsmooth limiter branches. No implicit time integrator, unconditional
 stability, analytic JVP or global nonlinear convergence is claimed.
@@ -50,3 +50,38 @@ native integration is qualified until these tests actually execute.
 Next: reusable residual evaluation scratch context, consistent smooth
 branch tangent/JVP and directional finite difference audits, then
 coupled 0D residual assembly with a fixed SI scaling contract.
+
+## MONO-02: reusable residual evaluation workspace
+
+`makeCellResidualEvaluator()` builds an owned native clone once from a
+supported accepted configuration. Reuse its layout, native reconstruction
+and Euler work buffers, port ordering, and inactive output buffers.
+`evaluateInto(candidate, commands, output)` evaluates the same reduced
+spatial operator as MONO-01, publishes the output only after all physical
+and conservation audits pass, and preserves the caller's output on any
+exception. Reusing a persistent output allows both vector buffers to
+alternate after their first allocation. The convenience `evaluate()`
+returns an owning result; the original `evaluateCellRhs()` retains
+fresh-context behavior.
+
+Every call replaces every candidate cell and poisons the previous face
+states before reconstruction. Stateless node roots are initialized from
+the newly reconstructed values; both published endpoints are audited
+before RHS assembly. No accepted state is evolved. The workspace can
+outlive its source network, and does not read the source's later trial or
+accepted fields. The scope is unchanged: elastic stateless networks,
+pressure/flow ports, conservative interior-junction opt-in. One workspace
+per concurrent caller; the same context is not reentrant. A reusable
+workspace is not a claim that all lower-level operations are allocation
+free or that the overall nonlinear solve is production-ready.
+
+The new native regression tests alternate two nonuniform candidates and
+mixed pressure/flow commands, compare repeated and interleaved contexts
+bitwise with freshly constructed reference contexts, check reuse of the
+two output buffers, exercise invalid commands and failures after partial
+scratch updates, verify alias-safe input/output, ensure a failed probe
+preserves the last accepted output, and verify source lifetime/trial
+isolation. Run it via the targeted workspace CI or CTest.
+Full native execution of these additional tests is pending CI; the
+existing locally qualified MONO-01 layout helper is unchanged. No
+performance number or end-to-end native acceptance is claimed yet.

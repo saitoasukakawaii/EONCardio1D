@@ -15,6 +15,7 @@
 #include <iomanip>
 #include <locale>
 #include <sstream>
+#include <utility>
 
 namespace eon::cardio1d {
 namespace {
@@ -732,27 +733,68 @@ bool CoupledNetwork::supportsCellResidual() const {
     return true;
 #endif
 }
+namespace {
+std::size_t residualMaxCells(const CellResidualLayout& layout) {
+    std::size_t n=0;
+    for(const auto& b:layout.blocks())n=std::max(n,b.cells);
+    return n;
+}
+}
+struct CellResidualEvaluator::Impl {
+    // Lifetime order: the native network owns all of its vessel spans.
+    std::unique_ptr<CoupledNetwork> scratch;
+    CellResidualLayout layout;
+    Workspace work;
+    std::vector<std::size_t> ordered;
+    std::vector<double> outward;
+    CellSpatialRhs pending;
+    explicit Impl(const CoupledNetwork& source):
+        scratch(source.cloneCommitted()),layout(scratch->cellResidualLayout()),
+        work(residualMaxCells(layout)),ordered(scratch->ports().size()),
+        outward(scratch->ports().size()) {
+        pending.rhs.resize(layout.size());
+        pending.ports.resize(ordered.size());
+    }
+};
+CellResidualEvaluator::CellResidualEvaluator(const CoupledNetwork& source) {
+    if(source.hasTrial())throw std::logic_error("residual workspace requires accepted network");
+    if(!source.supportsCellResidual())throw std::invalid_argument("unsupported cell residual network");
+    impl=std::make_unique<Impl>(source);
+}
+CellResidualEvaluator::~CellResidualEvaluator()=default;
+const CellResidualLayout& CellResidualEvaluator::layout() const noexcept{return impl->layout;}
+const std::vector<PortInfo>& CellResidualEvaluator::ports() const noexcept{return impl->scratch->ports();}
+std::unique_ptr<CellResidualEvaluator> CoupledNetwork::makeCellResidualEvaluator() const {
+    return std::unique_ptr<CellResidualEvaluator>(new CellResidualEvaluator(*this));
+}
 CellSpatialRhs CoupledNetwork::evaluateCellRhs(std::span<const double> state,
     std::span<const PortCommand> commands) const {
-    if(hasTrial())throw std::logic_error("residual evaluation requires accepted network");
-    if(!supportsCellResidual())throw std::invalid_argument("unsupported cell residual network");
-    const auto layout=cellResidualLayout();layout.validateState(state);
+    return makeCellResidualEvaluator()->evaluate(state,commands);
+}
+CellSpatialRhs CellResidualEvaluator::evaluate(std::span<const double> state,
+    std::span<const PortCommand> commands) {
+    CellSpatialRhs output;
+    evaluateInto(state,commands,output);
+    return output;
+}
+void CellResidualEvaluator::evaluateInto(std::span<const double> state,
+    std::span<const PortCommand> commands,CellSpatialRhs& output) {
+    const auto& layout=impl->layout;layout.validateState(state);
     if(commands.size()!=ports().size())throw std::invalid_argument("one residual command per port required");
-    std::vector<const PortCommand*> ordered(ports().size(),nullptr);
-    for(const auto& command:commands) {
+    auto& ordered=impl->ordered;
+    const auto missing=commands.size();
+    std::fill(ordered.begin(),ordered.end(),missing);
+    for(std::size_t j=0;j<commands.size();++j) {
+        const auto& command=commands[j];
         const auto pos=std::find_if(ports().begin(),ports().end(),
             [&](const PortInfo& p){return p.node==command.node;});
-        if(pos==ports().end()||ordered[pos-ports().begin()]||!std::isfinite(command.value)||
+        if(pos==ports().end()||ordered[pos-ports().begin()]!=missing||!std::isfinite(command.value)||
            (command.control!=Control::pressure&&command.control!=Control::outflow))
             throw std::invalid_argument("invalid residual pressure/flow command");
-        ordered[pos-ports().begin()]=&command;
+        ordered[pos-ports().begin()]=j;
     }
-    // Reference implementation: own all mutable vessel and node fields in
-    // an isolated clone. A reusable scratch context is a later optimization.
-    auto scratch=cloneCommitted();auto& i=*scratch->impl;
-    std::size_t maxCells=0;
-    for(const auto& b:layout.blocks())maxCells=std::max(maxCells,b.cells);
-    Workspace work(maxCells);
+    auto& i=*impl->scratch->impl;
+    auto& work=impl->work;
     auto checkFace=[](const Artery& v,double a,double q,int face){
         if(!std::isfinite(a)||a<=0.||!std::isfinite(q))
             throw std::runtime_error("invalid residual reconstructed face");
@@ -770,6 +812,11 @@ CellSpatialRhs CoupledNetwork::evaluateCellRhs(std::span<const double> state,
             if(!std::isfinite(c)||c<=0.||!(std::abs(q/a)<c))
                 throw std::runtime_error("residual requires subcritical cell states");
         }
+        // Every evaluation replaces all cell data and every face state.
+        // Poison the old boundary values so a missed publication cannot
+        // pass an audit by accidentally reusing a previous candidate.
+        const double unset=std::numeric_limits<double>::quiet_NaN();
+        v.A0Star=unset;v.AMStar=unset;v.Q0Star=unset;v.QMStar=unset;
         // dt=0 disables the Hancock time predictor, not spatial MUSCL.
         v.reconstructCellBoundaryValue(v.Qold,v.Aold,
 #ifdef USE_TRANSPORT
@@ -785,14 +832,20 @@ CellSpatialRhs CoupledNetwork::evaluateCellRhs(std::span<const double> state,
     solveNodesInTeam(i.plan->data(),i.nodes,clock,{},true);
     if(i.conservativeJunctions)refineInternalNodes(*i.plan,i.nodes);
     auditInternalNodes(*i.plan,i.nodes,0.,i.clock.CFL);
-    CellSpatialRhs result;result.rhs.resize(layout.size());result.ports.reserve(ports().size());
-    std::vector<double> outward;outward.reserve(ports().size());
+    auto& result=impl->pending;
+    // This is the inactive buffer. It can contain a previous caller's
+    // output after a swap; resize before writing the complete new result.
+    result.rhs.resize(layout.size());result.ports.resize(ports().size());
+    auto& outward=impl->outward;
     for(std::size_t k=0;k<i.ports.size();++k) {
-        const auto sample=resolve(*i.plan->view()[i.vesselIds[k]],i.ports[k].end,*ordered[k]);
-        result.ports.push_back(sample);outward.push_back(sample.outflow);
+        const auto sample=resolve(*i.plan->view()[i.vesselIds[k]],i.ports[k].end,commands[ordered[k]]);
+        result.ports[k]=sample;outward[k]=sample.outflow;
     }
     for(std::size_t k=0;k<layout.blocks().size();++k) {
         const auto& b=layout.blocks()[k];auto& v=*i.plan->view()[k];
+        // Verify both endpoint states were actually published this call.
+        checkFace(v,v.A0Star,v.Q0Star,0);
+        checkFace(v,v.AMStar,v.QMStar,v.M);
         // Same native HLL flux and spatial source assembly as solverEuler,
         // with no time predictor and no mutation of the candidate cell state.
         v.RHS(v.Qold,v.Aold,
@@ -807,7 +860,11 @@ CellSpatialRhs CoupledNetwork::evaluateCellRhs(std::span<const double> state,
     result.mass=spatialMassBalance(layout,result.rhs,outward);
     if(std::abs(result.mass.defect)>1e-15+1e-10*result.mass.scale)
         throw std::runtime_error("cell residual finite-volume mass balance failed");
-    return result;
+    // Publish only after the complete finite and conservative residual.
+    // No allocation or throwing operation is needed at this boundary.
+    output.rhs.swap(result.rhs);
+    output.ports.swap(result.ports);
+    std::swap(output.mass,result.mass);
 }
 std::vector<VesselCfl> CoupledNetwork::committedCfl() const {
     if(hasTrial())throw std::logic_error("CFL diagnostics require committed state");

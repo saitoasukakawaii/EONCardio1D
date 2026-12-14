@@ -5,6 +5,7 @@
 #include <cmath>
 #include <iostream>
 #include <limits>
+#include <memory>
 #include <numbers>
 #include <stdexcept>
 using namespace eon::cardio1d;
@@ -23,6 +24,80 @@ network:
         c["network"].push_back(YAML::Load("{label: down, sn: 2, tn: 3, L: 0.06, M: 10, R0: 0.003, E: 700000., h0: 0.0003, Pd: 0., Pext: 0., outletType: external}"));
     }
     return c;
+}
+void identical(const CellSpatialRhs& a,const CellSpatialRhs& b){
+    require(a.rhs==b.rhs&&a.ports.size()==b.ports.size(),"workspace RHS changed");
+    require(a.mass.inventoryRate==b.mass.inventoryRate&&a.mass.outwardFlow==b.mass.outwardFlow&&
+            a.mass.defect==b.mass.defect&&a.mass.scale==b.mass.scale,"workspace mass ledger changed");
+    for(std::size_t k=0;k<a.ports.size();++k){
+        const auto& x=a.ports[k];const auto& y=b.ports[k];
+        require(x.area==y.area&&x.pressure==y.pressure&&x.outflow==y.outflow&&
+                x.waveSpeed==y.waveSpeed&&x.dPressureDOutflow==y.dPressureDOutflow,
+                "workspace port response changed");
+    }
+}
+void reusable(bool chain){
+    auto n=std::make_unique<CoupledNetwork>(config(chain));
+    const auto committed=n->checkpointCommitted();
+    auto e=n->makeCellResidualEvaluator(),other=n->makeCellResidualEvaluator();
+    const auto& l=e->layout();
+    require(l.size()==n->cellResidualLayout().size()&&e->ports().size()==n->ports().size(),
+            "workspace topology");
+    auto x=n->committedCellState(),y=x;
+    for(const auto& b:l.blocks())for(std::size_t j=0;j<b.cells;++j){
+        x[b.areaOffset+j]*=1.+.001*std::sin(double(j)+.3);
+        y[b.areaOffset+j]*=1.-.0005*std::cos(double(j)+.4);
+        x[b.flowOffset+j]=1e-8*(2.+.5*std::cos(double(j)));
+        y[b.flowOffset+j]=-1e-8*(1.+.5*std::sin(double(j)));
+    }
+    const std::size_t outlet=chain?3:2;
+    const std::array cx{PortCommand{1,Control::outflow,-1e-7},PortCommand{outlet,Control::outflow,0.}};
+    const std::array cy{PortCommand{outlet,Control::pressure,20.},PortCommand{1,Control::pressure,0.}};
+    const auto rx=n->evaluateCellRhs(x,cx),ry=n->evaluateCellRhs(y,cy);
+    CellSpatialRhs out;
+    e->evaluateInto(x,cx,out);identical(out,rx);
+    const auto* first=out.rhs.data();
+    e->evaluateInto(y,cy,out);identical(out,ry);
+    const auto* second=out.rhs.data();
+    require(first!=second,"output and inactive workspace buffers alias");
+    e->evaluateInto(x,cx,out);identical(out,rx);
+    require(out.rhs.data()==first,"workspace did not reuse first output buffer");
+    // A late boundary failure occurs after reconstruction, internal node
+    // solving and first external port publication. It must not leak output.
+    auto badCommands=cx;badCommands[1]={outlet,Control::pressure,-1e9};
+    rejects([&]{e->evaluateInto(y,badCommands,out);});
+    identical(out,rx);
+    // A later vessel/cell can fail after the scratch has been partly updated.
+    auto bad=y;bad[l.blocks().back().flowOffset+l.blocks().back().cells-1]=1.;
+    rejects([&]{e->evaluateInto(bad,cy,out);});identical(out,rx);
+    auto dup=cx;dup[1]=dup[0];
+    rejects([&]{e->evaluateInto(y,dup,out);});identical(out,rx);
+    // Interleaved contexts and alternating candidates must match the
+    // fresh-network reference bitwise even after failed probes.
+    for(int k=0;k<8;++k){
+        const bool reverse=k%2!=0;
+        const auto& state=reverse?y:x;
+        const auto& commands=reverse?cy:cx;
+        const auto& expected=reverse?ry:rx;
+        e->evaluateInto(state,commands,out);identical(out,expected);
+        identical(other->evaluate(reverse?x:y,reverse?cx:cy),reverse?rx:ry);
+        require(out.rhs.data()==(reverse?first:second),"output buffer was not reused");
+    }
+    // Input may refer to the previous output storage; the swap occurs
+    // only after every candidate entry has been consumed.
+    CellSpatialRhs alias;alias.rhs=x;
+    e->evaluateInto(alias.rhs,cx,alias);identical(alias,rx);
+    require(n->checkpointCommitted()==committed&&!n->hasTrial(),"workspace mutated source network");
+    n->trialStep(.01*n->maxDt(),cx);
+    rejects([&]{(void)n->makeCellResidualEvaluator();});
+    identical(e->evaluate(x,cx),rx);
+    require(n->hasTrial(),"independent workspace changed a pending source trial");
+    n->rollback();require(n->checkpointCommitted()==committed,"source rollback changed checkpoint");
+    // The workspace owns its configuration, vessel storage and node state.
+    n.reset();
+    identical(e->evaluate(y,cy),ry);
+    std::cout<<"reusable cell residual chain="<<chain
+             <<" exact replay, failed-probe recovery, buffer reuse, ownership PASS\n";
 }
 void run(bool chain){
     CoupledNetwork n(config(chain));require(n.supportsCellResidual(),"supported elastic residual refused");
@@ -79,7 +154,7 @@ void run(bool chain){
 }
 }
 int main()try{
-    run(false);run(true);
+    run(false);run(true);reusable(false);reusable(true);
     auto c=config(true);c["solver"]["couplingConservativeJunctions"]=false;
     CoupledNetwork unsupported(c);require(!unsupported.supportsCellResidual(),"unsupported junction advertised");
     const std::array cmd{PortCommand{1,Control::pressure,0.},PortCommand{3,Control::pressure,0.}};
