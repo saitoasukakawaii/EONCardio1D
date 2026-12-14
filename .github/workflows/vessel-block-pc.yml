@@ -35,7 +35,16 @@ jobs:
           ref: bb85be415e600546023fa84f29c523e1dbc1fe3d
           path: cardio0d-pinned
           persist-credentials: false
-      - run: sudo apt-get -o Acquire::Retries=3 update && sudo apt-get -o Acquire::Retries=3 install -y gfortran pkg-config libyaml-cpp-dev libfftw3-dev
+      - name: Install required Ubuntu dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Unrelated runner repositories can fail with HTTP 403. The native
+          # qualification needs packages from the official Ubuntu sources only.
+          test -f /etc/apt/sources.list.d/ubuntu.sources
+          apt_opts=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- -o Acquire::Retries=3)
+          sudo apt-get "${apt_opts[@]}" update
+          sudo apt-get "${apt_opts[@]}" install -y gfortran pkg-config libyaml-cpp-dev libfftw3-dev
       - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DHREATS_BUILD_TESTS=ON -DHREATS_NATIVE=OFF -DHREATS_STRICT_FP=ON -DEONCARDIO1D_ALLOW_FETCH_DEPS=OFF -DCMAKE_DISABLE_FIND_PACKAGE_Eigen3=TRUE -DUSE_OpenMP=${{ matrix.openmp }} -DEONCARDIO0D_SOURCE_DIR=$PWD/cardio0d-pinned -DEONCARDIO0D_NUMERIC_ONLY=ON
       - run: cmake --build build --target vessel-block-preconditioner-check native-monolithic-be-check --parallel 2
       - name: Record numerical receipts

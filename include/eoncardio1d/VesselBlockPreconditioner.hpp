@@ -61,26 +61,40 @@ public:
             }
         }
     }
-    std::vector<double> apply(std::span<const double> rhs)const{
+    const CellResidualLayout& layout()const noexcept{return layout_;}
+private:
+    void applyBlock(std::size_t v,std::span<const double> rhs,std::span<double> out)const{
         using namespace vessel_pc_detail;
-        layout_.validateVector(rhs);std::vector<double> out(rhs.begin(),rhs.end());
-        std::size_t start=0;
+        const auto& b=layout_.blocks()[v];const auto n=b.cells,start=b.areaOffset/2;const double s=speed_[v];
+        auto get=[&](std::size_t j){return Pair{out[j],out[n+j]};};
+        auto put=[&](std::size_t j,Pair y){out[j]=y[0];out[n+j]=y[1];};
+        for(std::size_t j=0;j<n;++j){
+            Pair y{rhs[j],rhs[n+j]/s};
+            if(j)y=y-factor_[start+j].multiplier*get(j-1);
+            put(j,y);
+        }
+        for(std::size_t j=n;j-->0;){
+            auto y=get(j);const auto& f=factor_[start+j];
+            if(j+1<n)y=y-f.upper*get(j+1);
+            put(j,f.inverse*y);
+        }
+        for(std::size_t j=0;j<n;++j)out[n+j]*=s;
+    }
+public:
+    // Restriction of the same frozen inverse to one contiguous vessel.
+    std::vector<double> applyVessel(std::size_t v,std::span<const double> rhs)const{
+        if(v>=speed_.size()||rhs.size()!=2*layout_.blocks()[v].cells)
+            throw std::invalid_argument("local vessel preconditioner shape");
+        for(double x:rhs)if(!std::isfinite(x))throw std::invalid_argument("nonfinite local vessel RHS");
+        std::vector<double> out(rhs.size());applyBlock(v,rhs,out);
+        for(double x:out)if(!std::isfinite(x))throw std::runtime_error("nonfinite local vessel solution");
+        return out;
+    }
+    std::vector<double> apply(std::span<const double> rhs)const{
+        layout_.validateVector(rhs);std::vector<double> out(rhs.size());
         for(std::size_t v=0;v<speed_.size();++v){
-            const auto& b=layout_.blocks()[v];const double s=speed_[v];
-            auto get=[&](std::size_t j){return Pair{out[b.areaOffset+j],out[b.flowOffset+j]};};
-            auto put=[&](std::size_t j,Pair y){out[b.areaOffset+j]=y[0];out[b.flowOffset+j]=y[1];};
-            for(std::size_t j=0;j<b.cells;++j){
-                Pair y{rhs[b.areaOffset+j],rhs[b.flowOffset+j]/s};
-                if(j)y=y-factor_[start+j].multiplier*get(j-1);
-                put(j,y);
-            }
-            for(std::size_t j=b.cells;j-->0;){
-                auto y=get(j);const auto& f=factor_[start+j];
-                if(j+1<b.cells)y=y-f.upper*get(j+1);
-                put(j,f.inverse*y);
-            }
-            for(std::size_t j=0;j<b.cells;++j)out[b.flowOffset+j]*=s;
-            start+=b.cells;
+            const auto& b=layout_.blocks()[v];
+            applyBlock(v,rhs.subspan(b.areaOffset,2*b.cells),std::span<double>(out).subspan(b.areaOffset,2*b.cells));
         }
         layout_.validateVector(out);return out;
     }

@@ -6,7 +6,7 @@ using namespace eon::cardio1d;
 namespace {
 using Six=std::array<double,6>;
 void check(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
-struct Stats{int cases=0,invalid=0;double valueError=0.,directionError=0.,linearityError=0.;};
+struct Stats{int cases=0,invalid=0,cancellationCases=0;double valueError=0.,directionError=0.,linearityError=0.,cancellationError=0.;};
 void near(double a,double b,double scale,double tol,double& worst,const char* why){
     const double e=std::abs(a-b)/std::max({scale,std::abs(a),std::abs(b)});
     if(!std::isfinite(e)||e>tol){std::cerr<<std::setprecision(17)<<why<<" actual="<<a<<" expected="<<b<<" scaled_error="<<e<<'\n';throw std::runtime_error(why);}
@@ -17,7 +17,6 @@ double speed(double a,FaceMaterial m){return m.kind==WallKind::vein?vein::speed(
 double invariant(double a,FaceMaterial m){return m.kind==WallKind::vein?vein::invariant(a,m.a0,m.beta,m.rho):4*(speed(a,m)-speed(m.a0,m));}
 double pressure(double a,FaceMaterial m,double offset){return offset+(m.kind==WallKind::vein?vein::pressure(a,m.a0,m.beta):m.beta*(std::sqrt(a/m.a0)-1));}
 double inverse(double p,FaceMaterial m,double offset){return m.a0*(m.kind==WallKind::vein?vein::ratioFromPressure((p-offset)/m.beta):std::pow(1+(p-offset)/m.beta,2));}
-double phi(double a,FaceMaterial m){return m.kind==WallKind::vein?vein::phi(a,m.a0,m.beta,m.rho):m.beta*std::pow(a,1.5)/(3*m.rho*std::sqrt(m.a0));}
 PortSample solveFace(const JunctionDirectionInput& f,double q,double t){
     const auto m=f.material;const auto x=f.interior;
     return solvePort(f.end,Control::outflow,q,x.area+t*x.dArea,x.flow+t*x.dFlow,m.rho,
@@ -25,7 +24,7 @@ PortSample solveFace(const JunctionDirectionInput& f,double q,double t){
         [&](double a){return pressure(a,m,f.wallOffset);},[&](double p){return inverse(p,m,f.wallOffset);});
 }
 JunctionDirectionInput fixture(End end,FaceMaterial m,double a,double q,double head,double resistance){
-    const double u=q/a,c=speed(a,m),ai=1.02*a,ui=u+invariant(a,m)-invariant(ai,m);
+    const double u=q/a,ai=1.02*a,ui=u+invariant(a,m)-invariant(ai,m);
     const double offset=m.rho*(head-.5*u*u)+resistance*q-pressure(a,m,0.);
     JunctionDirectionInput f{end,{ai,axialSign(end)*ai*ui,.07*ai,.09*ai*speed(ai,m)},m,offset,resistance,{}};
     f.sample=solveFace(f,q,0.);
@@ -95,6 +94,83 @@ void junctionCases(Stats& stats){
         }
     }
 }
+// Solve the n head equations D_j*dq_j+dH=b_j and the mass equation
+// sum(dq_j)=0 as a full bordered system. Subtract a known common head
+// from the RHS so the reference does not lose the tiny differential
+// part. This direct elimination does not use the production admittances
+// or its pairwise flow formula.
+std::array<long double,5> constrainedReference(std::span<const JunctionDirectionInput> faces){
+    const auto n=faces.size();std::array<std::array<long double,6>,5> rows{};
+    std::array<double,4> b{};
+    for(std::size_t j=0;j<n;++j){
+        const auto& f=faces[j];const auto& x=f.interior;const auto& p=f.sample;
+        const double ui=axialSign(f.end)*x.flow/x.area;
+        const double dw=(axialSign(f.end)*x.dFlow+(speed(x.area,f.material)-ui)*x.dArea)/x.area;
+        b[j]=(p.waveSpeed+p.outflow/p.area)*dw;
+        rows[j][j]=p.waveSpeed/p.area+f.resistance/f.material.rho;
+        rows[j][n]=1.;rows[n][j]=1.;
+    }
+    for(std::size_t j=0;j<n;++j)rows[j][n+1]=static_cast<long double>(b[j])-b[0];
+    for(std::size_t j=0;j<=n;++j){
+        std::size_t pivot=j;
+        for(std::size_t k=j+1;k<=n;++k)if(std::abs(rows[k][j])>std::abs(rows[pivot][j]))pivot=k;
+        check(rows[pivot][j]!=0.,"singular independent junction system");std::swap(rows[j],rows[pivot]);
+        for(std::size_t k=j+1;k<=n;++k){
+            const long double factor=rows[k][j]/rows[j][j];
+            for(std::size_t c=j;c<=n+1;++c)rows[k][c]-=factor*rows[j][c];
+        }
+    }
+    std::array<long double,5> result{};
+    for(std::size_t j=n+1;j-->0;){
+        long double value=rows[j][n+1];
+        for(std::size_t k=j+1;k<=n;++k)value-=rows[j][k]*result[k];
+        result[j]=value/rows[j][j];
+    }
+    result[n]+=b[0];return result;
+}
+void cancellationCases(Stats& stats){
+    constexpr std::array<int,4> offsets{-2,3,7,-5};
+    for(std::size_t n:{2u,3u,4u})for(bool resistance:{false,true})
+        for(double common:{-1e6,1.,1e6})for(bool different:{false,true}){
+        std::array<JunctionDirectionInput,4> faces{},centered{};
+        const double ulp=std::nextafter(common,std::numeric_limits<double>::infinity())-common;
+        for(std::size_t j=0;j<n;++j){
+            // Powers of two in A and c make the requested b_j exactly
+            // representable through the characteristic direction. Unequal
+            // areas/resistances give unequal (non-power-of-two) weights.
+            const double a=std::ldexp(1.,-15+static_cast<int>(j));
+            const FaceMaterial m{a,8480.,1060.}; // c=2 exactly at rest
+            const End end=j%2?End::inlet:End::outlet;
+            const double contrast=different?offsets[j]*ulp:0.;
+            const double r=resistance?(j+1)*m.rho*2./a:0.;
+            auto& f=faces[j];
+            f={end,{a,0.,0.,axialSign(end)*a*(common+contrast)/2.},m,0.,r,{}};
+            f.sample=solveFace(f,0.,0.);centered[j]=f;
+            centered[j].interior.dFlow=axialSign(end)*a*contrast/2.;
+        }
+        const auto span=std::span<const JunctionDirectionInput>(faces.data(),n);
+        const auto reference=constrainedReference(span);
+        const auto actual=linearizeJunctionSample(span);
+        const auto shifted=linearizeJunctionSample(std::span<const JunctionDirectionInput>(centered.data(),n));
+        double scale=0.;long double mass=0.,flowScale=0.;
+        for(std::size_t j=0;j<n;++j)scale=std::max(scale,std::abs(static_cast<double>(reference[j])));
+        for(std::size_t j=0;j<n;++j){
+            const auto& f=faces[j];const auto& d=actual.faces[j];
+            near(d.dOutflow,static_cast<double>(reference[j]),std::max(1e-300,scale),2e-14,
+                stats.cancellationError,"near-common junction constrained flow");
+            check(d.dOutflow==shifted.faces[j].dOutflow,"common head shift changed junction flow");
+            if(!different)check(d.dOutflow==0.,"common head direction generated junction flow");
+            const double dh=(d.dPressure-f.resistance*d.dOutflow)/f.material.rho;
+            near(dh,static_cast<double>(reference[n]),std::abs(common),2e-15,
+                stats.linearityError,"near-common junction head differential");
+            mass+=d.dOutflow;flowScale+=std::abs(d.dOutflow);
+        }
+        check(std::abs(mass)<=1e-24L+1e-12L*flowScale,"near-common junction mass derivative");
+        near(actual.dHead,static_cast<double>(reference[n]),std::abs(common),2e-15,
+            stats.linearityError,"near-common junction head");
+        ++stats.cancellationCases;
+    }
+}
 void stenosisCases(Stats& stats){
     for(int sign:{-1,0,1})for(double inertia:{0.,1e5,1e6}){
         const FaceMaterial a{3e-5,6e4,1060.},b{2e-5,7e4,1060.};
@@ -119,7 +195,8 @@ void stenosisCases(Stats& stats){
 }
 int main()try{
     Stats s;junctionCases(s);
-    stenosisCases(s);check(s.cases==270,"junction and stenosis coverage");
+    cancellationCases(s);stenosisCases(s);check(s.cases==270&&s.cancellationCases==36,"junction and stenosis coverage");
     std::cout<<std::setprecision(12)<<"junction/stenosis cases="<<s.cases<<" max_scaled_direction_error="<<s.directionError
-        <<" max_scaled_constraint_error="<<s.linearityError<<'\n';return 0;
+        <<" max_scaled_constraint_error="<<s.linearityError<<" cancellation_cases="<<s.cancellationCases
+        <<" max_scaled_cancellation_error="<<s.cancellationError<<'\n';return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

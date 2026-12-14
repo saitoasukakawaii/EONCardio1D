@@ -23,7 +23,14 @@ jobs:
           ref: 01d285332ca03dda19558f3aeb7b230e3ce13f57
           path: upstream-cardio0d
           persist-credentials: false
-      - run: sudo apt-get update && sudo apt-get install -y gfortran pkg-config libyaml-cpp-dev libfftw3-dev libjsoncpp-dev
+      - name: Install required Ubuntu dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f /etc/apt/sources.list.d/ubuntu.sources
+          apt_opts=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- -o Acquire::Retries=3)
+          sudo apt-get "${apt_opts[@]}" update
+          sudo apt-get "${apt_opts[@]}" install -y gfortran pkg-config libyaml-cpp-dev libfftw3-dev libjsoncpp-dev python3-numpy python3-yaml
       - run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
             -DHREATS_BUILD_TESTS=ON -DHREATS_NATIVE=OFF -DHREATS_STRICT_FP=ON \
@@ -39,7 +46,6 @@ jobs:
       - run: ctest --test-dir build --output-on-failure
       - name: Legacy mixed arterial/venous junction regression
         run: |
-          sudo apt-get install -y python3-yaml
           /usr/bin/python3 tests/regression.py build/HREATS-TFBLAB -k test_vein_junctions
       - name: Independent source-bound junction Jacobian and stenosis loss audit
         if: matrix.openmp == 'OFF'
@@ -47,5 +53,4 @@ jobs:
       - name: Offline mesh planner unit tests
         if: matrix.openmp == 'OFF'
         run: |
-          sudo apt-get install -y python3-numpy python3-yaml
           /usr/bin/python3 tests/test_cfl_budget.py
