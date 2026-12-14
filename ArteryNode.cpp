@@ -2,6 +2,9 @@
 // Created by tfblab633 on 2025/11/3.
 //
 #include "ArteryNode.h"
+using eon::cardio1d::junction::SmallVector;
+using eon::cardio1d::junction::SmallMatrix;
+using eon::cardio1d::junction::solve;
 #include <algorithm>
 #include <limits>
 #include <sstream>
@@ -654,7 +657,7 @@ void solveStenosis(Artery &vesselP, Artery &vesselD, NetNode &netNode, double dt
     bool ok = false;
     size_t j=0;
 
-    Eigen::VectorXd U(4);
+    SmallVector U(4);
 
     int P_INDEX = vesselP.M-1;
     int D_INDEX = 0;
@@ -678,17 +681,17 @@ void solveStenosis(Artery &vesselP, Artery &vesselD, NetNode &netNode, double dt
                                                 vesselD.rho)
                         - vesselD.c0Interface[D_INDEX] );
 
-struct My_Func : Functor<double> {
+struct My_Func {
     Artery &vesselP;
     Artery &vesselD;
     NetNode &netNode;
     double P_WM2, D_W01, dt;
         My_Func(Artery &P,Artery &D, NetNode &ND,
                 double _P_WM2, double _D_W01, double _dt)
-        : Functor<double> (4,4),
+        : 
         vesselP(P), vesselD(D), netNode(ND),
         P_WM2(_P_WM2), D_W01(_D_W01), dt(_dt){}
-        int operator()(const Eigen::VectorXd &U, Eigen::VectorXd &F) const {
+        int operator()(const SmallVector &U, SmallVector &F) const {
             int P_INDEX = vesselP.M-1;
             int D_INDEX = 0;
 
@@ -728,7 +731,7 @@ struct My_Func : Functor<double> {
             return 0;
         }
 
-        int df(const Eigen::VectorXd &U, Eigen::MatrixXd &Jac) {
+        int df(const SmallVector &U, SmallMatrix &Jac) {
             Jac.setZero();
             int P_INDEX = vesselP.M-1;
             int D_INDEX = 0;
@@ -753,8 +756,10 @@ struct My_Func : Functor<double> {
 
 
             // dF(3)/dU(0)
-            Jac(3,0) =   ( U(0)/U(2)/U(2)
-            - netNode.coef1 - netNode.coef2*(U(0)>0?U(0):-U(0))-netNode.coef3/dt )/gravity/Lr;
+            // Differentiate the existing residual exactly (including its
+            // historical coef1*Q*abs(Q) term); do not change the stenosis law.
+            Jac(3,0) = (U(0)/U(2)/U(2) -
+                (netNode.coef1+2.*netNode.coef1*std::abs(U(0))+netNode.coef3/dt)/vesselD.rho)/gravity/Lr;
             // dF(3)/dU(1)
             Jac(3,1) = - U(1)/U(3)/U(3)/gravity/Lr;
             // dF(3)/dU(2)
@@ -770,15 +775,8 @@ struct My_Func : Functor<double> {
     };
 
     My_Func func(vesselP, vesselD, netNode, P_WM2, D_W01, dt);
-    Eigen::HybridNonLinearSolver<My_Func> solver(func);
-    solver.parameters.xtol = NREPS;
-    solver.parameters.maxfev = maxIter;
-    solver.parameters.factor = initial_step_bound;
-    int status = solver.solve(U);
-    if (status!=1) {
-        std::cerr << "Root not found in the stenosis node: " << nodeIndex
-                  << ", status: " << status << std::endl;
-    }
+    const int status = solve(func,U,maxIter,initial_step_bound);
+    requireRoot(nodeIndex,status,U);
 
 
 // // update conjunction value

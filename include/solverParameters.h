@@ -8,7 +8,7 @@
 //
 //--------------------------------------------------------------------
 //
-//     Eigen function to find roots of nonlinear equations.
+//     Native small-system root solver for junction coupling.
 //     use in junction node coupling.
 //     
 //--------------------------------------------------------------------
@@ -16,10 +16,9 @@
 
 #ifndef SOLVERPARAMETERS_H
 #define SOLVERPARAMETERS_H
-#include <Eigen/Core>
-#include <Eigen/LU>
-#include <unsupported/Eigen/NonLinearOptimization>
-#include <unsupported/Eigen/NumericalDiff>
+#include "eoncardio1d/JunctionRoot.hpp"
+#include <iostream>
+#include <cstdlib>
 #include <stdexcept>
 #include <string>
 #include <cmath>
@@ -36,10 +35,9 @@ const int max_line_search_steps = 10;
 const double gravity = 9.81;
 const double Lr = 0.01;
 
-inline void requireRoot(int node, int status, const Eigen::VectorXd &u) {
-    const int n = static_cast<int>(u.size());
-    if (status != 1 || !u.allFinite() || (u.tail(n/2).array() <= 0.0).any()) {
-        throw std::runtime_error("Invalid junction solution at node " +
+inline void requireRoot(int node, int status, const eon::cardio1d::junction::SmallVector& u) {
+    if (status != 1 || !u.admissible()) {
+        throw std::runtime_error("Root not found: invalid junction solution at node " +
             std::to_string(node) + ", status=" + std::to_string(status));
     }
 }
@@ -50,23 +48,6 @@ inline void requireArea(int node, bool ok, double area) {
 }
 
 
-template<typename _Scalar, int NX = Eigen::Dynamic, int NY = Eigen::Dynamic>
-struct Functor {
-    typedef _Scalar Scalar;
-    enum {
-        InputsAtCompileTime = NX,
-        ValuesAtCompileTime = NY
-    };
-    typedef Eigen::Matrix<Scalar, InputsAtCompileTime, 1> InputType;
-    typedef Eigen::Matrix<Scalar, ValuesAtCompileTime, 1> ValueType;
-    typedef Eigen::Matrix<Scalar, ValuesAtCompileTime, InputsAtCompileTime> JacobianType;
-
-    int m_inputs, m_values;
-    Functor(): m_inputs(InputsAtCompileTime), m_values(ValuesAtCompileTime) {}
-    Functor(int inputs, int values) : m_inputs(inputs), m_values(values) {}
-    int inputs() const { return m_inputs; }
-    int values() const { return m_values; }
-};
 
 inline
 void thomas (double *a, double *b, double *c, double *x, int n)
