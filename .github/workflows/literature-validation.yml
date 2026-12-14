@@ -1,0 +1,57 @@
+name: Literature and native 0D-1D validation
+on:
+  pull_request:
+    paths:
+      - 'validation/literature/**'
+      - '.github/workflows/literature-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-closed-loop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: saitoasukakawaii/EONCardio0D
+          ref: 10bfa63e4a83815778741d47706a3d4dd6396e67
+          path: upstream-cardio0d
+      - name: Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gfortran libeigen3-dev libyaml-cpp-dev libfftw3-dev libjsoncpp-dev pkg-config python3-numpy python3-scipy
+      - name: Build native kernels
+        run: |
+          cmake -S validation/literature -B build-literature -DCMAKE_BUILD_TYPE=Release -DEONCARDIO0D_SOURCE_DIR="$PWD/upstream-cardio0d" -DEONCARDIO0D_NUMERIC_ONLY=OFF
+          cmake --build build-literature --target literature-linear-closed-loop --parallel 2
+      - name: Compute new closed-loop refinement series
+        run: |
+          mkdir evidence
+          git rev-parse HEAD > evidence/cardio1d-sha.txt
+          git -C upstream-cardio0d rev-parse HEAD > evidence/cardio0d-sha.txt
+          for n in 20 40 80; do
+            build-literature/literature-linear-closed-loop "$n" "evidence/native-$n.csv" > "evidence/native-$n.log" 2>&1 || { cat "evidence/native-$n.log"; exit 1; }
+          done
+      - name: Independent reference and acceptance
+        run: /usr/bin/python3 validation/literature/audit_linear_closed_loop.py evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-linear-closed-loop
+          path: evidence/
+          if-no-files-found: warn
+  author-archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Retrieve original data and checksums
+        run: python3 validation/literature/fetch_boileau.py author-data
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: boileau-2015-author-data
+          path: author-data/
+          if-no-files-found: warn
