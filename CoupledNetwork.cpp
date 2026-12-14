@@ -369,8 +369,18 @@ std::vector<VesselSnapshot> CoupledNetwork::committedFields() const {
     if(hasTrial())throw std::logic_error("rollback or commit before sampling committed fields");
     std::vector<VesselSnapshot> snapshots;snapshots.reserve(impl->plan->view().size());
     for(const auto* v:impl->plan->view()) {
-        VesselSnapshot s{v->name,Vector(v->Aold.begin(),v->Aold.end()),Vector(v->Qold.begin(),v->Qold.end()),{}};
+        VesselSnapshot s{v->name,Vector(v->Aold.begin(),v->Aold.end()),Vector(v->Qold.begin(),v->Qold.end()),{},
+                         Vector(v->x0.begin(),v->x0.end()),{}};
+        if(s.positionM.size()!=s.area.size())throw std::logic_error("committed field coordinate mismatch");
         if(v->visco)s.previousArea=v->visco->previousArea;
+        else {
+            s.staticPressurePa.reserve(s.area.size());
+            for(std::size_t k=0;k<s.area.size();++k){
+                const double p=v->getPressure(s.area[k],v->A0[k],v->beta[k],v->Pext[k],v->Pdiastole);
+                if(!std::isfinite(p)||!std::isfinite(s.positionM[k]))throw std::runtime_error("nonfinite committed field");
+                s.staticPressurePa.push_back(p);
+            }
+        }
         snapshots.push_back(std::move(s));
     }
     return snapshots;

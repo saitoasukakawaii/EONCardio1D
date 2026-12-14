@@ -18,6 +18,15 @@ network:
     CoupledNetwork net(cfg);
     double v0=net.volume(),maxq=0, maxdv=0;
     auto a0=net.committedFields();
+    for(const auto& v:a0){
+        if(v.positionM.size()!=v.area.size()||v.staticPressurePa.size()!=v.area.size())
+            throw std::runtime_error("native field sizes");
+        for(std::size_t k=0;k<v.area.size();++k){
+            if(std::abs(v.staticPressurePa[k]-10000.)>1e-8||v.positionM[k]<=0.||
+               (k&&v.positionM[k]<=v.positionM[k-1]))
+                throw std::runtime_error("native rest pressure or coordinate");
+        }
+    }
     std::vector<PortCommand> rest,load;
     for(auto p:net.ports()) {rest.push_back({p.node,Control::pressure,10000.});
         load.push_back({p.node,Control::outflow,p.end==End::inlet?-2e-8:5e-9});}
@@ -25,6 +34,8 @@ network:
         auto s=net.trialWindow(.5*net.maxDt(),rest,.5); net.commit();
         for(auto p:s.ports)maxdv=std::max(maxdv,std::abs(p.outwardVolume));
         auto v=net.committedFields();
+        for(const auto& f:v)for(double p:f.staticPressurePa)
+            if(std::abs(p-10000.)>1e-6)throw std::runtime_error("native static pressure drift");
         for(size_t i=0;i<v.size();++i)for(size_t j=0;j<v[i].area.size();++j){
             maxq=std::max(maxq,std::abs(v[i].flow[j]));
             if(std::abs(v[i].area[j]/a0[i].area[j]-1)>1e-10)throw std::runtime_error("rest area drift");

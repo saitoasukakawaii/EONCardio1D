@@ -355,7 +355,7 @@ double getFluxMomentum(double Q, double A, double A0, double beta, double rho){
     return Q * Q / A + getPhi(A,A0,beta,rho);
     // return Q * Q / A + beta*std::pow(A,1.5) / 3 / rho;
 }
-double getPressure(double A, double A0, double beta, double Pext, double Pdiastole){
+double getPressure(double A, double A0, double beta, double Pext, double Pdiastole) const {
     if (isVein()) return Pext + vein::pressure(A, A0, beta);
     return Pext + Pdiastole + beta * (sqrt(A/A0) - 1.0);
     // return Pext + beta * (sqrt(A) - sqrt(A0));
