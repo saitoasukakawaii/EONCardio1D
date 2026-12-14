@@ -1,5 +1,6 @@
 // JUNCTION-06c: real-library opt-in stateful stenosis transactions.
 #include "eoncardio1d/CoupledNetwork.hpp"
+#include <algorithm>
 #include <yaml-cpp/yaml.h>
 #include <array>
 #include <cmath>
