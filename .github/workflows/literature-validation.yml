@@ -35,6 +35,9 @@ jobs:
             build-literature/literature-linear-closed-loop "$n" "evidence/native-$n.csv" > "evidence/native-$n.log" 2>&1 || { cat "evidence/native-$n.log"; exit 1; }
           done
       - name: Independent reference and acceptance
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+          OMP_NUM_THREADS: '1'
         run: /usr/bin/python3 validation/literature/audit_linear_closed_loop.py evidence
       - uses: actions/upload-artifact@v4
         if: always()
