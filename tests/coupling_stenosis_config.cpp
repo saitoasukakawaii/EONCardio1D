@@ -50,7 +50,8 @@ int main()try{
     rejects([](auto& c){c["network"][1]["R_proximal"]=1e6;});
     rejects([](auto& c){c["network"][0]["vesselType"]="vein";});
     rejects([](auto& c){c["network"][1]["vesselType"]="vein";});
-    rejects([](auto& c){c["network"][0]["stenosis"]=false;c["network"][1]["stenosis"]=true;});
+    auto downstreamOnly=config();downstreamOnly["network"][0]["stenosis"]=false;downstreamOnly["network"][1]["stenosis"]=true;
+    verify(parse(downstreamOnly).at(2),.003,.8);
     rejects([](auto& c){c["network"].push_back(YAML::Load("{label: branch, sn: 2, tn: 4, R0: 0.003}"));});
     // Failed reinitialization must not overwrite accepted coefficients/history.
     auto nodes=parse(config());
@@ -61,6 +62,6 @@ int main()try{
     try{n.initialStenosis(invalid,invalid["network"][0]);}catch(const std::exception&){failed=true;}
     require(failed&&n.Qold==2e-6&&n.coef1==k1&&n.coef2==k2&&n.coef3==k3&&n.boundaryType==NodeBase::STENOSIS,
             "failed reinitialization changed state");
-    std::cout<<"stenosis configuration: three valid forms, 13 invalid configurations, atomic initialization\n";
+    std::cout<<"stenosis configuration: four valid forms, 12 invalid configurations, atomic initialization\n";
     return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
