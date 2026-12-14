@@ -1024,7 +1024,8 @@ StepResult CoupledNetwork::prepareCellBackwardEuler(double dt,std::span<const do
         throw std::invalid_argument("unrepresentable BE endpoint");
     auto evaluator=makeCellResidualEvaluator();
     const auto& layout=evaluator->layout();layout.validateVector(residualScale);
-    const auto previous=committedCellState(),rhs=evaluator->evaluate(candidate,commands);
+    const auto previous=committedCellState();
+    const auto rhs=evaluator->evaluate(candidate,commands);
     const auto residual=backwardEulerCellResidual(layout,candidate,previous,rhs.rhs,dt);
     for(std::size_t j=0;j<residual.size();++j)
         if(residualScale[j]<=0.||std::abs(residual[j]/residualScale[j])>tolerance)

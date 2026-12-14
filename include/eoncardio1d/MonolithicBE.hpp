@@ -99,7 +99,9 @@ public:
     }
     Vector residual(const Vector& x){
         if(!admissible(x))throw std::runtime_error("inadmissible monolithic candidate");
-        const auto z=zpart(x),cmd=commands(z);const auto cells=std::span<const double>(x).first(n1());
+        const auto z=zpart(x);const auto cmd=commands(z);
+        if(!zero_.smooth(end_,z))throw std::runtime_error("0D state is not qualified smooth");
+        const auto cells=std::span<const double>(x).first(n1());
         const auto l=evaluator_->evaluate(cells,cmd);
         auto r=backwardEulerCellResidual(evaluator_->layout(),cells,old1_,l.rhs,dt_);
         auto f=zero_.residual(end_,z,derivative(z));finiteVector(f,n0());
@@ -110,7 +112,7 @@ public:
     }
     Vector jvp(const Vector& x,const Vector& v){
         if(!admissible(x))throw std::runtime_error("inadmissible monolithic linearization");
-        finiteVector(v,n1()+n0());const auto z=zpart(x),dz=zpart(v),cmd=commands(z);
+        finiteVector(v,n1()+n0());const auto z=zpart(x),dz=zpart(v);const auto cmd=commands(z);
         std::vector<CellPortCommandDirection> dc;dc.reserve(bindings_.size());
         for(const auto& b:bindings_)dc.push_back({pressureToSI(dz[b.pressure]),0.});
         const auto cells=std::span<const double>(x).first(n1()),d=std::span<const double>(v).first(n1());
