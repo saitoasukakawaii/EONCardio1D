@@ -219,3 +219,16 @@ jobs:
         with:
           name: cross-repository
           path: cross-evidence/
+  independent-literature-tools:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-numpy python3-scipy
+      - name: Independent archive, spatial and constitutive tests
+        working-directory: validation/literature
+        run: |
+          /usr/bin/python3 -m unittest -v test_inspect_upload test_spatial_metrics test_kroon_reference test_compare_author
