@@ -60,7 +60,8 @@ class MonolithicBE {
         if(!zero_.smooth(end_,z))throw std::runtime_error("0D state is not qualified smooth");
         auto j=zero_.jacobian(end_,z,derivative(z),1./dt_);
         if(j.size()!=n0())throw std::logic_error("0D Jacobian shape");
-        for(const auto& row:j)finiteVector(row,n0());return j;
+        for(const auto& row:j)finiteVector(row,n0());
+        return j;
     }
 public:
     MonolithicBE(const CoupledNetwork& network,MonolithicState previous,double dt,
