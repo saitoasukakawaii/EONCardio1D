@@ -1,0 +1,29 @@
+name: Mynard source topology audit tools
+on:
+  pull_request:
+    branches: [main, validation/literature-reproduction-01]
+    paths:
+      - 'validation/mynard_topology/**'
+      - '.github/workflows/mynard-topology-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  topology-audit-unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run independent topology regression tests
+        working-directory: validation/mynard_topology
+        run: python3 -m unittest -v test_resolve_mynard_topology
+      - name: Verify locally tested code identity
+        working-directory: validation/mynard_topology
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,pathlib
+          r=json.loads(pathlib.Path('local-receipt.json').read_text())
+          for name,digest in r['tested_files_sha256'].items():
+              if hashlib.sha256(pathlib.Path(name).read_bytes()).hexdigest()!=digest:
+                  raise SystemExit('Local receipt source mismatch: '+name)
+          PY

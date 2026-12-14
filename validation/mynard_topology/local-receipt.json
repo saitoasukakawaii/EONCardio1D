@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "scope": "local source topology review, not native calculation",
+  "source_sha256": {
+    "10439_2015_1313_MOESM1_ESM.xlsx": "b95fd5fdd6bdb68c44e39ff559cc5a9cbaa3d7a2a900feb03fc9912306744476",
+    "10439_2015_1313_MOESM2_ESM.xlsx": "32ce14b197492c2b390a65e149c7f2a18494d2ece99393c1315d18adf57cd056"
+  },
+  "inventory_sha256": "e16d1b275070c54581d9e9cd9fe07337b213a0d1bf85ea71ab188e67447b9cfa",
+  "tested_files_sha256": {
+    "resolve_mynard_topology.py": "2a0c358df7222712fb40a48f44536459d8fd0d213e055c0909d555b55c9f7018",
+    "test_resolve_mynard_topology.py": "961662a04399d96d120f490f8258bd41b63a41f1518627e53f1bf5e6dc8940b1"
+  },
+  "counts": {
+    "vessel_rows": 396,
+    "literal_multiplicity_instances": 436,
+    "alias_corrections": 14,
+    "unresolved_tokens": 5,
+    "unprefixed_bed_candidates": 33,
+    "reciprocal_edges": 397,
+    "one_sided_edges": 2,
+    "partial_junctions": 187,
+    "bed_ports": 47,
+    "coronary_instances": 8,
+    "paired_coronary_instances": 8,
+    "heart_chamber_references": 9,
+    "valve_references": 2,
+    "valve_mediated_edges": 2
+  },
+  "unresolved_tokens": [
+    "Intercostals",
+    "RThigh",
+    "LThigh",
+    "vRRetroManA",
+    "vLRetroManA"
+  ],
+  "local_unittest": {
+    "passed": 6,
+    "failed": 0
+  },
+  "runnable": false
+}

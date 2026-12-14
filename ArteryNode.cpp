@@ -2,6 +2,7 @@
 // Created by tfblab633 on 2025/11/3.
 //
 #include "ArteryNode.h"
+#include "eoncardio1d/StenosisGeometry.hpp"
 using eon::cardio1d::junction::SmallVector;
 using eon::cardio1d::junction::SmallMatrix;
 using eon::cardio1d::junction::solve;
@@ -79,61 +80,30 @@ double NetNode::getInterpolateValue(double time, double Period) {
     return idData[idx] + (time_tmp - idt[idx]) * (idData[idx+1] - idData[idx]) / (idt[idx+1] - idt[idx]);
 }
 
-inline
+// Public member: provide a definition linkable from other translation units.
 void NetNode::initialStenosis(const YAML::Node &config, const YAML::Node &node){
-    boundaryType=NodeBase::STENOSIS;
-    const YAML::Node &bloodMaterial = config["blood"];
-    const YAML::Node &solverConfig = config["solver"];
-    rho = bloodMaterial["rho"].as<double>(1060.);
-    mu = bloodMaterial["mu"].as<double>(4.0e-3);
-
-    double Rp, Rd;
-    if (node["R0"]){
-        Rp= node["R0"].as<double>();
-        Rd= node["R0"].as<double>();
-
-    }else{
-        Rp= node["Rp"].as<double>();
-        Rd= node["Rd"].as<double>();
+    using namespace eon::cardio1d;
+    const auto blood=config["blood"];
+    const double density=blood["rho"].as<double>(1060.);
+    const double viscosity=blood["mu"].as<double>(4.0e-3);
+    double radius;
+    if(node["xLists"] && node["RLists"]) {
+        const auto radii=node["RLists"];
+        if(!radii.IsSequence()||radii.size()<2)
+            throw std::invalid_argument("stenosis requires valid RLists");
+        radius=radii[radii.size()-1].as<double>();
+    } else {
+        radius=(node["R0"]?node["R0"]:node["Rd"]).as<double>();
     }
-    const double A0 = M_PI*Rd*Rd;
-    const double D0 = 2.*Rd;
-
-
-    double As;
-    if (node["stenosis rate"]){
-        double AsRate = node["stenosis rate"].as<double>();
-        if(AsRate>=1){
-            std::cerr << "stenotic rate should less than 1.\n";
-            exit(EXIT_SUCCESS);
-        }
-        if (AsRate<0){
-            std::cerr << "stenotic area should larger than or equal to 0.\n";
-            exit(EXIT_SUCCESS);
-        }
-        As = (1.-AsRate)*A0;
-    }else{
-        As = node["As"].as<double>();
-    }
-    const double Ds = sqrt(As/M_PI)*2.;
-    const double Ls = node["Ls"].as<double>();
-
-    if (As<=0){
-        std::cerr << "stenotic area should larger than 0.\n";
-        exit(EXIT_SUCCESS);
-    }
-    if (A0 < As){
-        std::cerr << "stenotic area should less than or equal to normal area.\n";
-        exit(EXIT_SUCCESS);
-    }
-    const double Kt = 1.52;
-    const double Kv = 32.*(0.83*Ls+1.64*Ds)/As;
-    const double Ku = 1.2;
-    coef1 = Kv*mu*M_PI/4/As;
-    coef2 = std::pow(A0/As-1., 2) * Kt * rho / 2 / A0 / A0;
-    coef3 = Ku * rho * Ls / A0;
-    Qold = 0.;
-
+    const double a0=stenosisReferenceArea(radius);
+    if(bool(node["stenosis rate"])==bool(node["As"]))
+        throw std::invalid_argument("stenosis requires exactly one of stenosis rate or As");
+    const double area=node["stenosis rate"]?
+        stenosisAreaFromReduction(a0,node["stenosis rate"].as<double>()):node["As"].as<double>();
+    const auto k=stenosisCoefficients(a0,area,node["Ls"].as<double>(),density,viscosity);
+    // Publish the initialized history and model only after all checks pass.
+    rho=density;mu=viscosity;coef1=k.linear;coef2=k.quadratic;coef3=k.inertial;
+    Qold=0.;boundaryType=NodeBase::STENOSIS;
 }
 
 
@@ -599,6 +569,30 @@ void solveHeartModel(Artery *artery[], std::vector<NetNode> &NetNodeLists, Heart
 // 对node循环，然后1to1节点判断父血管是否包含stenosis设置，其他内部节点判断是否接了阻抗
 void setJunctionsType(const YAML::Node &config, std::vector<NetNode> &NetNodeLists){
     const YAML::Node& network = config["network"];
+    // Validate every marked vessel, including terminal and branching cases
+    // that the former conjunction-only loop silently ignored.
+    for(std::size_t k=0;k<network.size();++k) {
+        const auto up=network[k];
+        if(!up["stenosis"].as<bool>(false))continue;
+        const int id=up["tn"].as<int>();
+        if(id<=0||static_cast<std::size_t>(id)>NetNodeLists.size())
+            throw std::invalid_argument("stenosis requires a valid distal junction");
+        const auto& n=NetNodeLists[id-1];
+        if(n.nodeType!=NodeBase::CONJUNCTIONS||n.fatherArteries.size()!=1||
+           n.daughterArteries.size()!=1||n.fatherArteries.front()!=static_cast<int>(k))
+            throw std::invalid_argument("stenosis requires a one-parent one-daughter junction");
+        const auto down=network[n.daughterArteries.front()];
+        auto arterial=[](const YAML::Node& v) {
+            const auto kind=v["vesselType"].as<std::string>("artery");
+            return kind=="artery"||kind=="ARTERY";
+        };
+        if(!arterial(up)||!arterial(down))
+            throw std::invalid_argument("stenosis requires arterial segments on both sides");
+        // Presence, even of zero resistance, selects the other legacy node
+        // solver. Reject ambiguity instead of silently dropping stenosis.
+        if(up["R_distal"]||down["R_proximal"])
+            throw std::invalid_argument("stenosis cannot share a junction with R_distal or R_proximal");
+    }
     for(auto & NetNodeList : NetNodeLists)
     {
         // stenosis
@@ -725,7 +719,7 @@ struct My_Func {
                                   vesselD.Pext[D_INDEX],
                                   vesselD.Pdiastole)
                      +0.5*vesselD.rho*std::pow(U(1)/U(3),2)
-                    + netNode.coef1*U(0)+netNode.coef1*U(0)*std::abs(U(0))+netNode.coef3*(U(0)-netNode.Qold)/dt
+                    + netNode.coef1*U(0)+netNode.coef2*U(0)*std::abs(U(0))+netNode.coef3*(U(0)-netNode.Qold)/dt
                     )
                         /vesselD.rho/gravity/Lr;    // total pressure is same, P_p = P_d
             return 0;
@@ -756,10 +750,10 @@ struct My_Func {
 
 
             // dF(3)/dU(0)
-            // Differentiate the existing residual exactly (including its
-            // historical coef1*Q*abs(Q) term); do not change the stenosis law.
+            // Differentiate the configured linear, quadratic and inertial
+            // pressure losses, including the zero-flow limit of Q*abs(Q).
             Jac(3,0) = (U(0)/U(2)/U(2) -
-                (netNode.coef1+2.*netNode.coef1*std::abs(U(0))+netNode.coef3/dt)/vesselD.rho)/gravity/Lr;
+                (netNode.coef1+2.*netNode.coef2*std::abs(U(0))+netNode.coef3/dt)/vesselD.rho)/gravity/Lr;
             // dF(3)/dU(1)
             Jac(3,1) = - U(1)/U(3)/U(3)/gravity/Lr;
             // dF(3)/dU(2)
