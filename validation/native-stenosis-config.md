@@ -31,7 +31,9 @@ Both passed four severity cases, an inviscid zero-length limit, and
 - coupling_stenosis_geometry.cpp: c656d7a37aee63854ee2fc447e512494d64dea93
 
 Native YAML/dispatch test includes four valid configurations (including
-stenosis on a downstream vessel), 12 invalid configurations and failed-initialization state preservation.
+stenosis at the second internal junction of a three-vessel chain),
+13 invalid configurations (including a fully specified terminal stenosis)
+and failed-initialization state preservation.
 It is registered with CTest and awaits native CI; the full native
 library cannot be built in the local environment lacking yaml-cpp
 and FFTW development packages.
