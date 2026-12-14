@@ -1,0 +1,88 @@
+name: Native branching preconditioner qualification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'include/**'
+      - 'CoupledNetwork.cpp'
+      - 'Artery.cpp'
+      - 'ArteryNode.cpp'
+      - 'boundaryConditions.cpp'
+      - 'NodePlan.cpp'
+      - 'VesselPlan.cpp'
+      - 'NetworkStorage.cpp'
+      - 'cmake/**'
+      - 'tests/native_branching_pc_benchmark.cpp'
+      - 'tests/audit_branching_pc.py'
+      - 'tests/test_audit_branching_pc.py'
+      - 'CMakeLists.txt'
+      - '.github/workflows/branching-pc.yml'
+  workflow_dispatch:
+    inputs:
+      extended:
+        description: 'Record three repetitions per topology and preconditioner'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  branching:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        openmp: ["OFF", "ON"]
+    env:
+      OMP_NUM_THREADS: '2'
+      OMP_DYNAMIC: 'FALSE'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: saitoasukakawaii/EONCardio0D
+          ref: bb85be415e600546023fa84f29c523e1dbc1fe3d
+          path: cardio0d-pinned
+          persist-credentials: false
+      - name: Install required Ubuntu dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f /etc/apt/sources.list.d/ubuntu.sources
+          apt_opts=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- -o Acquire::Retries=3)
+          sudo apt-get "${apt_opts[@]}" update
+          sudo apt-get "${apt_opts[@]}" install -y gfortran pkg-config libyaml-cpp-dev libfftw3-dev python3
+      - name: Configure and build native branching benchmark
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DHREATS_BUILD_TESTS=ON -DHREATS_NATIVE=OFF -DHREATS_STRICT_FP=ON -DEONCARDIO1D_ALLOW_FETCH_DEPS=OFF -DCMAKE_DISABLE_FIND_PACKAGE_Eigen3=TRUE -DUSE_OpenMP=${{ matrix.openmp }} -DEONCARDIO0D_SOURCE_DIR=$PWD/cardio0d-pinned -DEONCARDIO0D_NUMERIC_ONLY=ON
+          cmake --build build --target native-branching-pc-benchmark --parallel 2
+      - name: Record context and qualify branching networks
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/commit.txt
+          git -C cardio0d-pinned rev-parse HEAD > evidence/cardio0d-commit.txt
+          { uname -a; lscpu; g++ --version; cmake --version; printf 'OpenMP=%s OMP_NUM_THREADS=%s OMP_DYNAMIC=%s\n' '${{ matrix.openmp }}' "$OMP_NUM_THREADS" "$OMP_DYNAMIC"; } > evidence/environment.txt
+          sha256sum include/*.h include/eoncardio1d/*.hpp CoupledNetwork.cpp Artery.cpp ArteryNode.cpp boundaryConditions.cpp NodePlan.cpp VesselPlan.cpp NetworkStorage.cpp CMakeLists.txt tests/{native_branching_pc_benchmark.cpp,audit_branching_pc.py,test_audit_branching_pc.py} > evidence/source-sha256.txt
+          ctest --test-dir build -R '^native-branching-pc-benchmark$' --output-on-failure -V 2>&1 | tee evidence/native.log
+          python3 tests/test_audit_branching_pc.py 2>&1 | tee evidence/auditor-tests.log
+          python3 tests/audit_branching_pc.py build/branching-pc-benchmark.csv --json evidence/branching-audit.json
+      - name: Record optional repeated timing observations
+        if: github.event_name == 'workflow_dispatch' && inputs.extended
+        run: |
+          set -euo pipefail
+          ./build/native-branching-pc-benchmark --extended evidence/branching-extended.csv 2>&1 | tee evidence/extended.log
+          python3 tests/audit_branching_pc.py evidence/branching-extended.csv --mode extended --json evidence/branching-extended-audit.json
+      - name: Preserve raw CSV even when qualification fails
+        if: always()
+        run: |
+          mkdir -p evidence
+          if test -f build/branching-pc-benchmark.csv; then cp build/branching-pc-benchmark.csv evidence/branching-pc-benchmark.csv; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: branching-pc-${{ matrix.openmp }}
+          path: evidence/
+          if-no-files-found: warn
