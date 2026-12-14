@@ -51,17 +51,10 @@ jobs:
           git -C cardio0d-pinned rev-parse HEAD > evidence/cardio0d-commit.txt
           sha256sum include/eoncardio1d/{DirectionalBaseCache,PressureCouplingColumns,CoupledSchur,VesselBlockPreconditioner,NetworkResidual,MonolithicBE,CoupledNetwork,ReconstructionTangent,PortTangent}.hpp CoupledNetwork.cpp CMakeLists.txt tests/{frozen_coupling_columns,native_frozen_coupling,native_monolithic_be}.cpp > evidence/source-sha256.txt
           set -o pipefail
-          ctest --test-dir build -R '^(frozen-coupling-columns|native-frozen-coupling|native-monolithic-be) --output-on-failure -V 2>&1 | tee evidence/pc.log
+          ctest --test-dir build -R '^(frozen-coupling-columns|native-frozen-coupling|native-monolithic-be)$' --output-on-failure -V 2>&1 | tee evidence/pc.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: frozen-coupling-${{ matrix.openmp }}
-          path: evidence/
-          if-no-files-found: warn
- --output-on-failure -V 2>&1 | tee evidence/pc.log
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: coupled-schur-${{ matrix.openmp }}
           path: evidence/
           if-no-files-found: warn
