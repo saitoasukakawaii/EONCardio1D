@@ -4,6 +4,7 @@
 #include "Exchange.hpp"
 #include "PressureWaveform.hpp"
 #include "VenousValve.hpp"
+#include "StenosisCoupling.hpp"
 #include "LocalTime.hpp"
 #include "TerminalLoad.hpp"
 #include <memory>
@@ -24,12 +25,20 @@ struct ValveResult {
     ValveSample last;
     double forwardVolume=0, dissipatedHeadWork=0, openDuration=0;
 };
+// Signed axial transfer and separated inertial/resistive work over a window.
+struct StenosisResult {
+    std::size_t node=0;
+    StenosisSample last{};
+    double signedVolume=0, dissipatedWork=0, storageChange=0, backwardEulerDefect=0;
+    double headWork=0;
+};
 struct StepResult {
     double startTime, endTime, volumeBefore, volumeAfter;
     double outwardVolume, volumeResidual; // V_after - V_before + outwardVolume
     std::vector<PortResult> ports;
     std::size_t substeps=0;
     std::vector<ValveResult> valves; // stateless internal check valves
+    std::vector<StenosisResult> stenoses; // opt-in stateful arterial junctions
     PortWindowExchange exchange(std::size_t k) const {
         const auto& p=ports.at(k);
         return {startTime,endTime,p.outwardVolume,p.meanPressure,p.outwardPressureWork};
@@ -89,7 +98,7 @@ public:
     // shared microtick node solves, separately integrated A/Q boundary fluxes.
     // Elastic vessels with stateless internal check valves and held external
     // conditions. No higher order or stability claim beyond the tested regime.
-    // Entire window rolls back. Viscoelastic local stepping remains unsupported.
+    // Entire window rolls back. Viscoelastic and stenosis local stepping remain unsupported.
     bool supportsLocalTime() const;
     // Sample an affine external pressure at each shared microtick midpoint.
     // Local Hancock predictors remain frozen; not a second-order LTS claim.
