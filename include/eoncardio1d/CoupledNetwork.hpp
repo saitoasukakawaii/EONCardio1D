@@ -10,6 +10,7 @@
 #include "NetworkResidual.hpp"
 #include "PortTangent.hpp"
 #include "ImplicitBlocks.hpp"
+#include "VesselBlockPreconditioner.hpp"
 #include <memory>
 #include <span>
 #include <string>
@@ -193,6 +194,7 @@ public:
         std::span<const PortCommand> commands,std::span<const double> direction,
         std::span<const CellPortCommandDirection> commandDirections);
     CellBlockJacobi cellBlockJacobi(std::span<const double> state,double dt) const;
+    VesselBlockTridiagonal vesselBlockTridiagonal(std::span<const double> state,double dt) const;
     // Strong output guarantee: output is unchanged on any failure.
     // Swapping completed buffers permits reuse with a persistent output.
     void evaluateInto(std::span<const double> state,

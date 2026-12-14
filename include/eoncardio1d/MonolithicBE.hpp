@@ -32,6 +32,7 @@ template<class ResidualNetwork>
 StoragePortBinding storagePort(const ResidualNetwork& model,std::size_t portNode,const std::string& node){
     return {portNode,model.dof("P_"+node),model.dof("V_"+node)};
 }
+enum class MonolithicPreconditioner { cellJacobi, vesselTridiagonal };
 struct MonolithicVolumeAudit {double change1DMl,change0DMl,externalMl,defectMl,scaleMl;};
 class MonolithicBE {
     std::unique_ptr<CellResidualEvaluator> evaluator_;
@@ -136,11 +137,24 @@ public:
             out.insert(out.end(),z.begin(),z.end());return out;
         };
     }
-    AnalyticNewtonResult solve(Vector guess,const Vector& xScale,double tolerance=1e-10,const KrylovOptions& options={}){
+    PhysicalInverse freezeVesselTridiagonal(const Vector& x)const{
+        if(!admissible(x))throw std::runtime_error("inadmissible vessel preconditioner state");
+        auto cells=evaluator_->vesselBlockTridiagonal(std::span<const double>(x).first(n1()),dt_);
+        auto J=zeroJacobian(zpart(x));const auto n=n1(),m=n0();
+        return [cells=std::move(cells),J=std::move(J),n,m](const Vector& rhs){
+            finiteVector(rhs,n+m);auto out=cells.apply(std::span<const double>(rhs).first(n));
+            const auto z=solveDense(J,Vector(rhs.begin()+n,rhs.end()));
+            out.insert(out.end(),z.begin(),z.end());return out;
+        };
+    }
+    AnalyticNewtonResult solve(Vector guess,const Vector& xScale,double tolerance=1e-10,const KrylovOptions& options={},
+                               MonolithicPreconditioner pc=MonolithicPreconditioner::cellJacobi){
+        if(pc!=MonolithicPreconditioner::cellJacobi&&pc!=MonolithicPreconditioner::vesselTridiagonal)
+            throw std::invalid_argument("unknown monolithic preconditioner");
         return analyticNewtonKrylov(std::move(guess),xScale,scale_,
             [&](const Vector& x){return residual(x);},
             [&](const Vector& x,const Vector& d){return jvp(x,d);},
-            [&](const Vector& x){return freezeBlockJacobi(x);},
+            [&](const Vector& x){return pc==MonolithicPreconditioner::cellJacobi?freezeBlockJacobi(x):freezeVesselTridiagonal(x);},
             [&](const Vector& x){return admissible(x);},tolerance,options);
     }
     MonolithicVolumeAudit audit(const Vector& x)const{
