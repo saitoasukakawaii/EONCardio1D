@@ -2,6 +2,7 @@
 #include "VesselPlan.h"
 #include "eoncardio1d/JunctionAudit.hpp"
 #include "eoncardio1d/JunctionHistory.hpp"
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <cstdint>
@@ -587,6 +588,117 @@ StepResult CoupledNetwork::trialImpl(double dt, std::span<const PortCommand> com
         i.trial->volume=result.volumeAfter; i.trial->maxDt=limit;
         return result;
     } catch (...) { rollback(); throw; }
+}
+CellResidualLayout CoupledNetwork::cellResidualLayout() const {
+    std::vector<CellResidualBlock> blocks;
+    blocks.reserve(impl->plan->view().size());
+    for(const auto* v:impl->plan->view())
+        blocks.push_back({v->name,static_cast<std::size_t>(v->M),v->dx});
+    return CellResidualLayout(std::move(blocks));
+}
+std::vector<double> CoupledNetwork::committedCellState() const {
+    if(hasTrial())throw std::logic_error("cell state requires accepted network");
+    const auto layout=cellResidualLayout();
+    std::vector<double> state(layout.size());
+    for(std::size_t k=0;k<layout.blocks().size();++k) {
+        const auto& b=layout.blocks()[k];const auto& v=*impl->plan->view()[k];
+        std::copy(v.Aold.begin(),v.Aold.end(),state.begin()+b.areaOffset);
+        std::copy(v.Qold.begin(),v.Qold.end(),state.begin()+b.flowOffset);
+    }
+    layout.validateState(state);
+    return state;
+}
+bool CoupledNetwork::supportsCellResidual() const {
+#if defined(USE_TRANSPORT) || defined(USE_ADIOS2)
+    return false;
+#else
+    if(!impl->valves.empty())return false;
+    for(const auto* v:impl->plan->view())if(v->visco)return false;
+    for(const auto& n:impl->nodes) {
+        if(n.boundaryType==NodeBase::COUPLED)continue;
+        if(n.boundaryType!=NodeBase::NONE&&n.boundaryType!=NodeBase::JUNCTIONRESISTANCE)return false;
+        // Require the existing conservative refinement on interior junctions.
+        if(!impl->conservativeJunctions)return false;
+    }
+    return true;
+#endif
+}
+CellSpatialRhs CoupledNetwork::evaluateCellRhs(std::span<const double> state,
+    std::span<const PortCommand> commands) const {
+    if(hasTrial())throw std::logic_error("residual evaluation requires accepted network");
+    if(!supportsCellResidual())throw std::invalid_argument("unsupported cell residual network");
+    const auto layout=cellResidualLayout();layout.validateState(state);
+    if(commands.size()!=ports().size())throw std::invalid_argument("one residual command per port required");
+    std::vector<const PortCommand*> ordered(ports().size(),nullptr);
+    for(const auto& command:commands) {
+        const auto pos=std::find_if(ports().begin(),ports().end(),
+            [&](const PortInfo& p){return p.node==command.node;});
+        if(pos==ports().end()||ordered[pos-ports().begin()]||!std::isfinite(command.value)||
+           (command.control!=Control::pressure&&command.control!=Control::outflow))
+            throw std::invalid_argument("invalid residual pressure/flow command");
+        ordered[pos-ports().begin()]=&command;
+    }
+    // Reference implementation: own all mutable vessel and node fields in
+    // an isolated clone. A reusable scratch context is a later optimization.
+    auto scratch=cloneCommitted();auto& i=*scratch->impl;
+    std::size_t maxCells=0;
+    for(const auto& b:layout.blocks())maxCells=std::max(maxCells,b.cells);
+    Workspace work(maxCells);
+    auto checkFace=[](const Artery& v,double a,double q,int face){
+        if(!std::isfinite(a)||a<=0.||!std::isfinite(q))
+            throw std::runtime_error("invalid residual reconstructed face");
+        const double c=v.getWaveSpeed(a,v.A0Interface[face],v.betaInterface[face],v.rho);
+        if(!std::isfinite(c)||c<=0.||!(std::abs(q/a)<c))
+            throw std::runtime_error("residual requires subcritical reconstructed faces");
+    };
+    for(std::size_t k=0;k<layout.blocks().size();++k) {
+        const auto& b=layout.blocks()[k];auto& v=*i.plan->view()[k];
+        std::copy_n(state.begin()+b.areaOffset,b.cells,v.Aold.begin());
+        std::copy_n(state.begin()+b.flowOffset,b.cells,v.Qold.begin());
+        for(std::size_t j=0;j<b.cells;++j) {
+            const double a=v.Aold[j],q=v.Qold[j];
+            const double c=v.getWaveSpeed(a,v.A0[j],v.beta[j],v.rho);
+            if(!std::isfinite(c)||c<=0.||!(std::abs(q/a)<c))
+                throw std::runtime_error("residual requires subcritical cell states");
+        }
+        // dt=0 disables the Hancock time predictor, not spatial MUSCL.
+        v.reconstructCellBoundaryValue(v.Qold,v.Aold,
+#ifdef USE_TRANSPORT
+            v.Psi,
+#endif
+            0.,work.reconstruction);
+        for(int j=0;j<v.M;++j) {
+            checkFace(v,v.cellAl_hat[j],v.cellQl_hat[j],j);
+            checkFace(v,v.cellAr_hat[j],v.cellQr_hat[j],j+1);
+        }
+    }
+    auto clock=i.clock;clock.dt=0.;
+    solveNodesInTeam(i.plan->data(),i.nodes,clock,{},true);
+    if(i.conservativeJunctions)refineInternalNodes(*i.plan,i.nodes);
+    auditInternalNodes(*i.plan,i.nodes,0.,i.clock.CFL);
+    CellSpatialRhs result;result.rhs.resize(layout.size());result.ports.reserve(ports().size());
+    std::vector<double> outward;outward.reserve(ports().size());
+    for(std::size_t k=0;k<i.ports.size();++k) {
+        const auto sample=resolve(*i.plan->view()[i.vesselIds[k]],i.ports[k].end,*ordered[k]);
+        result.ports.push_back(sample);outward.push_back(sample.outflow);
+    }
+    for(std::size_t k=0;k<layout.blocks().size();++k) {
+        const auto& b=layout.blocks()[k];auto& v=*i.plan->view()[k];
+        // Same native HLL flux and spatial source assembly as solverEuler,
+        // with no time predictor and no mutation of the candidate cell state.
+        v.RHS(v.Qold,v.Aold,
+#ifdef USE_TRANSPORT
+            v.Psi,
+#endif
+            0.,0,work.euler);
+        std::copy_n(work.euler.RHSA.begin(),b.cells,result.rhs.begin()+b.areaOffset);
+        std::copy_n(work.euler.RHSQ.begin(),b.cells,result.rhs.begin()+b.flowOffset);
+    }
+    layout.validateVector(result.rhs);
+    result.mass=spatialMassBalance(layout,result.rhs,outward);
+    if(std::abs(result.mass.defect)>1e-15+1e-10*result.mass.scale)
+        throw std::runtime_error("cell residual finite-volume mass balance failed");
+    return result;
 }
 std::vector<VesselCfl> CoupledNetwork::committedCfl() const {
     if(hasTrial())throw std::logic_error("CFL diagnostics require committed state");
