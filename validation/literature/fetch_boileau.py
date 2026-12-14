@@ -47,7 +47,10 @@ def acquire(output):
             raise ValueError("missing publisher checksum")
         if target.exists():
             raise ValueError("duplicate source filename")
-        with urllib.request.urlopen(item["downloadUrl"], timeout=120) as source, target.open("xb") as dest:
+        url = item.get("download_url") or item.get("downloadUrl")
+        if not isinstance(url, str) or not url.startswith("https://"):
+            raise ValueError("missing secure publisher download URL")
+        with urllib.request.urlopen(url, timeout=120) as source, target.open("xb") as dest:
             while True:
                 block = source.read(1024 * 1024)
                 if not block:
