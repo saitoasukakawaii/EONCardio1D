@@ -46,3 +46,7 @@ See [qualification-matrix.json](qualification-matrix.json) for the exact indepen
     cmake --build build-literature --target literature-harmonic-network literature-configured-closed-loop literature-published-network --parallel 2
 
 Do not merge this PR as a fully qualified literature release. Full native builds and CI are pending; raw author input mapping and original-paper waveforms are still blocking publication-specific closure.
+
+## Source upload and independent references
+
+See [UPLOADS.md](UPLOADS.md) for exact missing original data, DOI links, offline archive intake and local verification (10 new independent tests passed). `kroon_reference.py` is not integrated into the production solver. `spatial_metrics.py` supports the single-pulse spatial comparison after source mapping. No published waveform closure is claimed.
