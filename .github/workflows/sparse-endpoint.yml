@@ -21,6 +21,7 @@ on:
       - 'tests/sparse_junction_correction.cpp'
       - 'tests/native_sparse_junction.cpp'
       - 'tests/native_monolithic_be.cpp'
+      - 'tests/junction_tangent.cpp'
       - 'CMakeLists.txt'
       - '.github/workflows/sparse-endpoint.yml'
   workflow_dispatch:
@@ -60,15 +61,15 @@ jobs:
       - name: Configure and build strict benchmark
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DHREATS_BUILD_TESTS=ON -DHREATS_NATIVE=OFF -DHREATS_STRICT_FP=ON -DEONCARDIO1D_ALLOW_FETCH_DEPS=OFF -DCMAKE_DISABLE_FIND_PACKAGE_Eigen3=TRUE -DUSE_OpenMP=${{ matrix.openmp }} -DEONCARDIO0D_SOURCE_DIR=$PWD/cardio0d-pinned -DEONCARDIO0D_NUMERIC_ONLY=ON
-          cmake --build build --target sparse-junction-correction-check native-sparse-junction-check native-monolithic-be-check vessel-block-preconditioner-check --parallel 2
+          cmake --build build --target sparse-junction-correction-check native-sparse-junction-check native-monolithic-be-check vessel-block-preconditioner-check junction-tangent-check --parallel 2
       - name: Record numerical receipts
         run: |
           set -euo pipefail
           mkdir -p evidence
           git rev-parse HEAD > evidence/commit.txt
           git -C cardio0d-pinned rev-parse HEAD > evidence/cardio0d-commit.txt
-          sha256sum include/eoncardio1d/{SparseEndpointLU,SparseJunctionCorrection,VesselBlockPreconditioner,MonolithicBE,JunctionCorrection,CoupledSchur,NetworkResidual,FrozenLinearBenchmark,NewtonKrylov,PressureCouplingColumns,JunctionTangent,CoupledNetwork}.hpp CoupledNetwork.cpp CMakeLists.txt tests/{sparse_junction_correction,native_sparse_junction,native_monolithic_be}.cpp > evidence/source-sha256.txt
-          ctest --test-dir build -R '^(sparse-junction-correction|native-sparse-junction|native-monolithic-be|vessel-block-preconditioner)$' --output-on-failure -V 2>&1 | tee evidence/sparse.log
+          sha256sum include/eoncardio1d/{SparseEndpointLU,SparseJunctionCorrection,VesselBlockPreconditioner,MonolithicBE,JunctionCorrection,CoupledSchur,NetworkResidual,FrozenLinearBenchmark,NewtonKrylov,PressureCouplingColumns,JunctionTangent,CoupledNetwork}.hpp CoupledNetwork.cpp CMakeLists.txt tests/{sparse_junction_correction,native_sparse_junction,native_monolithic_be,junction_tangent}.cpp > evidence/source-sha256.txt
+          ctest --test-dir build -R '^(sparse-junction-correction|native-sparse-junction|native-monolithic-be|vessel-block-preconditioner|junction-tangent)$' --output-on-failure -V 2>&1 | tee evidence/sparse.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

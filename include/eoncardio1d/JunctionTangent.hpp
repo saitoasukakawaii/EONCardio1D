@@ -60,12 +60,24 @@ inline JunctionDirection linearizeJunctionSample(std::span<const JunctionDirecti
     auditJunction(std::span<const JunctionFace>(audit.data(),faces.size()),{1e-10,1e-18,1e-10,1e-9});
     JunctionDirection out;out.count=faces.size();out.dHead=static_cast<double>(weighted/weights);
     if(!std::isfinite(out.dHead))throw std::runtime_error("nonfinite junction head direction");
+    // adm_j*(b_j-dHead) loses the small differential flow when nearly
+    // equal b_j share a much larger common head direction. Eliminate the
+    // head before rounding instead: dq_j=sum_k adm_j*adm_k*(b_j-b_k)/sum(adm).
+    // Each pair contributes equal and opposite flow, including an exact
+    // zero for common-mode directions. No conservation tolerance is relaxed.
+    std::array<long double,4> flow{};
+    for(std::size_t j=0;j<faces.size();++j)for(std::size_t k=j+1;k<faces.size();++k){
+        const long double exchange=(static_cast<long double>(adm[j])/weights)*adm[k]*
+            (static_cast<long double>(b[j])-b[k]);
+        flow[j]+=exchange;flow[k]-=exchange;
+    }
     long double mass=0.,scale=0.;
     for(std::size_t j=0;j<faces.size();++j){
-        const double dq=adm[j]*(b[j]-out.dHead);
+        const double dq=static_cast<double>(flow[j]);
         out.faces[j]=direction(faces[j],dq);mass+=dq;scale+=std::abs(dq);
     }
-    if(std::abs(mass)>1e-24L+1e-12L*scale)throw std::runtime_error("junction tangent mass balance failed");
+    if(!std::isfinite(mass)||!std::isfinite(scale)||std::abs(mass)>1e-24L+1e-12L*scale)
+        throw std::runtime_error("junction tangent mass balance failed");
     return out;
 }
 
