@@ -1,0 +1,185 @@
+{
+  "schema": 1,
+  "scope": "LITVAL-01 through 16: all tasks remain separately qualified; no synthetic-to-literature promotion",
+  "stages": [
+    {
+      "id": "LITVAL-01",
+      "task": "Author archive + closed loop reference",
+      "required": [
+        "publisher_archive",
+        "native_linear_closed_loop"
+      ],
+      "state": "partial",
+      "notes": "reference resolution checked previously; native and archive CI required"
+    },
+    {
+      "id": "LITVAL-02",
+      "task": "Boileau single pulse",
+      "doi": "10.1002/cnm.2732",
+      "required": [
+        "author_input_audit",
+        "author_waveforms",
+        "native_resolution_series"
+      ],
+      "state": "blocked_author_mapping"
+    },
+    {
+      "id": "LITVAL-03",
+      "task": "Boileau CCA",
+      "doi": "10.1002/cnm.2732",
+      "required": [
+        "author_input_audit",
+        "author_waveforms",
+        "native_resolution_series"
+      ],
+      "state": "blocked_author_mapping"
+    },
+    {
+      "id": "LITVAL-04",
+      "task": "Boileau upper thoracic aorta",
+      "doi": "10.1002/cnm.2732",
+      "required": [
+        "author_input_audit",
+        "author_waveforms",
+        "native_resolution_series"
+      ],
+      "state": "blocked_author_mapping"
+    },
+    {
+      "id": "LITVAL-05",
+      "task": "Boileau iliac bifurcation",
+      "doi": "10.1002/cnm.2732",
+      "required": [
+        "author_input_audit",
+        "author_waveforms",
+        "native_resolution_series"
+      ],
+      "state": "blocked_author_mapping"
+    },
+    {
+      "id": "LITVAL-06",
+      "task": "Matthys 37 silicone arterial branches",
+      "doi": "10.1016/j.jbiomech.2007.05.027",
+      "required": [
+        "author_input_audit",
+        "experimental_waveforms",
+        "native_resolution_series"
+      ],
+      "state": "blocked_author_mapping",
+      "notes": "v12 4/2mm Q gate not closed"
+    },
+    {
+      "id": "LITVAL-07",
+      "task": "Original ADAN benchmark",
+      "doi": "10.1002/cnm.2732",
+      "required": [
+        "author_input_audit",
+        "author_waveforms",
+        "native_resolution_series"
+      ],
+      "state": "blocked_author_mapping",
+      "notes": "supplied 77-segment network is not an authenticated author dataset"
+    },
+    {
+      "id": "LITVAL-08",
+      "task": "Reymond systemic arterial tree",
+      "doi": "10.1152/ajpheart.00037.2009",
+      "required": [
+        "author_input_audit",
+        "wall_and_friction_law_equivalence",
+        "author_waveforms",
+        "native_resolution_series"
+      ],
+      "state": "blocked_model_equivalence",
+      "notes": "Witzig-Womersley friction and nonlinear viscoelastic wall cannot be silently replaced by elastic Poiseuille"
+    },
+    {
+      "id": "LITVAL-09",
+      "task": "RCR frequency domain",
+      "required": [
+        "native_terminal_frequency",
+        "native_harmonic_tube"
+      ],
+      "state": "partial",
+      "notes": "isolated local RCR nine cases passed; full network CI pending"
+    },
+    {
+      "id": "LITVAL-10",
+      "task": "1D–0D multiport branching",
+      "required": [
+        "native_harmonic_y",
+        "native_arterial_y"
+      ],
+      "state": "implemented_unexecuted"
+    },
+    {
+      "id": "LITVAL-11",
+      "task": "Kroon 60 arteries",
+      "doi": "10.1155/2012/156094",
+      "required": [
+        "author_input_audit",
+        "pressure_area_and_friction_equivalence",
+        "author_waveforms",
+        "native_resolution_series"
+      ],
+      "state": "blocked_model_equivalence"
+    },
+    {
+      "id": "LITVAL-12",
+      "task": "Four-chamber heart and arterial tree",
+      "required": [
+        "native_arterial_y",
+        "periodic_arterial_y",
+        "time_space_refinement"
+      ],
+      "state": "implemented_unexecuted"
+    },
+    {
+      "id": "LITVAL-13",
+      "task": "Heart, systemic artery and vein closed loop",
+      "required": [
+        "native_arterial_venous_y",
+        "periodic_arterial_venous_y",
+        "time_space_refinement"
+      ],
+      "state": "implemented_unexecuted"
+    },
+    {
+      "id": "LITVAL-14",
+      "task": "Mynard entire adult circulation",
+      "doi": "10.1007/s10439-015-1313-8",
+      "required": [
+        "author_input_audit",
+        "full_anatomy_and_wall_laws",
+        "author_waveforms",
+        "native_resolution_series"
+      ],
+      "state": "blocked_author_mapping",
+      "notes": "synthetic systemic-pulmonary case does not reproduce full cerebral/coronary/portal network; consult 2016 erratum"
+    },
+    {
+      "id": "LITVAL-15",
+      "task": "Disease/parameter perturbations",
+      "required": [
+        "native_high_resistance",
+        "native_stiff_artery",
+        "periodic_parameter_sweeps",
+        "published_disease_reference"
+      ],
+      "state": "implemented_unexecuted",
+      "notes": "25% synthetic changes only, no patient/disease accuracy"
+    },
+    {
+      "id": "LITVAL-16",
+      "task": "Cross-repository qualification",
+      "required": [
+        "pinned_cardio0d",
+        "pinned_cardio1d",
+        "pinned_coupling",
+        "independent_cross_backend_audit",
+        "all_01_15_pass"
+      ],
+      "state": "blocked_prior_gates"
+    }
+  ]
+}
