@@ -49,7 +49,9 @@ def independent_work(counts, current, limits):
     # Reconstruct the dyadic powers directly, without calling either planner.
     if not counts or not (set(counts) == set(current) == set(limits)):
         raise ValueError('incompatible count/CFL maps')
-    dt = {k: limits[k] * (current[k] / counts[k]) for k in counts}
+    # Match the planner's multiply-then-divide floating-point convention at
+    # discontinuous dyadic boundaries, not its implementation.
+    dt = {k: limits[k] * current[k] / counts[k] for k in counts}
     floor = min(dt.values())
     if not math.isfinite(floor) or floor <= 0:
         raise ValueError('invalid predicted CFL')
