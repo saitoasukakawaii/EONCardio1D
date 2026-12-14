@@ -1,6 +1,7 @@
 #pragma once
 #include "CoupledNetwork.hpp"
 #include "AnalyticNewton.hpp"
+#include "CoupledSchur.hpp"
 #include <functional>
 #include <map>
 #include <set>
@@ -32,7 +33,7 @@ template<class ResidualNetwork>
 StoragePortBinding storagePort(const ResidualNetwork& model,std::size_t portNode,const std::string& node){
     return {portNode,model.dof("P_"+node),model.dof("V_"+node)};
 }
-enum class MonolithicPreconditioner { cellJacobi, vesselTridiagonal };
+enum class MonolithicPreconditioner { cellJacobi, vesselTridiagonal, vesselSchur };
 struct MonolithicVolumeAudit {double change1DMl,change0DMl,externalMl,defectMl,scaleMl;};
 class MonolithicBE {
     std::unique_ptr<CellResidualEvaluator> evaluator_;
@@ -128,33 +129,76 @@ public:
     PhysicalInverse freezeBlockJacobi(const Vector& x)const{
         if(!admissible(x))throw std::runtime_error("inadmissible block Jacobi state");
         auto cells=evaluator_->cellBlockJacobi(std::span<const double>(x).first(n1()),dt_);
-        auto J=zeroJacobian(zpart(x));const auto n=n1(),m=n0();
-        // Small dense 0D diagonal block. Cross-domain terms are retained
-        // only in JVP. Baseline refactors the small block on each apply.
-        return [cells=std::move(cells),J=std::move(J),n,m](const Vector& rhs){
+        CachedDenseLU factor(zeroJacobian(zpart(x)));const auto n=n1(),m=n0();
+        // Freeze the small 0D factor once per Newton iteration.
+        return [cells=std::move(cells),factor=std::move(factor),n,m](const Vector& rhs){
             finiteVector(rhs,n+m);auto out=cells.apply(std::span<const double>(rhs).first(n));
-            const auto z=solveDense(J,Vector(rhs.begin()+n,rhs.end()));
+            const auto z=factor.solve(Vector(rhs.begin()+n,rhs.end()));
             out.insert(out.end(),z.begin(),z.end());return out;
         };
     }
     PhysicalInverse freezeVesselTridiagonal(const Vector& x)const{
         if(!admissible(x))throw std::runtime_error("inadmissible vessel preconditioner state");
         auto cells=evaluator_->vesselBlockTridiagonal(std::span<const double>(x).first(n1()),dt_);
-        auto J=zeroJacobian(zpart(x));const auto n=n1(),m=n0();
-        return [cells=std::move(cells),J=std::move(J),n,m](const Vector& rhs){
+        CachedDenseLU factor(zeroJacobian(zpart(x)));const auto n=n1(),m=n0();
+        return [cells=std::move(cells),factor=std::move(factor),n,m](const Vector& rhs){
             finiteVector(rhs,n+m);auto out=cells.apply(std::span<const double>(rhs).first(n));
-            const auto z=solveDense(J,Vector(rhs.begin()+n,rhs.end()));
+            const auto z=factor.solve(Vector(rhs.begin()+n,rhs.end()));
             out.insert(out.end(),z.begin(),z.end());return out;
         };
     }
+    // Extract the pressure columns and endpoint-stencil columns once at the
+    // frozen Newton state. In the current fixed-material residual, only
+    // external pressure commands couple 0D to 1D, and port outflow depends
+    // on at most two cells at its endpoint (including legacy reconstruction).
+    // Do not treat these blocks as exact for a future wider stencil or stateful port.
+    PhysicalInverse freezeVesselSchur(const Vector& x){
+        if(!admissible(x))throw std::runtime_error("inadmissible Schur state");
+        const auto n=n1(),m=n0();
+        auto cells=evaluator_->vesselBlockTridiagonal(std::span<const double>(x).first(n),dt_);
+        auto d=zeroJacobian(zpart(x));
+        std::set<std::size_t> pressures,endpoints;
+        for(const auto& binding:bindings_)pressures.insert(binding.pressure);
+        const auto& blocks=evaluator_->layout().blocks();
+        for(const auto& port:evaluator_->ports()){
+            const auto it=std::find_if(blocks.begin(),blocks.end(),
+                [&](const CellResidualBlock& b){return b.label==port.vessel;});
+            if(it==blocks.end())throw std::logic_error("missing Schur endpoint vessel");
+            const auto count=std::min(std::size_t{2},it->cells);
+            for(std::size_t j=0;j<count;++j){
+                const auto k=port.end==End::inlet?j:it->cells-1-j;
+                endpoints.insert(it->areaOffset+k);endpoints.insert(it->flowOffset+k);
+            }
+        }
+        std::vector<SchurEntry> b,c;Vector direction(n+m,0.);
+        // Replace D's active pressure columns with the complete analytic
+        // coupled JVP, including direct pressure-to-outflow feedback.
+        for(auto j:pressures){
+            direction[n+j]=1.;const auto column=jvp(x,direction);direction[n+j]=0.;
+            for(std::size_t i=0;i<n;++i)if(column[i]!=0.)b.push_back({i,j,column[i]});
+            for(std::size_t i=0;i<m;++i)d[i][j]=column[n+i];
+        }
+        for(auto j:endpoints){
+            direction[j]=1.;const auto column=jvp(x,direction);direction[j]=0.;
+            for(std::size_t i=0;i<m;++i)if(column[n+i]!=0.)c.push_back({i,j,column[n+i]});
+        }
+        FrozenCoupledSchur factor([cells=std::move(cells)](const Vector& r){return cells.apply(r);},
+            SparseCouplingBlock(n,m,std::move(b)),SparseCouplingBlock(m,n,std::move(c)),std::move(d));
+        return [factor=std::move(factor)](const Vector& rhs){return factor.apply(rhs);};
+    }
     AnalyticNewtonResult solve(Vector guess,const Vector& xScale,double tolerance=1e-10,const KrylovOptions& options={},
                                MonolithicPreconditioner pc=MonolithicPreconditioner::cellJacobi){
-        if(pc!=MonolithicPreconditioner::cellJacobi&&pc!=MonolithicPreconditioner::vesselTridiagonal)
+        if(pc!=MonolithicPreconditioner::cellJacobi&&pc!=MonolithicPreconditioner::vesselTridiagonal&&
+           pc!=MonolithicPreconditioner::vesselSchur)
             throw std::invalid_argument("unknown monolithic preconditioner");
         return analyticNewtonKrylov(std::move(guess),xScale,scale_,
             [&](const Vector& x){return residual(x);},
             [&](const Vector& x,const Vector& d){return jvp(x,d);},
-            [&](const Vector& x){return pc==MonolithicPreconditioner::cellJacobi?freezeBlockJacobi(x):freezeVesselTridiagonal(x);},
+            [&](const Vector& x){
+                if(pc==MonolithicPreconditioner::cellJacobi)return freezeBlockJacobi(x);
+                if(pc==MonolithicPreconditioner::vesselTridiagonal)return freezeVesselTridiagonal(x);
+                return freezeVesselSchur(x);
+            },
             [&](const Vector& x){return admissible(x);},tolerance,options);
     }
     MonolithicVolumeAudit audit(const Vector& x)const{
