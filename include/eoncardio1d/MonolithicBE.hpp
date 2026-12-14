@@ -147,43 +147,21 @@ public:
             out.insert(out.end(),z.begin(),z.end());return out;
         };
     }
-    // Extract the pressure columns and endpoint-stencil columns once at the
-    // frozen Newton state. In the current fixed-material residual, only
-    // external pressure commands couple 0D to 1D, and port outflow depends
-    // on at most two cells at its endpoint (including legacy reconstruction).
-    // Do not treat these blocks as exact for a future wider stencil or stateful port.
+    // Local endpoint columns replace the full-network basis JVP sweep.
+    // The actual Krylov operator remains the full coupled analytic JVP.
     PhysicalInverse freezeVesselSchur(const Vector& x){
         if(!admissible(x))throw std::runtime_error("inadmissible Schur state");
         const auto n=n1(),m=n0();
         auto cells=evaluator_->vesselBlockTridiagonal(std::span<const double>(x).first(n),dt_);
-        auto d=zeroJacobian(zpart(x));
-        std::set<std::size_t> pressures,endpoints;
-        for(const auto& binding:bindings_)pressures.insert(binding.pressure);
-        const auto& blocks=evaluator_->layout().blocks();
-        for(const auto& port:evaluator_->ports()){
-            const auto it=std::find_if(blocks.begin(),blocks.end(),
-                [&](const CellResidualBlock& b){return b.label==port.vessel;});
-            if(it==blocks.end())throw std::logic_error("missing Schur endpoint vessel");
-            const auto count=std::min(std::size_t{2},it->cells);
-            for(std::size_t j=0;j<count;++j){
-                const auto k=port.end==End::inlet?j:it->cells-1-j;
-                endpoints.insert(it->areaOffset+k);endpoints.insert(it->flowOffset+k);
-            }
-        }
-        std::vector<SchurEntry> b,c;Vector direction(n+m,0.);
-        // Replace D's active pressure columns with the complete analytic
-        // coupled JVP, including direct pressure-to-outflow feedback.
-        for(auto j:pressures){
-            direction[n+j]=1.;const auto column=jvp(x,direction);direction[n+j]=0.;
-            for(std::size_t i=0;i<n;++i)if(column[i]!=0.)b.push_back({i,j,column[i]});
-            for(std::size_t i=0;i<m;++i)d[i][j]=column[n+i];
-        }
-        for(auto j:endpoints){
-            direction[j]=1.;const auto column=jvp(x,direction);direction[j]=0.;
-            for(std::size_t i=0;i<m;++i)if(column[n+i]!=0.)c.push_back({i,j,column[n+i]});
-        }
+        const auto z=zpart(x);const auto cmd=commands(z);
+        auto d=zeroJacobian(z);
+        const auto columns=evaluator_->pressurePortColumns(std::span<const double>(x).first(n),cmd);
+        std::vector<PressureBindingIndices> indices;indices.reserve(bindings_.size());
+        for(const auto& b:bindings_)indices.push_back({b.pressure,b.volume});
+        auto blocks=assemblePressureCoupling(n,m,dt_,pressureToSI(1.),flowToMlPerSecond(1.),
+            columns,indices,std::move(d));
         FrozenCoupledSchur factor([cells=std::move(cells)](const Vector& r){return cells.apply(r);},
-            SparseCouplingBlock(n,m,std::move(b)),SparseCouplingBlock(m,n,std::move(c)),std::move(d));
+            std::move(blocks.b),std::move(blocks.c),std::move(blocks.d));
         return [factor=std::move(factor)](const Vector& rhs){return factor.apply(rhs);};
     }
     AnalyticNewtonResult solve(Vector guess,const Vector& xScale,double tolerance=1e-10,const KrylovOptions& options={},

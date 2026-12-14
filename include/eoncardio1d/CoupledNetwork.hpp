@@ -11,6 +11,8 @@
 #include "PortTangent.hpp"
 #include "ImplicitBlocks.hpp"
 #include "VesselBlockPreconditioner.hpp"
+#include "DirectionalBaseCache.hpp"
+#include "PressureCouplingColumns.hpp"
 #include <memory>
 #include <span>
 #include <string>
@@ -193,6 +195,12 @@ public:
     CellSpatialDirection evaluateDirection(std::span<const double> state,
         std::span<const PortCommand> commands,std::span<const double> direction,
         std::span<const CellPortCommandDirection> commandDirections);
+    // Exact-key cache is scoped to this nonreentrant evaluator.
+    DirectionalBaseStats directionalBaseStats() const noexcept;
+    // Local pressure-controlled port columns in ports() order, using the
+    // same zero-predictor native base. Does not assemble a full network JVP.
+    std::vector<PressurePortLinearization> pressurePortColumns(std::span<const double> state,
+        std::span<const PortCommand> commands);
     CellBlockJacobi cellBlockJacobi(std::span<const double> state,double dt) const;
     VesselBlockTridiagonal vesselBlockTridiagonal(std::span<const double> state,double dt) const;
     // Strong output guarantee: output is unchanged on any failure.
@@ -203,6 +211,8 @@ public:
 private:
     friend class CoupledNetwork;
     explicit CellResidualEvaluator(const CoupledNetwork& accepted);
+    const CellSpatialRhs& prepareDirectionalBase(std::span<const double> state,
+        std::span<const PortCommand> commands);
     struct Impl;
     std::unique_ptr<Impl> impl;
 };
