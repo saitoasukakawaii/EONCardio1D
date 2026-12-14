@@ -1012,6 +1012,19 @@ CellBlockJacobi CellResidualEvaluator::cellBlockJacobi(std::span<const double> s
     }
     return CellBlockJacobi(layout,std::move(blocks));
 }
+VesselBlockTridiagonal CellResidualEvaluator::vesselBlockTridiagonal(std::span<const double> state,double dt) const {
+    const auto& layout=impl->layout;layout.validateState(state);
+    const auto& i=*impl->scratch->impl;
+    std::vector<FrozenVesselCell> cells;cells.reserve(layout.size()/2);
+    for(std::size_t k=0;k<layout.blocks().size();++k){
+        const auto& b=layout.blocks()[k];auto& v=*i.plan->view()[k];
+        for(std::size_t j=0;j<b.cells;++j){
+            const double area=state[b.areaOffset+j],flow=state[b.flowOffset+j];
+            cells.push_back({area,flow/area,v.getWaveSpeed(area,v.A0[j],v.beta[j],v.rho),v.Cf});
+        }
+    }
+    return makeVesselBlockTridiagonal(layout,cells,dt);
+}
 StepResult CoupledNetwork::prepareCellBackwardEuler(double dt,std::span<const double> candidate,
     std::span<const PortCommand> commands,std::span<const double> residualScale,double tolerance){
     if(hasTrial())throw std::logic_error("BE preparation requires accepted network");
