@@ -27,10 +27,31 @@ int main()try{
             if(k+1<n)a.push_back({i,k+1,.3*s});
             if(k+3<n)a.push_back({i,k+3,.1*s});
         }
-        const SparseEndpointLU lu(n,a);maxFill=std::max(maxFill,lu.factorEntries());
+        const SparseEndpointLU lu(n,a),ordered(n,a,SparseEndpointLU::defaultMaxEntries,true);
+        maxFill=std::max(maxFill,lu.factorEntries());
         for(int q=0;q<3;++q){Vec x(n);for(std::size_t j=0;j<n;++j)x[j]=.7+.3*std::sin(.17*j+q);
             const auto b=product(n,a,x),y=lu.solve(b);worst=std::max(worst,error(x,y));
-            residual=std::max(residual,error(b,product(n,a,y)));require(y==lu.solve(b),"sparse LU replay changed");++luCases;}
+            residual=std::max(residual,error(b,product(n,a,y)));require(y==lu.solve(b),"sparse LU replay changed");
+            const auto reordered=ordered.solve(b);
+            worst=std::max(worst,error(x,reordered));residual=std::max(residual,error(b,product(n,a,reordered)));
+            require(reordered==ordered.solve(b),"ordered sparse LU replay changed");++luCases;}
+    }
+    // Disconnected graph, explicit zero, negative diagonal and row swaps.
+    // Scramble triplet order; both structural permutations must be stable.
+    std::vector<SchurEntry> disconnected{{0,1,2.},{1,0,3.},{1,1,.25},{2,2,-4.},
+        {3,4,5.},{4,3,6.},{4,4,.1},{0,4,0.}};
+    const Vec known{.2,-.3,.4,-.5,.6},disconnectedRhs=product(5,disconnected,known);
+    for(bool reorder:{false,true}){
+        const SparseEndpointLU f(5,disconnected,SparseEndpointLU::defaultMaxEntries,reorder);
+        std::reverse(disconnected.begin(),disconnected.end());
+        const SparseEndpointLU reversed(5,disconnected,SparseEndpointLU::defaultMaxEntries,reorder);
+        const auto y=f.solve(disconnectedRhs);
+        require(error(y,known)<1e-12&&error(product(5,disconnected,y),disconnectedRhs)<1e-12,
+            "packed disconnected solve accuracy");
+        require(y==reversed.solve(disconnectedRhs)&&f.factorEntries()==reversed.factorEntries(),
+            "packed factor depends on triplet order");
+        reject([&]{f.solve(Vec{1.});});
+        reject([&]{f.solve(Vec{1.,2.,3.,4.,std::numeric_limits<double>::quiet_NaN()});});
     }
     for(std::size_t vessels:{1u,2u,8u,65u,130u,513u})for(int topology=0;topology<2;++topology){
         constexpr std::size_t m=4;const auto n=vessels*m;
