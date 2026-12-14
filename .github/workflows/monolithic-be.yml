@@ -1,0 +1,67 @@
+name: Experimental monolithic BE qualification
+on:
+  pull_request:
+    branches: [main, dev/mono-network-jvp]
+    paths:
+      - 'CoupledNetwork.cpp'
+      - 'include/eoncardio1d/AnalyticNewton.hpp'
+      - 'include/eoncardio1d/ImplicitBlocks.hpp'
+      - 'include/eoncardio1d/MonolithicBE.hpp'
+      - 'include/eoncardio1d/CoupledNetwork.hpp'
+      - 'include/eoncardio1d/JunctionTangent.hpp'
+      - 'include/eoncardio1d/NetworkResidual.hpp'
+      - 'include/eoncardio1d/ReconstructionTangent.hpp'
+      - 'include/eoncardio1d/TerminalPortTangent.hpp'
+      - 'include/eoncardio1d/PortTangent.hpp'
+      - 'CMakeLists.txt'
+      - 'include/eoncardio1d/Port.hpp'
+      - 'include/eoncardio1d/SpatialTangent.hpp'
+      - 'include/VeinLaw.h'
+      - 'include/Artery.h'
+      - 'Artery.cpp'
+      - 'tests/native_monolithic_be.cpp'
+      - 'tests/analytic_newton.cpp'
+      - '.github/workflows/monolithic-be.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  port:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        openmp: ["OFF", "ON"]
+    env:
+      OMP_NUM_THREADS: '2'
+      OMP_DYNAMIC: 'FALSE'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: saitoasukakawaii/EONCardio0D
+          ref: bb85be415e600546023fa84f29c523e1dbc1fe3d
+          path: cardio0d-pinned
+          persist-credentials: false
+      - run: sudo apt-get -o Acquire::Retries=3 update && sudo apt-get -o Acquire::Retries=3 install -y gfortran pkg-config libyaml-cpp-dev libfftw3-dev
+      - name: Configure strict native reference
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DHREATS_BUILD_TESTS=ON -DHREATS_NATIVE=OFF -DHREATS_STRICT_FP=ON -DEONCARDIO1D_ALLOW_FETCH_DEPS=OFF -DCMAKE_DISABLE_FIND_PACKAGE_Eigen3=TRUE -DUSE_OpenMP=${{ matrix.openmp }} -DEONCARDIO0D_SOURCE_DIR=$PWD/cardio0d-pinned -DEONCARDIO0D_NUMERIC_ONLY=ON
+      - name: Build only port tangent tests
+        run: cmake --build build --target analytic-newton-check native-monolithic-be-check --parallel 2
+      - name: Audit actual native boundary states and fluxes
+        run: |
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/commit.txt
+          git -C cardio0d-pinned rev-parse HEAD > evidence/cardio0d-commit.txt
+          sha256sum CoupledNetwork.cpp include/eoncardio1d/{CoupledNetwork,AnalyticNewton,ImplicitBlocks,MonolithicBE,JunctionTangent,NetworkResidual}.hpp tests/{analytic_newton,native_monolithic_be}.cpp cardio0d-pinned/include/eoncardio0d/experimental/{implicit,residual_network}.hpp > evidence/source-sha256.txt
+          set -o pipefail
+          ctest --test-dir build -R '^(analytic-newton|native-monolithic-be)$' --output-on-failure -V 2>&1 | tee evidence/port.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: monolithic-be-${{ matrix.openmp }}
+          path: evidence/
+          if-no-files-found: warn
