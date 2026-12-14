@@ -24,8 +24,12 @@ The normal legacy node dispatch, common-head audit and conservative
 stateless refinement skip stenoses; each uses a dedicated pressure-loss
 audit instead. Check characteristic compatibility, actual wall law,
 subcriticality, face CFL, exact opposite outward flows and total head
-against the configured linear, quadratic and inertial loss. Only publish
-the qualified face states and update Qold after that audit. The enclosing
+against the configured linear, quadratic and inertial loss. The audit also
+independently verifies returned headDrop, resistiveDrop, inertialDrop,
+residual, analytic residualDerivative, and each local dissipated-work,
+storage-change and backward-Euler-defect term against the native wall law
+and coefficients. Only publish the qualified face states and update Qold
+after that audit. The enclosing
 vessel and node snapshots restore them together on replacement or failure
 (including a later external boundary failure).
 
