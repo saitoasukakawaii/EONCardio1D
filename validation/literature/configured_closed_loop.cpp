@@ -8,6 +8,8 @@
 #include <iomanip>
 #include <iostream>
 #include <limits>
+#include <tuple>
+#include <algorithm>
 using namespace eon::cardio1d;
 namespace fs=std::filesystem;
 namespace {
