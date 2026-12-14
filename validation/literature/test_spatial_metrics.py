@@ -17,4 +17,15 @@ class TestSpatial(unittest.TestCase):
     def test_zero_reference(self):
         r=compare_spatial([0,1],[0,0],[0,1],[0,0],0,1)
         self.assertIsNone(r['relative_l2']);self.assertIsNone(r['nrmse_pulse'])
+    def test_dg_step_one_sided(self):
+        r=compare_spatial([0,1,1,2],[0,0,2,2],[0,2],[1,1],0,2,reference_dg=True)
+        self.assertAlmostEqual(r['rmse_si'],1.)
+        self.assertAlmostEqual(r['relative_l2'],math.sqrt(.5))
+        self.assertAlmostEqual(r['signed_integral_error_si_m'],0.)
+    def test_dg_reject_invalid(self):
+        for x,y in (([0,1,1,1,2],[0,0,1,2,2]),([0,0,1],[0,1,2]),([0,2,1],[0,1,2])):
+            with self.assertRaises(ValueError):
+                compare_spatial(x,y,[0,2],[1,1],0,1,reference_dg=True)
+        with self.assertRaises(ValueError):
+            compare_spatial([0,1,1,2],[0,0,2,2],[0,2],[1,1],0,2)
 if __name__=='__main__':unittest.main()
