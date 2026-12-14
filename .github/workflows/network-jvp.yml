@@ -48,14 +48,7 @@ jobs:
           git rev-parse HEAD > evidence/commit.txt
           sha256sum CoupledNetwork.cpp include/eoncardio1d/{CoupledNetwork,JunctionTangent,NetworkResidual,ReconstructionTangent,SpatialTangent,PortTangent,TerminalPortTangent,StenosisCoupling}.hpp tests/{native_network_jvp,junction_tangent}.cpp CMakeLists.txt Artery.cpp > evidence/source-sha256.txt
           set -o pipefail
-          ctest --test-dir build -R '^(junction-tangent|native-network-jvp) --output-on-failure -V 2>&1 | tee evidence/port.log
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: network-jvp-${{ matrix.openmp }}
-          path: evidence/
-          if-no-files-found: warn
- --output-on-failure -V 2>&1 | tee evidence/port.log
+          ctest --test-dir build -R '^(junction-tangent|native-network-jvp)$' --output-on-failure -V 2>&1 | tee evidence/port.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
