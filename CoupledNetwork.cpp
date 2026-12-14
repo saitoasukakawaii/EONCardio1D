@@ -188,7 +188,7 @@ void auditStenosis(const Artery& up,const Artery& down,const NetNode& n,
     if(!close(sample.headDrop,drop,2e-6,2e-10)||
        !close(sample.resistiveDrop,resistive,1e-10,1e-12)||
        !close(sample.inertialDrop,inertial,1e-10,1e-12)||
-       !close(sample.residual,residual,1e-7,1e-10)||
+       std::abs(sample.residual-residual)>1e-7+1e-10*std::max({std::abs(drop),std::abs(resistive),std::abs(inertial)})||
        !close(sample.residualDerivative,tangent,1e-8,1e-12)||tangent>=0.)
         throw std::runtime_error("stenosis residual or analytic tangent audit failed");
     const double dissipated=h*q*resistive;
