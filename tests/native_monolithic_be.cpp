@@ -125,6 +125,9 @@ int main()try{
     const auto junction=problem.solve(x,xScale,1e-10,options,MonolithicPreconditioner::junctionSchur);
     for(std::size_t k=0;k<x.size();++k)
         require(std::abs(junction.nonlinear.x[k]-solved.nonlinear.x[k])<=2e-8*xScale[k],"zero-node junction Schur changed root");
+    const auto sparse=problem.solve(x,xScale,1e-10,options,MonolithicPreconditioner::junctionSparseSchur);
+    for(std::size_t k=0;k<x.size();++k)
+        require(std::abs(sparse.nonlinear.x[k]-solved.nonlinear.x[k])<=2e-8*xScale[k],"zero-node sparse junction Schur changed root");
     require(n.checkpointCommitted()==before&&z.x==zbefore,"solve mutated committed domain");
     const auto audit=problem.audit(solved.nonlinear.x);require(std::abs(audit.defectMl)<1e-7,"closed coupled volume");
     bool rejected=false;try{auto bad=solved.nonlinear.x;bad[0]*=1.01;problem.accept(n,z,bad);}
@@ -136,5 +139,5 @@ int main()try{
     rejected=false;try{problem.accept(n,z,solved.nonlinear.x);}catch(const std::logic_error&){rejected=true;}
     require(rejected,"stale coupled candidate accepted");
     std::cout<<std::setprecision(12)<<"native mono BE JVP_error="<<worst<<" volume_defect_ml="<<audit.defectMl
-        <<" Newton="<<solved.nonlinear.iterations<<" GMRES="<<solved.linearIterations<<" vessel_GMRES="<<vessel.linearIterations<<" schur_GMRES="<<schur.linearIterations<<" junction_GMRES="<<junction.linearIterations<<" rollback/commit PASS\n";return 0;
+        <<" Newton="<<solved.nonlinear.iterations<<" GMRES="<<solved.linearIterations<<" vessel_GMRES="<<vessel.linearIterations<<" schur_GMRES="<<schur.linearIterations<<" junction_GMRES="<<junction.linearIterations<<" sparse_GMRES="<<sparse.linearIterations<<" rollback/commit PASS\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

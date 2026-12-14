@@ -1,0 +1,77 @@
+name: Native sparse endpoint junction qualification
+on:
+  pull_request:
+    branches: [main, dev/mono-pc-benchmark]
+    paths:
+      - 'include/eoncardio1d/SparseEndpointLU.hpp'
+      - 'include/eoncardio1d/SparseJunctionCorrection.hpp'
+      - 'include/eoncardio1d/VesselBlockPreconditioner.hpp'
+      - 'include/eoncardio1d/MonolithicBE.hpp'
+      - 'include/eoncardio1d/JunctionCorrection.hpp'
+      - 'include/eoncardio1d/CoupledSchur.hpp'
+      - 'include/eoncardio1d/NetworkResidual.hpp'
+      - 'include/eoncardio1d/PressureCouplingColumns.hpp'
+      - 'include/eoncardio1d/JunctionTangent.hpp'
+      - 'include/eoncardio1d/DirectionalBaseCache.hpp'
+      - 'include/eoncardio1d/ReconstructionTangent.hpp'
+      - 'include/eoncardio1d/FrozenLinearBenchmark.hpp'
+      - 'include/eoncardio1d/NewtonKrylov.hpp'
+      - 'include/eoncardio1d/CoupledNetwork.hpp'
+      - 'CoupledNetwork.cpp'
+      - 'tests/sparse_junction_correction.cpp'
+      - 'tests/native_sparse_junction.cpp'
+      - 'tests/native_monolithic_be.cpp'
+      - 'CMakeLists.txt'
+      - '.github/workflows/sparse-endpoint.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        openmp: ["OFF", "ON"]
+    env:
+      OMP_NUM_THREADS: '2'
+      OMP_DYNAMIC: 'FALSE'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: saitoasukakawaii/EONCardio0D
+          ref: bb85be415e600546023fa84f29c523e1dbc1fe3d
+          path: cardio0d-pinned
+          persist-credentials: false
+      - name: Install required Ubuntu dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Only the official Ubuntu sources are needed. Unrelated third-party
+          # runner repositories have previously caused HTTP 403 failures.
+          test -f /etc/apt/sources.list.d/ubuntu.sources
+          apt_opts=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- -o Acquire::Retries=3)
+          sudo apt-get "${apt_opts[@]}" update
+          sudo apt-get "${apt_opts[@]}" install -y gfortran pkg-config libyaml-cpp-dev libfftw3-dev
+      - name: Configure and build strict benchmark
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DHREATS_BUILD_TESTS=ON -DHREATS_NATIVE=OFF -DHREATS_STRICT_FP=ON -DEONCARDIO1D_ALLOW_FETCH_DEPS=OFF -DCMAKE_DISABLE_FIND_PACKAGE_Eigen3=TRUE -DUSE_OpenMP=${{ matrix.openmp }} -DEONCARDIO0D_SOURCE_DIR=$PWD/cardio0d-pinned -DEONCARDIO0D_NUMERIC_ONLY=ON
+          cmake --build build --target sparse-junction-correction-check native-sparse-junction-check native-monolithic-be-check vessel-block-preconditioner-check --parallel 2
+      - name: Record numerical receipts
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/commit.txt
+          git -C cardio0d-pinned rev-parse HEAD > evidence/cardio0d-commit.txt
+          sha256sum include/eoncardio1d/{SparseEndpointLU,SparseJunctionCorrection,VesselBlockPreconditioner,MonolithicBE,JunctionCorrection,CoupledSchur,NetworkResidual,FrozenLinearBenchmark,NewtonKrylov,PressureCouplingColumns,JunctionTangent,CoupledNetwork}.hpp CoupledNetwork.cpp CMakeLists.txt tests/{sparse_junction_correction,native_sparse_junction,native_monolithic_be}.cpp > evidence/source-sha256.txt
+          ctest --test-dir build -R '^(sparse-junction-correction|native-sparse-junction|native-monolithic-be|vessel-block-preconditioner)$' --output-on-failure -V 2>&1 | tee evidence/sparse.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sparse-endpoint-${{ matrix.openmp }}
+          path: evidence/
+          if-no-files-found: warn
