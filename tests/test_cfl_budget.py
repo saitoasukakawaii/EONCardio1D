@@ -27,4 +27,52 @@ class BudgetTests(unittest.TestCase):
             p.write_text(p.read_text()+'a-b,8,0.1,0.05\n')
             with self.assertRaises(ValueError):read_profile(p,{'a-b':8})
 
+
+class CorrectionTests(unittest.TestCase):
+    def test_partial_and_budget(self):
+        from plan_residual_mesh import choose_correction
+        vessels=[{'label':'a','sn':1,'tn':2}]
+        current={'a':4}
+        chosen, report=choose_correction(vessels,{'a':.04},current,{'a':12},{'a':.004},
+                                         work_ratio=4.,min_cfl_ratio=.5)
+        self.assertEqual(chosen,{'a':8})
+        self.assertEqual(current,{'a':4})
+        self.assertEqual(report['actions'][0]['status'],'partial')
+        self.assertLessEqual(report['planned']['dyadic_cell_updates_per_s'],
+                             report['max_predicted_dyadic_work'])
+        self.assertGreaterEqual(report['planned']['predicted_min_cfl_s'],
+                                report['min_predicted_cfl_s'])
+        chosen, report=choose_correction(vessels,{'a':.04},current,{'a':12},{'a':.004},
+                                         work_ratio=1.,min_cfl_ratio=1.)
+        self.assertEqual(chosen,current)
+        self.assertEqual(report['actions'][0]['status'],'deferred')
+
+    def test_topology_and_no_coarsening(self):
+        from plan_residual_mesh import choose_correction
+        vessels=[{'label':'a','sn':1,'tn':2},{'label':'b','sn':2,'tn':3},
+                 {'label':'c','sn':5,'tn':6}]
+        current={'a':4,'b':8,'c':4}; target={'a':8,'b':12,'c':4}
+        limits={'a':.004,'b':.004,'c':.004}; scores={'a':.03,'b':0.,'c':.02}
+        chosen, report=choose_correction(vessels,scores,current,target,limits,
+                                         hops=1,work_ratio=10.)
+        self.assertEqual(chosen,target)
+        self.assertEqual([a['status'] for a in report['actions']],['full','at_target'])
+        with self.assertRaises(ValueError):
+            choose_correction(vessels,scores,current,{'a':8,'b':4,'c':4},limits)
+        with self.assertRaises(ValueError):
+            choose_correction(vessels,{**scores,'a':float('nan')},current,target,limits)
+
+    def test_current_plan(self):
+        from plan_residual_mesh import read_current_counts
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/'current.yaml'
+            base={'a-b':4,'b':8}
+            p.write_text('a-b: 6\n')
+            self.assertEqual(read_current_counts(p,base),{'a-b':6,'b':8})
+            self.assertEqual(base,{'a-b':4,'b':8})
+            for bad in ('a-b: 6\na-b: 7\n','b: 4\n','unknown: 8\n','b: true\n','[]\n'):
+                p.write_text(bad)
+                with self.assertRaises(ValueError):
+                    read_current_counts(p,base)
+
 if __name__=='__main__':unittest.main()
