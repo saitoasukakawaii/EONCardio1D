@@ -33,7 +33,7 @@ template<class ResidualNetwork>
 StoragePortBinding storagePort(const ResidualNetwork& model,std::size_t portNode,const std::string& node){
     return {portNode,model.dof("P_"+node),model.dof("V_"+node)};
 }
-enum class MonolithicPreconditioner { cellJacobi, vesselTridiagonal, vesselSchur };
+enum class MonolithicPreconditioner { cellJacobi, vesselTridiagonal, vesselSchur, junctionSchur };
 struct MonolithicVolumeAudit {double change1DMl,change0DMl,externalMl,defectMl,scaleMl;};
 class MonolithicBE {
     std::unique_ptr<CellResidualEvaluator> evaluator_;
@@ -149,7 +149,7 @@ public:
     }
     // Local endpoint columns replace the full-network basis JVP sweep.
     // The actual Krylov operator remains the full coupled analytic JVP.
-    PhysicalInverse freezeVesselSchur(const Vector& x){
+    PhysicalInverse freezeVesselSchur(const Vector& x,bool junctionCorrection=false){
         if(!admissible(x))throw std::runtime_error("inadmissible Schur state");
         const auto n=n1(),m=n0();
         auto cells=evaluator_->vesselBlockTridiagonal(std::span<const double>(x).first(n),dt_);
@@ -160,14 +160,19 @@ public:
         for(const auto& b:bindings_)indices.push_back({b.pressure,b.volume});
         auto blocks=assemblePressureCoupling(n,m,dt_,pressureToSI(1.),flowToMlPerSecond(1.),
             columns,indices,std::move(d));
-        FrozenCoupledSchur factor([cells=std::move(cells)](const Vector& r){return cells.apply(r);},
-            std::move(blocks.b),std::move(blocks.c),std::move(blocks.d));
+        FrozenCoupledSchur::Inverse cellInverse;
+        if(junctionCorrection){
+            auto cross=evaluator_->junctionCrossEntries(std::span<const double>(x).first(n),cmd,dt_);
+            FrozenJunctionCorrection corrected(n,[cells=std::move(cells)](const Vector& r){return cells.apply(r);},std::move(cross));
+            cellInverse=[corrected=std::move(corrected)](const Vector& r){return corrected.apply(r);};
+        }else cellInverse=[cells=std::move(cells)](const Vector& r){return cells.apply(r);};
+        FrozenCoupledSchur factor(std::move(cellInverse),std::move(blocks.b),std::move(blocks.c),std::move(blocks.d));
         return [factor=std::move(factor)](const Vector& rhs){return factor.apply(rhs);};
     }
     AnalyticNewtonResult solve(Vector guess,const Vector& xScale,double tolerance=1e-10,const KrylovOptions& options={},
                                MonolithicPreconditioner pc=MonolithicPreconditioner::cellJacobi){
         if(pc!=MonolithicPreconditioner::cellJacobi&&pc!=MonolithicPreconditioner::vesselTridiagonal&&
-           pc!=MonolithicPreconditioner::vesselSchur)
+           pc!=MonolithicPreconditioner::vesselSchur&&pc!=MonolithicPreconditioner::junctionSchur)
             throw std::invalid_argument("unknown monolithic preconditioner");
         return analyticNewtonKrylov(std::move(guess),xScale,scale_,
             [&](const Vector& x){return residual(x);},
@@ -175,7 +180,7 @@ public:
             [&](const Vector& x){
                 if(pc==MonolithicPreconditioner::cellJacobi)return freezeBlockJacobi(x);
                 if(pc==MonolithicPreconditioner::vesselTridiagonal)return freezeVesselTridiagonal(x);
-                return freezeVesselSchur(x);
+                return freezeVesselSchur(x,pc==MonolithicPreconditioner::junctionSchur);
             },
             [&](const Vector& x){return admissible(x);},tolerance,options);
     }

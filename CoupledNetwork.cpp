@@ -13,6 +13,7 @@
 #include <exception>
 #include <cmath>
 #include <limits>
+#include <map>
 #include <optional>
 #include <set>
 #include <iomanip>
@@ -1011,6 +1012,51 @@ CellSpatialDirection CellResidualEvaluator::evaluateDirection(std::span<const do
         throw std::runtime_error("spatial JVP mass balance failed");
     return result;
 }
+namespace {
+// Shared zero-predictor endpoint reconstruction for local pressure and
+// internal-node columns. The sentinel column layout.size() gives the
+// native primal with a zero interior direction.
+FaceDirection localEndpointDirection(Artery& v,const CellResidualBlock& blk,End end,std::size_t column){
+    using namespace reconstruction_detail;
+    const bool inlet=end==End::inlet;
+    const std::size_t j=inlet?0:blk.cells-1,f=inlet?0:blk.cells;
+    const bool balanced=v.isVein()||v.wellBalancedArtery;
+    const auto kind=v.isVein()?WallKind::vein:WallKind::artery;
+    const auto limiter=v.mcReconstruction?ReconstructionKind::mc:ReconstructionKind::legacy;
+    const FaceMaterial material{v.A0Interface[f],v.betaInterface[f],v.rho,kind};
+    const auto cellMaterial=[&](std::size_t c){return FaceMaterial{v.A0[c],v.beta[c],v.rho,kind};};
+    const auto cell=[&](std::size_t c,std::size_t column){
+        return FaceDirection{v.Aold[c],v.Qold[c],column==blk.areaOffset+c?1.:0.,
+            column==blk.flowOffset+c?1.:0.};
+    };
+    const auto current=cell(j,column);
+    const Jet a=limitedValue(current,cellMaterial(j),balanced),q(current.flow,current.dFlow);
+    Jet leftA,leftQ;
+    if(!inlet&&j>0){
+        const auto prev=cell(j-1,column);
+        leftA=a-limitedValue(prev,cellMaterial(j-1),balanced);
+        leftQ=q-Jet(prev.flow,prev.dFlow);
+    }
+    const bool first=inlet||blk.cells==1,last=!inlet||blk.cells==1;
+    const auto sa=limitedSlopeDirection(scalar(leftA),{},v.dx,limiter,first,last);
+    const auto sq=limitedSlopeDirection(scalar(leftQ),{},v.dx,limiter,first,last);
+    if(!sa.smooth||!sa.directional||!sq.smooth||!sq.directional)
+        throw std::runtime_error("nonsmooth endpoint cannot define a coupling column");
+    const double sign=inlet?-.5:.5;
+    auto interior=face(areaFromLimited(a+sign*v.dx*jet(inlet?sa.left:sa.right),material,balanced),
+        q+sign*v.dx*jet(inlet?sq.left:sq.right),material);
+    const double actualA=inlet?v.cellAl_hat[j]:v.cellAr_hat[j];
+    const double actualQ=inlet?v.cellQl_hat[j]:v.cellQr_hat[j];
+    const double c=v.getWaveSpeed(actualA,material.a0,material.beta,material.rho);
+    const auto near=[](double a,double b,double scale){
+        return std::isfinite(a)&&std::isfinite(b)&&std::isfinite(scale)&&scale>0.&&
+            std::abs(a-b)<=2e-9*std::max({scale,std::abs(a),std::abs(b)});};
+    if(!near(interior.area,actualA,material.a0)||!near(interior.flow,actualQ,material.a0*c))
+        throw std::runtime_error("native local endpoint primal mismatch");
+    interior.area=actualA;interior.flow=actualQ;
+    return interior;
+}
+}
 std::vector<PressurePortLinearization> CellResidualEvaluator::pressurePortColumns(
     std::span<const double> state,std::span<const PortCommand> commands){
     for(const auto& c:commands)if(c.control!=Control::pressure)
@@ -1019,50 +1065,15 @@ std::vector<PressurePortLinearization> CellResidualEvaluator::pressurePortColumn
     const auto& layout=impl->layout;auto& i=*impl->scratch->impl;
     std::vector<PressurePortLinearization> result;result.reserve(i.ports.size());
     for(std::size_t k=0;k<i.ports.size();++k){
-        using namespace reconstruction_detail;
         const auto vessel=i.vesselIds[k];auto& v=*i.plan->view()[vessel];
         const auto& blk=layout.blocks()[vessel];const auto end=i.ports[k].end;
         const bool inlet=end==End::inlet;
         const std::size_t j=inlet?0:blk.cells-1,f=inlet?0:blk.cells;
-        const bool balanced=v.isVein()||v.wellBalancedArtery;
-        const auto kind=v.isVein()?WallKind::vein:WallKind::artery;
-        const auto limiter=v.mcReconstruction?ReconstructionKind::mc:ReconstructionKind::legacy;
-        const FaceMaterial material{v.A0Interface[f],v.betaInterface[f],v.rho,kind};
+        const FaceMaterial material{v.A0Interface[f],v.betaInterface[f],v.rho,
+            v.isVein()?WallKind::vein:WallKind::artery};
         const auto offset=v.Pext[j]+(v.isVein()?0.:v.Pdiastole);
-        const auto cellMaterial=[&](std::size_t c){return FaceMaterial{v.A0[c],v.beta[c],v.rho,kind};};
-        const auto cell=[&](std::size_t c,std::size_t column){
-            return FaceDirection{v.Aold[c],v.Qold[c],column==blk.areaOffset+c?1.:0.,
-                column==blk.flowOffset+c?1.:0.};
-        };
-        // At the first cell the native left slope is identically zero;
-        // at the last cell MC is zero, and legacy uses only its left
-        // difference and the fixed zero right difference.
         const auto local=[&](std::size_t column,double commandDirection){
-            const auto current=cell(j,column);
-            const Jet a=limitedValue(current,cellMaterial(j),balanced),q(current.flow,current.dFlow);
-            Jet leftA,leftQ;
-            if(!inlet&&j>0){
-                const auto prev=cell(j-1,column);
-                leftA=a-limitedValue(prev,cellMaterial(j-1),balanced);
-                leftQ=q-Jet(prev.flow,prev.dFlow);
-            }
-            const bool first=inlet||blk.cells==1,last=!inlet||blk.cells==1;
-            const auto sa=limitedSlopeDirection(scalar(leftA),{},v.dx,limiter,first,last);
-            const auto sq=limitedSlopeDirection(scalar(leftQ),{},v.dx,limiter,first,last);
-            if(!sa.smooth||!sa.directional||!sq.smooth||!sq.directional)
-                throw std::runtime_error("nonsmooth endpoint cannot define a pressure coupling column");
-            const double sign=inlet?-.5:.5;
-            auto interior=face(areaFromLimited(a+sign*v.dx*jet(inlet?sa.left:sa.right),material,balanced),
-                q+sign*v.dx*jet(inlet?sq.left:sq.right),material);
-            const double actualA=inlet?v.cellAl_hat[j]:v.cellAr_hat[j];
-            const double actualQ=inlet?v.cellQl_hat[j]:v.cellQr_hat[j];
-            const double c=v.getWaveSpeed(actualA,material.a0,material.beta,material.rho);
-            const auto near=[](double a,double b,double scale){
-                return std::isfinite(a)&&std::isfinite(b)&&std::isfinite(scale)&&scale>0.&&
-                    std::abs(a-b)<=2e-9*std::max({scale,std::abs(a),std::abs(b)});};
-            if(!near(interior.area,actualA,material.a0)||!near(interior.flow,actualQ,material.a0*c))
-                throw std::runtime_error("native local endpoint primal mismatch");
-            interior.area=actualA;interior.flow=actualQ;
+            const auto interior=localEndpointDirection(v,blk,end,column);
             return linearizePortSample(end,Control::pressure,commands[impl->ordered[k]].value,
                 commandDirection,interior,material,offset,primal.ports[k]);
         };
@@ -1082,6 +1093,72 @@ std::vector<PressurePortLinearization> CellResidualEvaluator::pressurePortColumn
         result.push_back(std::move(row));
     }
     return result;
+}
+std::vector<SchurEntry> CellResidualEvaluator::junctionCrossEntries(
+    std::span<const double> state,std::span<const PortCommand> commands,double dt){
+    if(!std::isfinite(dt)||dt<=0.)throw std::invalid_argument("invalid junction correction timestep");
+    (void)prepareDirectionalBase(state,commands);
+    const auto& layout=impl->layout;auto& i=*impl->scratch->impl;
+    // Combine contributions if a pair of vessels shares more than one
+    // internal node. No same-vessel term is added to the baseline T.
+    std::map<std::pair<std::size_t,std::size_t>,double> entries;
+    const auto add=[&](std::size_t row,std::size_t col,double value){
+        if(!std::isfinite(value))throw std::runtime_error("nonfinite junction correction entry");
+        auto& x=entries[{row,col}];x+=value;
+        if(!std::isfinite(x))throw std::runtime_error("overflowing junction correction entry");
+    };
+    for(const auto& node:i.nodes){
+        if(node.boundaryType==NodeBase::COUPLED)continue;
+        if(node.boundaryType!=NodeBase::NONE&&node.boundaryType!=NodeBase::JUNCTIONRESISTANCE)
+            throw std::logic_error("unsupported junction correction node");
+        std::array<JunctionDirectionInput,4> f{};std::array<std::size_t,4> ids{};
+        std::size_t count=0;
+        auto link=[&](int id,End end){
+            const auto k=static_cast<std::size_t>(id);
+            auto& v=*i.plan->view().at(k);const auto& b=layout.blocks().at(k);
+            const bool inlet=end==End::inlet;
+            const std::size_t j=inlet?0:b.cells-1,face=inlet?0:b.cells;
+            const FaceMaterial m{v.A0Interface[face],v.betaInterface[face],v.rho,
+                v.isVein()?WallKind::vein:WallKind::artery};
+            const double a=inlet?v.A0Star:v.AMStar,q=axialSign(end)*(inlet?v.Q0Star:v.QMStar);
+            const double c=v.getWaveSpeed(a,m.a0,m.beta,m.rho);
+            const double p=v.getPressure(a,m.a0,m.beta,v.Pext[j],v.Pdiastole);
+            const double r=node.boundaryType==NodeBase::JUNCTIONRESISTANCE?
+                (inlet?v.R_proximal:v.R_distal):0.;
+            ids.at(count)=k;f.at(count++)={end,localEndpointDirection(v,b,end,layout.size()),m,
+                v.Pext[j]+(v.isVein()?0.:v.Pdiastole),r,{a,p,q,c,-m.rho*c*c/(a*(c-q/a))}};
+        };
+        for(int id:node.fatherArteries)link(id,End::outlet);
+        for(int id:node.daughterArteries)link(id,End::inlet);
+        // Each node has at most four ports. Only endpoint stencil columns
+        // enter its local characteristic elimination.
+        for(std::size_t source=0;source<count;++source){
+            const auto id=ids[source];auto& v=*i.plan->view()[id];const auto& b=layout.blocks()[id];
+            const auto end=f[source].end;const bool inlet=end==End::inlet;
+            const auto j=inlet?std::size_t{0}:b.cells-1;
+            const auto probe=[&](std::size_t cell){
+                for(const auto col:{b.areaOffset+cell,b.flowOffset+cell}){
+                    auto dirs=f;
+                    dirs[source].interior=localEndpointDirection(v,b,end,col);
+                    const auto tangent=linearizeJunctionSample(std::span<const JunctionDirectionInput>(dirs.data(),count));
+                    for(std::size_t target=0;target<count;++target){
+                        if(ids[target]==id)continue;
+                        const auto& t=layout.blocks()[ids[target]];
+                        const auto te=f[target].end;const auto tj=te==End::inlet?std::size_t{0}:t.cells-1;
+                        const double scale=dt*axialSign(te)/t.dx;
+                        const auto flux=tangent.faces[target].flux;
+                        add(t.areaOffset+tj,col,scale*flux.dArea);
+                        add(t.flowOffset+tj,col,scale*flux.dMomentum);
+                    }
+                }
+            };
+            probe(j);
+            if(!inlet&&!v.mcReconstruction&&j>0)probe(j-1);
+        }
+    }
+    std::vector<SchurEntry> out;out.reserve(entries.size());
+    for(const auto& [key,value]:entries)if(value!=0.)out.push_back({key.first,key.second,value});
+    return out;
 }
 CellBlockJacobi CellResidualEvaluator::cellBlockJacobi(std::span<const double> state,double dt) const {
     const auto& layout=impl->layout;layout.validateState(state);
