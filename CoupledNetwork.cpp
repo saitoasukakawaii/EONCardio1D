@@ -400,6 +400,13 @@ void CoupledNetwork::restoreCommitted(const std::string& payload) {
 }
 std::vector<VesselSnapshot> CoupledNetwork::committedFields() const {
     if(hasTrial())throw std::logic_error("rollback or commit before sampling committed fields");
+    return sampleFields();
+}
+std::vector<VesselSnapshot> CoupledNetwork::trialFields() const {
+    if(!hasTrial())throw std::logic_error("trial fields require a pending trial");
+    return sampleFields();
+}
+std::vector<VesselSnapshot> CoupledNetwork::sampleFields() const {
     std::vector<VesselSnapshot> snapshots;snapshots.reserve(impl->plan->view().size());
     for(const auto* v:impl->plan->view()) {
         VesselSnapshot s{v->name,Vector(v->Aold.begin(),v->Aold.end()),Vector(v->Qold.begin(),v->Qold.end()),{},

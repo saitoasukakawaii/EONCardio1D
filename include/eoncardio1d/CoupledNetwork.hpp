@@ -80,6 +80,9 @@ public:
     void restoreCommitted(const std::string& payload);
     // Copies physical cell fields and viscoelastic history; never exposes a trial.
     std::vector<VesselSnapshot> committedFields() const;
+    // Explicit copy of the pending trial endpoint. Never publishes state;
+    // committedFields() still rejects pending trials.
+    std::vector<VesselSnapshot> trialFields() const;
     // Local CFL diagnostics at committed state only.
     std::vector<VesselCfl> committedCfl() const;
     // Experimental dyadic LTS: frozen local Hancock predictors,
@@ -116,6 +119,7 @@ public:
     // Internal two-phase commit contract: call only after hasTrial() is true.
     void commitPrepared() noexcept;
 private:
+    std::vector<VesselSnapshot> sampleFields() const;
     StepResult trialImpl(double dt, std::span<const PortCommand> commands,
                          bool subcycle, double cflFraction, std::size_t maxSubsteps,
                          const PressureWaveform* waveform=nullptr);
