@@ -80,7 +80,7 @@ double NetNode::getInterpolateValue(double time, double Period) {
     return idData[idx] + (time_tmp - idt[idx]) * (idData[idx+1] - idData[idx]) / (idt[idx+1] - idt[idx]);
 }
 
-inline
+// Public member: provide a definition linkable from other translation units.
 void NetNode::initialStenosis(const YAML::Node &config, const YAML::Node &node){
     using namespace eon::cardio1d;
     const auto blood=config["blood"];
