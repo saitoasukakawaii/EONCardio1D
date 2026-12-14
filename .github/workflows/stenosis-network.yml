@@ -1,0 +1,74 @@
+name: Native stenosis network qualification
+on:
+  pull_request:
+    branches: [main, dev/junction-jacobian-stenosis-qualification]
+    paths:
+      - 'Artery.cpp'
+      - 'ArteryNode.cpp'
+      - 'boundaryConditions.cpp'
+      - 'VesselPlan.cpp'
+      - 'NetworkStorage.cpp'
+      - 'NodePlan.cpp'
+      - 'include/**'
+      - 'cmake/**'
+      - 'CMakeLists.txt'
+      - 'tests/stenosis_network.cpp'
+      - 'tests/audit_stenosis_network.py'
+      - '.github/workflows/stenosis-network.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'Artery.cpp'
+      - 'ArteryNode.cpp'
+      - 'boundaryConditions.cpp'
+      - 'VesselPlan.cpp'
+      - 'NetworkStorage.cpp'
+      - 'NodePlan.cpp'
+      - 'include/**'
+      - 'cmake/**'
+      - 'CMakeLists.txt'
+      - 'tests/stenosis_network.cpp'
+      - 'tests/audit_stenosis_network.py'
+      - '.github/workflows/stenosis-network.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  stenosis-network:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - openmp: "OFF"
+            lane: serial
+          - openmp: "ON"
+            lane: parallel
+    env:
+      OMP_NUM_THREADS: '2'
+      OMP_DYNAMIC: 'FALSE'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install native dependencies
+        run: sudo apt-get update && sudo apt-get install -y gfortran pkg-config libyaml-cpp-dev libfftw3-dev
+      - name: Build only the targeted real-library regression
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DHREATS_BUILD_TESTS=ON -DHREATS_NATIVE=OFF -DHREATS_STRICT_FP=ON -DEONCARDIO1D_ALLOW_FETCH_DEPS=OFF -DCMAKE_DISABLE_FIND_PACKAGE_Eigen3=TRUE -DUSE_OpenMP=${{ matrix.openmp }}
+          cmake --build build --target stenosis-network-check --parallel 2
+      - name: Raw network receipt
+        run: |
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/commit.txt
+          python3 tests/audit_stenosis_network.py --self-test
+          build/stenosis-network-check evidence/receipt.csv ${{ matrix.lane }} > evidence/solver.log 2>&1 || { cat evidence/solver.log; exit 1; }
+      - name: Independent audit
+        run: python3 tests/audit_stenosis_network.py evidence/receipt.csv evidence/audit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stenosis-network-${{ matrix.lane }}
+          path: evidence/
+          if-no-files-found: warn
