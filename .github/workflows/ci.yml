@@ -41,6 +41,9 @@ jobs:
         run: |
           sudo apt-get install -y python3-yaml
           /usr/bin/python3 tests/regression.py build/HREATS-TFBLAB -k test_vein_junctions
+      - name: Independent source-bound junction Jacobian and stenosis loss audit
+        if: matrix.openmp == 'OFF'
+        run: /usr/bin/python3 tests/audit_junction_jacobians.py
       - name: Offline mesh planner unit tests
         if: matrix.openmp == 'OFF'
         run: |

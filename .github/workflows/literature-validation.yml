@@ -1,0 +1,408 @@
+name: Literature and native 0D-1D validation
+on:
+  pull_request:
+    paths:
+      - 'validation/literature/**'
+      - '.github/workflows/literature-validation.yml'
+  workflow_dispatch:
+    inputs:
+      full_closed_loop:
+        description: 'Require periodic convergence in all five synthetic configured loops'
+        type: boolean
+        default: true
+      recompute_mapped:
+        description: 'Force fresh Boileau trajectories instead of reusing unchanged native evidence'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  native-closed-loop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: saitoasukakawaii/EONCardio0D
+          ref: 10bfa63e4a83815778741d47706a3d4dd6396e67
+          path: upstream-cardio0d
+      - name: Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gfortran libeigen3-dev libyaml-cpp-dev libfftw3-dev libjsoncpp-dev pkg-config python3-numpy python3-scipy
+      - name: Build native kernels
+        run: |
+          cmake -S validation/literature -B build-literature -DCMAKE_BUILD_TYPE=Release -DEONCARDIO0D_SOURCE_DIR="$PWD/upstream-cardio0d" -DEONCARDIO0D_NUMERIC_ONLY=OFF
+          cmake --build build-literature --target literature-linear-closed-loop --parallel 2
+      - name: Compute new closed-loop refinement series
+        run: |
+          mkdir evidence
+          git rev-parse HEAD > evidence/cardio1d-sha.txt
+          git -C upstream-cardio0d rev-parse HEAD > evidence/cardio0d-sha.txt
+          for n in 20 40 80; do
+            build-literature/literature-linear-closed-loop "$n" "evidence/native-$n.csv" > "evidence/native-$n.log" 2>&1 || { cat "evidence/native-$n.log"; exit 1; }
+          done
+      - name: Independent reference and acceptance
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+          OMP_NUM_THREADS: '1'
+        run: /usr/bin/python3 validation/literature/audit_linear_closed_loop.py evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-linear-closed-loop
+          path: evidence/
+          if-no-files-found: warn
+  author-archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Retrieve original data and checksums
+        run: python3 validation/literature/fetch_boileau.py author-data
+      - name: Verify all six packages against supplied Wiley data
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-numpy python3-yaml
+          /usr/bin/python3 validation/literature/assemble_boileau.py author-data author-data/derived.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: boileau-2015-author-data
+          path: author-data/
+          if-no-files-found: warn
+  terminal-frequency:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile standalone native RCR kernel
+        run: g++ -std=c++20 -O2 -fno-fast-math -ffp-contract=off -Iinclude validation/literature/terminal_frequency.cpp -o terminal-frequency
+      - name: Compute and audit
+        run: |
+          mkdir terminal-evidence
+          ./terminal-frequency terminal-evidence/terminal.csv
+          python3 validation/literature/audit_terminal_frequency.py terminal-evidence/terminal.csv terminal-evidence/audit.json
+          git rev-parse HEAD > terminal-evidence/commit.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: terminal-frequency
+          path: terminal-evidence/
+  harmonic-network:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: saitoasukakawaii/EONCardio0D
+          ref: 10bfa63e4a83815778741d47706a3d4dd6396e67
+          path: upstream-cardio0d
+      - name: Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gfortran libeigen3-dev libyaml-cpp-dev libfftw3-dev libjsoncpp-dev pkg-config python3-numpy python3-scipy
+      - name: Build
+        run: |
+          cmake -S validation/literature -B build-literature -DCMAKE_BUILD_TYPE=Release -DEONCARDIO0D_SOURCE_DIR="$PWD/upstream-cardio0d"
+          cmake --build build-literature --target literature-harmonic-network literature-published-network --parallel 2
+      - name: Native tube and Y frequency refinement
+        run: |
+          mkdir harmonic-evidence
+          git rev-parse HEAD > harmonic-evidence/cardio1d-sha.txt
+          git -C upstream-cardio0d rev-parse HEAD > harmonic-evidence/cardio0d-sha.txt
+          for case in tube y; do
+            for f in 2 5; do
+              for n in 20 40 80; do
+                build-literature/literature-harmonic-network "$case" "$n" "$f" "harmonic-evidence/$case-$f-$n.csv" > "harmonic-evidence/$case-$f-$n.log" 2>&1 || { cat "harmonic-evidence/$case-$f-$n.log"; exit 1; }
+              done
+            done
+          done
+      - name: Independent continuum comparison
+        run: /usr/bin/python3 validation/literature/audit_harmonic_network.py harmonic-evidence
+      - name: Author comparator unit tests
+        run: /usr/bin/python3 validation/literature/test_compare_author.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: harmonic-network
+          path: harmonic-evidence/
+  configured-loop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [arterial-y, arterial-venous-y, systemic-pulmonary, high-resistance, stiff-artery]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: saitoasukakawaii/EONCardio0D
+          ref: 10bfa63e4a83815778741d47706a3d4dd6396e67
+          path: upstream-cardio0d
+      - name: Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gfortran libeigen3-dev libyaml-cpp-dev libfftw3-dev libjsoncpp-dev pkg-config python3-numpy python3-yaml
+      - name: Generate and build
+        run: |
+          /usr/bin/python3 validation/literature/prepare_coupled_cases.py upstream-cardio0d/examples/mynard.yaml configured-cases
+          cmake -S validation/literature -B build-literature -DCMAKE_BUILD_TYPE=Release -DEONCARDIO0D_SOURCE_DIR="$PWD/upstream-cardio0d"
+          cmake --build build-literature --target literature-configured-closed-loop --parallel 2
+      - name: Native loop and independent audit
+        env:
+          CASE: ${{ matrix.case }}
+          FULL: ${{ github.event_name == 'pull_request' || inputs.full_closed_loop }}
+        run: |
+          mkdir configured-evidence
+          git rev-parse HEAD > configured-evidence/cardio1d-sha.txt
+          git -C upstream-cardio0d rev-parse HEAD > configured-evidence/cardio0d-sha.txt
+          cp configured-cases/source.json configured-evidence/
+          set +e
+          if [ "$FULL" = true ]; then
+            build-literature/literature-configured-closed-loop "configured-cases/$CASE/case.yaml" "configured-evidence/$CASE" > configured-evidence/solver.log 2>&1
+            rc=$?
+            /usr/bin/python3 validation/literature/audit_configured_loop.py "configured-evidence/$CASE"
+            audit=$?
+          else
+            build-literature/literature-configured-closed-loop "configured-cases/$CASE/case.yaml" "configured-evidence/$CASE" smoke > configured-evidence/solver.log 2>&1
+            rc=$?
+            /usr/bin/python3 validation/literature/audit_configured_loop.py "configured-evidence/$CASE" --smoke
+            audit=$?
+          fi
+          printf '%s\n' "$rc" > configured-evidence/solver.exit
+          printf '%s\n' "$audit" > configured-evidence/audit.exit
+          cat configured-evidence/solver.log
+          test "$rc" -eq 0 && test "$audit" -eq 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: configured-loop-${{ matrix.case }}
+          path: configured-evidence/
+  cross-repository:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: saitoasukakawaii/EONCardio0D
+          ref: 10bfa63e4a83815778741d47706a3d4dd6396e67
+          path: upstream-cardio0d
+      - uses: actions/checkout@v4
+        with:
+          repository: saitoasukakawaii/EONCardioCoupling
+          # Compatible pre-MONO adapter baseline. Current main requires
+          # tangent APIs absent from this Cardio1D baseline; track separately.
+          ref: 356f12c2cd0612a1f31e672bb23a093872049721
+          path: upstream-coupling
+      - name: Build adapters against the actual PR checkout
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gfortran libeigen3-dev libyaml-cpp-dev libfftw3-dev libjsoncpp-dev pkg-config
+          cmake -S upstream-coupling -B build-cross -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DEON_CARDIO1D_SOURCE_DIR="$PWD" -DEON_CARDIO0D_SOURCE_DIR="$PWD/upstream-cardio0d" -DEONCARDIO1D_ALLOW_FETCH_DEPS=OFF -DUSE_OpenMP=OFF -DHREATS_NATIVE=OFF -DHREATS_STRICT_FP=ON
+          cmake --build build-cross --target test_cardio0d_adapter test_cardio1d_adapter test_native_closed_loop --parallel 2
+      - name: New revision combination and independent audit
+        run: |
+          mkdir cross-evidence
+          git rev-parse HEAD > cross-evidence/cardio1d-sha.txt
+          git -C upstream-cardio0d rev-parse HEAD > cross-evidence/cardio0d-sha.txt
+          git -C upstream-coupling rev-parse HEAD > cross-evidence/coupling-sha.txt
+          set +e
+          ctest --test-dir build-cross -R '^coupling_(cardio0d_adapter|cardio1d_adapter|native_closed_loop)$' --output-on-failure > cross-evidence/ctest.log 2>&1
+          rc=$?
+          cat cross-evidence/ctest.log
+          if [ -f build-cross/native_closed_loop.csv ]; then
+            cp build-cross/native_closed_loop.csv cross-evidence/
+            python3 upstream-coupling/tools/verify_native_closed_loop.py cross-evidence/native_closed_loop.csv cross-evidence/audit.json
+            audit=$?
+          else
+            audit=1
+          fi
+          printf '%s\n' "$rc" > cross-evidence/ctest.exit
+          printf '%s\n' "$audit" > cross-evidence/audit.exit
+          test "$rc" -eq 0 && test "$audit" -eq 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cross-repository
+          path: cross-evidence/
+  independent-literature-tools:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-numpy python3-scipy
+      - name: Independent archive, spatial and constitutive tests
+        working-directory: validation/literature
+        run: |
+          /usr/bin/python3 -m unittest -v test_inspect_upload test_spatial_metrics test_kroon_reference test_compare_author
+  mapped-boileau:
+    needs: author-archive
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        benchmark: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: saitoasukakawaii/EONCardio0D
+          ref: 10bfa63e4a83815778741d47706a3d4dd6396e67
+          path: upstream-cardio0d
+      - uses: actions/download-artifact@v4
+        with:
+          name: boileau-2015-author-data
+          path: author-data
+      - name: Audit dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-numpy python3-yaml
+      - name: Reuse original native trajectories only with compatible sources
+        id: reuse
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BENCHMARK: ${{ matrix.benchmark }}
+          FORCE_RECOMPUTE: ${{ inputs.recompute_mapped }}
+          OLD_RUN: '49219264621'
+          OLD_HEAD: f5a5f6fcb055acd3d9f1cf64c679cdb93741773f
+          OLD_NATIVE: bdcadfe75d8cf5201c5008143ec2ad5d664f0e71
+        run: |
+          echo 'reused=false' >> "$GITHUB_OUTPUT"
+          if [ "$FORCE_RECOMPUTE" = true ]; then exit 0; fi
+          # OLD_HEAD is the source branch of the verified prior PR merge.
+          # Compare the entire tracked native source tree and build definitions.
+          # Validation Python/audit/workflow-only changes may reuse trajectories.
+          if ! git cat-file -e "$OLD_HEAD^{commit}" ||
+             ! git diff --quiet "$OLD_HEAD" HEAD -- . ':!validation/literature/**' ':!.github/workflows/**' ||
+             ! git diff --quiet "$OLD_HEAD" HEAD -- validation/literature/CMakeLists.txt 'validation/literature/*.cpp' 'validation/literature/*.hpp' 'validation/literature/*.h' validation/literature/prepare_boileau.py; then
+            # prepare_boileau.py has a known audit-reader-only change in this PR.
+            # Verify its generator and all other native inputs are byte-identical.
+            if ! git cat-file -e "$OLD_HEAD^{commit}" ||
+               ! git diff --quiet "$OLD_HEAD" HEAD -- . ':!validation/literature/**' ':!.github/workflows/**' ||
+               ! git diff --quiet "$OLD_HEAD" HEAD -- validation/literature/CMakeLists.txt 'validation/literature/*.cpp' 'validation/literature/*.hpp' 'validation/literature/*.h'; then
+              echo 'Native sources differ or prior source unavailable; perform fresh solve.'
+              exit 0
+            fi
+          fi
+          # Do not start a second large-network solve while the exact prior job is running.
+          case "$BENCHMARK" in
+            1) old_job=151421056331;;
+            2) old_job=151421056333;;
+            3) old_job=151421056334;;
+            4) old_job=151421056405;;
+            5) old_job=151421056324;;
+            6) old_job=151421056323;;
+            *) exit 1;;
+          esac
+          deadline=$((SECONDS+5400))
+          while :; do
+            status=$(gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$old_job" --jq .status)
+            if [ "$status" = completed ]; then break; fi
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo 'Prior trajectory job still active; no duplicate solve launched.'
+              exit 1
+            fi
+            sleep 30
+          done
+          if ! gh run download "$OLD_RUN" --repo "$GITHUB_REPOSITORY" --name "mapped-boileau-$BENCHMARK" --dir mapped-evidence; then
+            rm -rf mapped-evidence
+            echo 'Prior artifact unavailable; fresh solve required.'
+            exit 0
+          fi
+          # A prior failure may be an audit failure rather than a solver failure.
+          # Only a complete, provenance-matched native series can be re-audited.
+          test "$(cat mapped-evidence/cardio1d-sha.txt)" = "$OLD_NATIVE"
+          test "$(cat mapped-evidence/cardio0d-sha.txt)" = "$(git -C upstream-cardio0d rev-parse HEAD)"
+          /usr/bin/python3 - <<'PY'
+          import json,pathlib
+          old=json.loads(pathlib.Path('mapped-evidence/derived.provenance.json').read_text())
+          new=json.loads(pathlib.Path('author-data/derived.provenance.json').read_text())
+          for key in ('wiley_sha256','packages','all_text_members_match_wiley'):
+              if old[key]!=new[key]:raise ValueError('source provenance changed: '+key)
+          if not new['all_text_members_match_wiley']:raise ValueError('source equivalence failed')
+          PY
+          if [ "$BENCHMARK" = 1 ]; then
+            for mu in 0 0.004; do
+              for n in 1000 2000 4000; do
+                test -s "mapped-evidence/pulse-$mu-$n.csv"
+              done
+            done
+          else
+            for tag in 004 002 001; do
+              test -s "mapped-evidence/native-$tag/waveforms.csv"
+              /usr/bin/python3 validation/literature/prepare_boileau.py author-data/derived.zip "reuse-input-$tag" --benchmark "$BENCHMARK" --dx "0.$tag"
+              for f in case.yaml network.yaml inflow.dat; do
+                if ! cmp -s "reuse-input-$tag/b$BENCHMARK/$f" "mapped-evidence/native-$tag/$f"; then
+                  rm -rf mapped-evidence
+                  echo 'Generated input differs; perform fresh solve.'
+                  exit 0
+                fi
+              done
+            done
+          fi
+          echo "$OLD_RUN" > mapped-evidence/reused-run-id.txt
+          echo 'reused=true' >> "$GITHUB_OUTPUT"
+      - name: Dedicated native build when trajectories must be recomputed
+        if: steps.reuse.outputs.reused != 'true'
+        run: |
+          sudo apt-get install -y gfortran libeigen3-dev libyaml-cpp-dev libfftw3-dev libjsoncpp-dev pkg-config
+          cmake -S validation/literature -B build-literature -DCMAKE_BUILD_TYPE=Release -DEONCARDIO0D_SOURCE_DIR="$PWD/upstream-cardio0d"
+          cmake --build build-literature --target literature-published-network literature-single-pulse --parallel 2
+      - name: Compute only missing trajectories and audit independently
+        env:
+          BENCHMARK: ${{ matrix.benchmark }}
+          REUSED: ${{ steps.reuse.outputs.reused }}
+        run: |
+          mkdir -p mapped-evidence
+          git rev-parse HEAD > mapped-evidence/audit-cardio1d-sha.txt
+          cp author-data/receipt.json mapped-evidence/audit-receipt.json
+          cp author-data/derived.provenance.json mapped-evidence/audit-derived.provenance.json
+          if [ "$REUSED" != true ]; then
+            git rev-parse HEAD > mapped-evidence/cardio1d-sha.txt
+            git -C upstream-cardio0d rev-parse HEAD > mapped-evidence/cardio0d-sha.txt
+            cp author-data/receipt.json author-data/derived.provenance.json mapped-evidence/
+          fi
+          rc=0
+          if [ "$BENCHMARK" = 1 ]; then
+            for mu in 0 0.004; do
+              for n in 1000 2000 4000; do
+                tag="pulse-$mu-$n"
+                if [ "$REUSED" = true ] || build-literature/literature-single-pulse "$n" "$mu" "mapped-evidence/$tag.csv" mc > "mapped-evidence/$tag.log" 2>&1; then
+                  /usr/bin/python3 validation/literature/audit_boileau.py author-data/derived.zip --pulse "mapped-evidence/$tag.csv" --mu "$mu" --out "mapped-evidence/$tag.audit.json" || { if [ "$n" = 4000 ]; then rc=1; fi; }
+                else
+                  cat "mapped-evidence/$tag.log"
+                  rc=1
+                fi
+              done
+            done
+          else
+            for tag in 004 002 001; do
+              input="mapped-evidence/audit-input-$tag"
+              if /usr/bin/python3 validation/literature/prepare_boileau.py author-data/derived.zip "$input" --benchmark "$BENCHMARK" --dx "0.$tag" &&
+                 { [ "$REUSED" = true ] || build-literature/literature-published-network "$input/b$BENCHMARK/case.yaml" "mapped-evidence/native-$tag" > "mapped-evidence/native-$tag.log" 2>&1; }; then
+                /usr/bin/python3 validation/literature/audit_boileau.py "$input/b$BENCHMARK" --native "mapped-evidence/native-$tag" --out "mapped-evidence/native-$tag.audit.json" || { if [ "$tag" = 001 ]; then rc=1; fi; }
+              else
+                if [ -f "mapped-evidence/native-$tag.log" ]; then cat "mapped-evidence/native-$tag.log"; fi
+                rc=1
+              fi
+            done
+          fi
+          /usr/bin/python3 validation/literature/audit_boileau_refinement.py mapped-evidence "$BENCHMARK" || rc=1
+          exit "$rc"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mapped-boileau-${{ matrix.benchmark }}
+          path: mapped-evidence/
