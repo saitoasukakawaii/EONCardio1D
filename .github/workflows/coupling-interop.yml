@@ -29,12 +29,12 @@ jobs:
           ref: ${{ matrix.coupling_ref }}
           path: upstream-coupling
           persist-credentials: false
-      - run: sudo apt-get update && sudo apt-get install -y gfortran pkg-config libeigen3-dev libyaml-cpp-dev libfftw3-dev
+      - run: sudo apt-get update && sudo apt-get install -y gfortran pkg-config libyaml-cpp-dev libfftw3-dev
       - name: Build original upstream adapter against native 1D without compatibility patches
         run: |
           cmake -S upstream-coupling -B interop -DCMAKE_BUILD_TYPE=Release \
             -DEON_CARDIO1D_SOURCE_DIR="$PWD" -DBUILD_TESTING=ON \
             -DHREATS_BUILD_TESTS=OFF -DHREATS_STRICT_FP=ON -DHREATS_NATIVE=OFF \
-            -DEONCARDIO1D_ALLOW_FETCH_DEPS=OFF -DUSE_OpenMP=OFF
+            -DCMAKE_DISABLE_FIND_PACKAGE_Eigen3=TRUE -DEONCARDIO1D_ALLOW_FETCH_DEPS=OFF -DUSE_OpenMP=OFF
           cmake --build interop --target test_cardio1d_adapter --parallel 2
           ctest --test-dir interop -R '^coupling_cardio1d_adapter$' --output-on-failure

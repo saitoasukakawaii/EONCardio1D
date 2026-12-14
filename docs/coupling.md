@@ -8,7 +8,7 @@ update; it is not a second surrogate solver. No EONCardio0D code is copied.
 
 ## Build and link
 
-On Ubuntu 24.04, install `g++ gfortran cmake pkg-config libeigen3-dev
+On Ubuntu 24.04, install `g++ gfortran cmake pkg-config
 libyaml-cpp-dev libfftw3-dev`, then run:
 
 ```sh
