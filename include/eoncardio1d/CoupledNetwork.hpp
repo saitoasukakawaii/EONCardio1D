@@ -7,6 +7,7 @@
 #include "StenosisCoupling.hpp"
 #include "LocalTime.hpp"
 #include "TerminalLoad.hpp"
+#include "NetworkResidual.hpp"
 #include <memory>
 #include <span>
 #include <string>
@@ -45,6 +46,13 @@ struct StepResult {
     }
 };
 
+// Instantaneous spatial RHS, with algebraic junctions already eliminated.
+// Port samples use the same outward convention and order as ports().
+struct CellSpatialRhs {
+    std::vector<double> rhs; // dA/dt, dQ/dt in CellResidualLayout order
+    std::vector<PortSample> ports;
+    SpatialMassBalance mass;
+};
 struct VesselCfl { std::string label; std::size_t cells; double limit; };
 struct LocalLoadResult {
     Outlet final;
@@ -92,6 +100,14 @@ public:
     // Explicit copy of the pending trial endpoint. Never publishes state;
     // committedFields() still rejects pending trials.
     std::vector<VesselSnapshot> trialFields() const;
+    // MONO-01: reference semi-discrete operator on arbitrary admissible
+    // elastic cell states, no time advance and no accepted-state mutation.
+    // Stateful nodes, viscoelasticity and valves are not supported here.
+    CellResidualLayout cellResidualLayout() const;
+    std::vector<double> committedCellState() const;
+    bool supportsCellResidual() const;
+    CellSpatialRhs evaluateCellRhs(std::span<const double> state,
+                                  std::span<const PortCommand> commands) const;
     // Local CFL diagnostics at committed state only.
     std::vector<VesselCfl> committedCfl() const;
     // Experimental dyadic LTS: frozen local Hancock predictors,
