@@ -2,6 +2,8 @@
 #include "VesselPlan.h"
 #include "eoncardio1d/JunctionAudit.hpp"
 #include <array>
+#include <bit>
+#include <cstdint>
 #include <climits>
 #include <exception>
 #include <cmath>
@@ -138,9 +140,11 @@ PortSample resolve(Artery& v, End end, const PortCommand& command) {
 // for H=p/rho+u^2/2-R*Q/rho. Solve the common-head Newton step using
 // diagonal admittances, with mass as an exact equation, not a small row in
 // a dimensionally unscaled system. No changes to the standalone solver.
-void refineInternalNodes(const VesselPlan& plan,const std::vector<NetNode>& nodes) {
-    for(const auto& node:nodes) {
-        if(node.boundaryType==NodeBase::COUPLED)continue;
+void refineInternalNodes(const VesselPlan& plan,const std::vector<NetNode>& nodes,
+                         std::span<const unsigned char> active={}) {
+    for(std::size_t k=0;k<nodes.size();++k) {
+        const auto& node=nodes[k];
+        if((!active.empty()&&!active[k])||node.boundaryType==NodeBase::COUPLED)continue;
         struct Link {Artery* v;End end;double r,q;};
         std::array<Link,4> links{};std::size_t n=0;
         auto add=[&](int id,End end) {
@@ -191,6 +195,34 @@ void refineInternalNodes(const VesselPlan& plan,const std::vector<NetNode>& node
         // The last successful evaluate published the actual face states.
     }
 }
+// No approximate cache key: identical reconstructed A/Q inputs and already
+// audited face outputs must survive bit for bit. Material and topology are
+// immutable in the qualified elastic LTS path. Legacy junction kernels have
+// no time/history dependence for NONE or JUNCTIONRESISTANCE (no transport).
+struct JunctionKey {
+    std::array<std::uint64_t,16> bits{};
+    bool operator==(const JunctionKey&) const = default;
+};
+bool reusableJunction(const NetNode& node) {
+    return (node.boundaryType==NodeBase::NONE||node.boundaryType==NodeBase::JUNCTIONRESISTANCE)&&
+           (node.nodeType==NodeBase::CONJUNCTIONS||node.nodeType==NodeBase::BIFURCATIONS||
+            node.nodeType==NodeBase::TRIFURCATIONS||node.nodeType==NodeBase::ANASTOMOSIS);
+}
+JunctionKey junctionKey(const VesselPlan& plan,const NetNode& node) {
+    JunctionKey key;std::size_t n=0;
+    auto add=[&](int id,bool inlet) {
+        const auto& v=*plan.view().at(id);const int cell=inlet?0:v.M-1;
+        for(double x:{inlet?v.cellAl_hat[cell]:v.cellAr_hat[cell],
+                      inlet?v.cellQl_hat[cell]:v.cellQr_hat[cell],
+                      inlet?v.A0Star:v.AMStar,inlet?v.Q0Star:v.QMStar}) {
+            if(!std::isfinite(x))throw std::runtime_error("nonfinite junction cache state");
+            key.bits.at(n++)=std::bit_cast<std::uint64_t>(x);
+        }
+    };
+    for(int id:node.fatherArteries)add(id,false);
+    for(int id:node.daughterArteries)add(id,true);
+    return key;
+}
 } // namespace
 
 struct CoupledNetwork::Impl {
@@ -204,7 +236,7 @@ struct CoupledNetwork::Impl {
     std::vector<int> vesselIds;
     TimeInfo clock{};
     double acceptedVolume=0, acceptedDt=0;
-    bool parallel=false, conservativeJunctions=false;
+    bool parallel=false, conservativeJunctions=false, reuseLocalJunctions=false;
     struct Trial {
         std::vector<SavedVessel> saved;
         TimeInfo next{};
@@ -230,6 +262,7 @@ struct CoupledNetwork::Impl {
         validateConfig(config);
         parallel=config["solver"]["couplingParallel"].as<bool>(false);
         conservativeJunctions=config["solver"]["couplingConservativeJunctions"].as<bool>(false);
+        reuseLocalJunctions=config["solver"]["couplingReuseLocalJunctions"].as<bool>(false);
         clock.Period=config["solver"]["Period"].as<double>(1.0);
         clock.CFL=config["solver"]["Ccfl"].as<double>(0.9);
         if (!std::isfinite(clock.Period) || clock.Period<=0 || !std::isfinite(clock.CFL) ||
@@ -572,7 +605,8 @@ LocalStepResult CoupledNetwork::trialLocalImpl(double dt,std::span<const PortCom
     }
     const auto schedule=planLocalTime(dt,limits,fraction,maxTicks);
     if(schedule.ticks>std::numeric_limits<std::uint64_t>::max()-i.clock.step||
-       totalCells>std::numeric_limits<std::size_t>::max()/schedule.ticks)
+       totalCells>std::numeric_limits<std::size_t>::max()/schedule.ticks||
+       i.nodes.size()>std::numeric_limits<std::size_t>::max()/schedule.ticks)
         throw std::runtime_error("LTS step or work count overflow");
     int workers=1;
 #ifdef _OPENMP
@@ -597,6 +631,9 @@ LocalStepResult CoupledNetwork::trialLocalImpl(double dt,std::span<const PortCom
         for(auto& e:errors)if(e)std::rethrow_exception(e);
     };
     std::vector<BoundaryFluxRegister> registers(vessels.size());
+    // Cache never crosses a trial/rollback/checkpoint boundary.
+    std::vector<std::optional<JunctionKey>> keys(i.reuseLocalJunctions?i.nodes.size():0);
+    std::vector<unsigned char> active(i.reuseLocalJunctions?i.nodes.size():0,1);
     Vector localH(vessels.size()),localResidual(vessels.size());
     Impl::Trial saved;saved.next=i.clock;saved.saved.reserve(vessels.size());
     for(auto* v:vessels)saved.saved.emplace_back(*v);
@@ -638,10 +675,20 @@ LocalStepResult CoupledNetwork::trialLocalImpl(double dt,std::span<const PortCom
                 }
             });
             clock.tstart=b;clock.dt=h;++clock.step;
-            solveNodesInTeam(i.plan->data(),i.nodes,clock,{},true);
-            // Mandatory strict internal mass balance for asynchronous updates.
-            refineInternalNodes(*i.plan,i.nodes);
+            for(std::size_t k=0;k<i.nodes.size();++k) {
+                const auto& node=i.nodes[k];
+                if(node.boundaryType==NodeBase::COUPLED)continue;
+                const bool hit=i.reuseLocalJunctions&&reusableJunction(node)&&keys[k]&&
+                               *keys[k]==junctionKey(*i.plan,node);
+                if(i.reuseLocalJunctions)active[k]=!hit;
+                if(hit)++result.junctionReuses;else ++result.junctionSolves;
+            }
+            solveNodesInTeam(i.plan->data(),i.nodes,clock,{},true,active);
+            // A reused node is not exempt from the full microtick audit.
+            refineInternalNodes(*i.plan,i.nodes,active);
             auditInternalNodes(*i.plan,i.nodes,h,i.clock.CFL);
+            if(i.reuseLocalJunctions)for(std::size_t k=0;k<i.nodes.size();++k)
+                if(active[k]&&reusableJunction(i.nodes[k]))keys[k]=junctionKey(*i.plan,i.nodes[k]);
             std::size_t loadIndex=0;
             for(std::size_t k=0;k<i.ports.size();++k) {
                 const auto& port=i.ports[k];auto command=*ordered[k];

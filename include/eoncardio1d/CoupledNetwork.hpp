@@ -47,6 +47,8 @@ struct LocalStepResult {
     std::size_t cellUpdates=0, synchronousCellUpdates=0;
     double maxLocalVolumeResidual=0;
     std::vector<LocalLoadResult> loads; // ordered by outlet, populated only for loaded LTS
+    // Internal stateless node evaluations and exact-key reuses; all are audited.
+    std::size_t junctionSolves=0, junctionReuses=0;
 };
 struct VesselSnapshot {
     std::string label;

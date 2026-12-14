@@ -130,7 +130,8 @@ void solveNode(Artery *artery[], std::vector<NetNode>& nodes, const TimeInfo& cl
                      NodePlan::Bins bins = {});
 // All members of the current team must participate.
 void solveNodesInTeam(Artery *artery[], std::vector<NetNode>& nodes, const TimeInfo& clock,
-                     NodePlan::Bins bins = {}, bool serial = false);
+                     NodePlan::Bins bins = {}, bool serial = false,
+                     std::span<const unsigned char> active = {});
 
 
 

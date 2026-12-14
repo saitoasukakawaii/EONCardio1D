@@ -217,13 +217,15 @@ void solveNode(Artery *artery[], std::vector<NetNode> &NetNodeLists, const TimeI
 }
 
 void solveNodesInTeam(Artery *artery[], std::vector<NetNode> &NetNodeLists, const TimeInfo &timeInfo,
-                     NodePlan::Bins bins, bool serial) {
+                     NodePlan::Bins bins, bool serial, std::span<const unsigned char> active) {
+    if(!active.empty() && (!serial || active.size()!=NetNodeLists.size()))
+        throw std::invalid_argument("node mask requires a matching serial solve");
     const double dt = timeInfo.dt;
     const double currentTime = timeInfo.tstart;
     const double Period = timeInfo.Period;
 
     const auto solveOne = [&](std::size_t i) {
-        if (NetNodeLists[i].boundaryType == NodeBase::COUPLED) return;
+        if ((!active.empty() && !active[i]) || NetNodeLists[i].boundaryType == NodeBase::COUPLED) return;
         auto currentNodeType = NetNodeLists[i].nodeType;
         switch(currentNodeType){
             case NodeBase::BIFURCATIONS:{
