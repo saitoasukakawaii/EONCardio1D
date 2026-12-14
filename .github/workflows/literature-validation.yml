@@ -98,7 +98,7 @@ jobs:
       - name: Build
         run: |
           cmake -S validation/literature -B build-literature -DCMAKE_BUILD_TYPE=Release -DEONCARDIO0D_SOURCE_DIR="$PWD/upstream-cardio0d"
-          cmake --build build-literature --target literature-harmonic-network --parallel 2
+          cmake --build build-literature --target literature-harmonic-network literature-published-network --parallel 2
       - name: Native tube and Y frequency refinement
         run: |
           mkdir harmonic-evidence
@@ -173,3 +173,49 @@ jobs:
         with:
           name: configured-loop-${{ matrix.case }}
           path: configured-evidence/
+  cross-repository:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: saitoasukakawaii/EONCardio0D
+          ref: 10bfa63e4a83815778741d47706a3d4dd6396e67
+          path: upstream-cardio0d
+      - uses: actions/checkout@v4
+        with:
+          repository: saitoasukakawaii/EONCardioCoupling
+          ref: 8db67296f5ca6df04f03945f4f42b12578dcfa86
+          path: upstream-coupling
+      - name: Build adapters against the actual PR checkout
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gfortran libeigen3-dev libyaml-cpp-dev libfftw3-dev libjsoncpp-dev pkg-config
+          cmake -S upstream-coupling -B build-cross -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DEON_CARDIO1D_SOURCE_DIR="$PWD" -DEON_CARDIO0D_SOURCE_DIR="$PWD/upstream-cardio0d" -DEONCARDIO1D_ALLOW_FETCH_DEPS=OFF -DUSE_OpenMP=OFF -DHREATS_NATIVE=OFF -DHREATS_STRICT_FP=ON
+          cmake --build build-cross --target test_cardio0d_adapter test_cardio1d_adapter test_native_closed_loop --parallel 2
+      - name: New revision combination and independent audit
+        run: |
+          mkdir cross-evidence
+          git rev-parse HEAD > cross-evidence/cardio1d-sha.txt
+          git -C upstream-cardio0d rev-parse HEAD > cross-evidence/cardio0d-sha.txt
+          git -C upstream-coupling rev-parse HEAD > cross-evidence/coupling-sha.txt
+          set +e
+          ctest --test-dir build-cross -R '^coupling_(cardio0d_adapter|cardio1d_adapter|native_closed_loop)$' --output-on-failure > cross-evidence/ctest.log 2>&1
+          rc=$?
+          cat cross-evidence/ctest.log
+          if [ -f build-cross/native_closed_loop.csv ]; then
+            cp build-cross/native_closed_loop.csv cross-evidence/
+            python3 upstream-coupling/tools/verify_native_closed_loop.py cross-evidence/native_closed_loop.csv cross-evidence/audit.json
+            audit=$?
+          else
+            audit=1
+          fi
+          printf '%s\n' "$rc" > cross-evidence/ctest.exit
+          printf '%s\n' "$audit" > cross-evidence/audit.exit
+          test "$rc" -eq 0 && test "$audit" -eq 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cross-repository
+          path: cross-evidence/
