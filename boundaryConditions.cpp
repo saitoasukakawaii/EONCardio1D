@@ -18,33 +18,9 @@
 #include<boundaryConditions.h>
 
 
-namespace {
-// Eigen holds its functor by reference. Only the adapter and scratch buffers
-// persist between calls. The current vessel references live for one solve.
-template<class Equations>
-int solveJunction(Equations& equations, Eigen::VectorXd& u) {
-    struct Adapter {
-        Equations* current = nullptr;
-        int operator()(const Eigen::VectorXd& x, Eigen::VectorXd& f) const {
-            return (*current)(x, f);
-        }
-        int df(const Eigen::VectorXd& x, Eigen::MatrixXd& jac) const {
-            return current->df(x, jac);
-        }
-    };
-    thread_local Adapter adapter;
-    thread_local Eigen::HybridNonLinearSolver<Adapter> solver(adapter);
-    adapter.current = &equations;
-    struct Reset {
-        Adapter& adapter;
-        ~Reset() { adapter.current = nullptr; }
-    } reset{adapter};
-    solver.parameters.xtol = NREPS;
-    solver.parameters.maxfev = maxIter;
-    solver.parameters.factor = initial_step_bound;
-    return solver.solve(u);
-}
-} // namespace
+using eon::cardio1d::junction::SmallVector;
+using eon::cardio1d::junction::SmallMatrix;
+using eon::cardio1d::junction::solve;
 
 /// two type boundary condition should be tested:
 ///
@@ -69,7 +45,7 @@ void solveBif(Artery &vesselP, Artery &vesselD1, Artery &vesselD2, double dt, in
     int D2_INDEX = 0;
 
 
-    thread_local Eigen::VectorXd U(6);
+    SmallVector U(6);
 
     // u1 u2 u3 A1 A2 A3
     U(0) =  vesselP.cellQr_hat[ P_INDEX]/  vesselP.cellAr_hat[ P_INDEX];
@@ -90,18 +66,17 @@ void solveBif(Artery &vesselP, Artery &vesselD1, Artery &vesselD2, double dt, in
     double D2_W01 = vesselD2.cellQl_hat[D2_INDEX]/ vesselD2.cellAl_hat[D2_INDEX]
                   - vesselD2.characteristic(vesselD2.cellAl_hat[D2_INDEX], D2_INDEX);
 
-struct My_Func : Functor<double> {
+struct My_Func {
     Artery &vesselP;
     Artery &vesselD1;
     Artery &vesselD2;
     double P_WM2, D1_W01, D2_W01;
         My_Func(Artery &P, Artery &D1, Artery &D2,
-                double _P_WM2, double _D1_W01, double _D2_W01) :
-            Functor<double> (6,6) ,
+                double _P_WM2, double _D1_W01, double _D2_W01) : 
             vesselP(P), vesselD1(D1), vesselD2(D2) ,
             P_WM2(_P_WM2), D1_W01(_D1_W01), D2_W01(_D2_W01)
             {}
-        int operator()(const Eigen::VectorXd &U, Eigen::VectorXd &F) const {
+        int operator()(const SmallVector &U, SmallVector &F) const {
             int  P_INDEX = vesselP.M-1;
             int D1_INDEX = 0;
             int D2_INDEX = 0;
@@ -146,7 +121,7 @@ struct My_Func : Functor<double> {
             return 0;
         }
 
-        int df(const Eigen::VectorXd &U, Eigen::MatrixXd &Jac) {
+        int df(const SmallVector &U, SmallMatrix &Jac) {
             Jac.setZero();
             int  P_INDEX = vesselP.M-1;
             int D1_INDEX = 0;
@@ -200,13 +175,10 @@ struct My_Func : Functor<double> {
         }
     };
 
-    // eigen API
+    // Native junction solve
     My_Func func(vesselP,vesselD1,vesselD2, P_WM2, D1_W01, D2_W01);
-    const int status = solveJunction(func, U);
-    if (status!=1) {
-        std::cerr << "Root not found in the bifurcation node: " << nodeIndex
-                  << ", status: " << status <<std::endl;
-    }
+    const int status = solve(func,U,maxIter,initial_step_bound);
+    requireRoot(nodeIndex,status,U);
 
 
 // update bifurcation value, 
@@ -278,7 +250,7 @@ void solveBif_Resistance(Artery &vesselP, Artery &vesselD1, Artery &vesselD2, do
     int D2_INDEX = 0;
 
 
-    thread_local Eigen::VectorXd U(6);
+    SmallVector U(6);
 
     // u1 u2 u3 A1 A2 A3
     U(0) =  vesselP.cellQr_hat[ P_INDEX]/  vesselP.cellAr_hat[ P_INDEX];
@@ -299,18 +271,17 @@ void solveBif_Resistance(Artery &vesselP, Artery &vesselD1, Artery &vesselD2, do
     double D2_W01 = vesselD2.cellQl_hat[D2_INDEX]/ vesselD2.cellAl_hat[D2_INDEX]
                   - vesselD2.characteristic(vesselD2.cellAl_hat[D2_INDEX], D2_INDEX);
 
-struct My_Func : Functor<double> {
+struct My_Func {
     Artery &vesselP;
     Artery &vesselD1;
     Artery &vesselD2;
     double P_WM2, D1_W01, D2_W01;
         My_Func(Artery &P, Artery &D1, Artery &D2,
-                double _P_WM2, double _D1_W01, double _D2_W01) :
-            Functor<double> (6,6) ,
+                double _P_WM2, double _D1_W01, double _D2_W01) : 
             vesselP(P), vesselD1(D1), vesselD2(D2) ,
             P_WM2(_P_WM2), D1_W01(_D1_W01), D2_W01(_D2_W01)
             {}
-        int operator()(const Eigen::VectorXd &U, Eigen::VectorXd &F) const {
+        int operator()(const SmallVector &U, SmallVector &F) const {
             int  P_INDEX = vesselP.M-1;
             int D1_INDEX = 0;
             int D2_INDEX = 0;
@@ -358,7 +329,7 @@ struct My_Func : Functor<double> {
             return 0;
         }
 
-        int df(const Eigen::VectorXd &U, Eigen::MatrixXd &Jac) {
+        int df(const SmallVector &U, SmallMatrix &Jac) {
             Jac.setZero();
             int  P_INDEX = vesselP.M-1;
             int D1_INDEX = 0;
@@ -411,13 +382,10 @@ struct My_Func : Functor<double> {
         }
     };
 
-    // eigen API
+    // Native junction solve
     My_Func func(vesselP,vesselD1,vesselD2, P_WM2, D1_W01, D2_W01);
-    const int status = solveJunction(func, U);
-    if (status!=1) {
-        std::cerr << "Root not found in the bifurcation with resistance node: " << nodeIndex 
-                  << ", status: " << status <<std::endl;
-    }
+    const int status = solve(func,U,maxIter,initial_step_bound);
+    requireRoot(nodeIndex,status,U);
 
 
 // update bifurcation value, 
@@ -487,7 +455,7 @@ void solveTrif(Artery &vesselP, Artery &vesselD1, Artery &vesselD2, Artery &vess
     int D2_INDEX = 0;
     int D3_INDEX = 0;
 
-    thread_local Eigen::VectorXd U(8);
+    SmallVector U(8);
 
     // u1 u2 u3 u4 A1 A2 A3 A4
     U(0) =  vesselP.cellQr_hat[ P_INDEX]/  vesselP.cellAr_hat[ P_INDEX];
@@ -511,19 +479,18 @@ void solveTrif(Artery &vesselP, Artery &vesselD1, Artery &vesselD2, Artery &vess
                   - vesselD3.characteristic(vesselD3.cellAl_hat[D3_INDEX], D3_INDEX);
 
 
-struct My_Func : Functor<double> {
+struct My_Func {
     Artery &vesselP;
     Artery &vesselD1;
     Artery &vesselD2;
     Artery &vesselD3;
     double P_WM2, D1_W01, D2_W01, D3_W01;
         My_Func(Artery &P, Artery &D1, Artery &D2, Artery &D3,
-                double _P_WM2, double _D1_W01, double _D2_W01, double _D3_W01) :
-            Functor<double> (8,8) ,
+                double _P_WM2, double _D1_W01, double _D2_W01, double _D3_W01) : 
             vesselP(P), vesselD1(D1), vesselD2(D2) , vesselD3(D3) ,
             P_WM2(_P_WM2), D1_W01(_D1_W01), D2_W01(_D2_W01), D3_W01(_D3_W01)
             {}
-        int operator()(const Eigen::VectorXd &U, Eigen::VectorXd &F) const {
+        int operator()(const SmallVector &U, SmallVector &F) const {
             int  P_INDEX = vesselP.M-1;
             int D1_INDEX = 0;
             int D2_INDEX = 0;
@@ -578,7 +545,7 @@ struct My_Func : Functor<double> {
             return 0;
         }
 
-        int df(const Eigen::VectorXd &U, Eigen::MatrixXd &Jac) {
+        int df(const SmallVector &U, SmallMatrix &Jac) {
             Jac.setZero();
             int  P_INDEX = vesselP.M-1;
             int D1_INDEX = 0;
@@ -645,11 +612,8 @@ struct My_Func : Functor<double> {
     };
 
     My_Func func(vesselP,vesselD1,vesselD2,vesselD3, P_WM2, D1_W01, D2_W01, D3_W01);
-    const int status = solveJunction(func, U);
-    if (status!=1) {
-        std::cerr << "Root not found in the trifurcation node: " << nodeIndex
-                  << ", status: " << status <<std::endl;
-    }
+    const int status = solve(func,U,maxIter,initial_step_bound);
+    requireRoot(nodeIndex,status,U);
 
 
 // update trifurcation value
@@ -681,7 +645,7 @@ void solveTrif_Resistance(Artery &vesselP, Artery &vesselD1, Artery &vesselD2, A
     int D2_INDEX = 0;
     int D3_INDEX = 0;
 
-    thread_local Eigen::VectorXd U(8);
+    SmallVector U(8);
 
     // u1 u2 u3 u4 A1 A2 A3 A4
     U(0) =  vesselP.cellQr_hat[ P_INDEX]/  vesselP.cellAr_hat[ P_INDEX];
@@ -705,19 +669,18 @@ void solveTrif_Resistance(Artery &vesselP, Artery &vesselD1, Artery &vesselD2, A
                   - vesselD3.characteristic(vesselD3.cellAl_hat[D3_INDEX], D3_INDEX);
 
 
-struct My_Func : Functor<double> {
+struct My_Func {
     Artery &vesselP;
     Artery &vesselD1;
     Artery &vesselD2;
     Artery &vesselD3;
     double P_WM2, D1_W01, D2_W01, D3_W01;
         My_Func(Artery &P, Artery &D1, Artery &D2, Artery &D3,
-                double _P_WM2, double _D1_W01, double _D2_W01, double _D3_W01) :
-            Functor<double> (8,8) ,
+                double _P_WM2, double _D1_W01, double _D2_W01, double _D3_W01) : 
             vesselP(P), vesselD1(D1), vesselD2(D2) , vesselD3(D3) ,
             P_WM2(_P_WM2), D1_W01(_D1_W01), D2_W01(_D2_W01), D3_W01(_D3_W01)
             {}
-        int operator()(const Eigen::VectorXd &U, Eigen::VectorXd &F) const {
+        int operator()(const SmallVector &U, SmallVector &F) const {
             int  P_INDEX = vesselP.M-1;
             int D1_INDEX = 0;
             int D2_INDEX = 0;
@@ -776,7 +739,7 @@ struct My_Func : Functor<double> {
             return 0;
         }
 
-        int df(const Eigen::VectorXd &U, Eigen::MatrixXd &Jac) {
+        int df(const SmallVector &U, SmallMatrix &Jac) {
             Jac.setZero();
             int  P_INDEX = vesselP.M-1;
             int D1_INDEX = 0;
@@ -843,11 +806,8 @@ struct My_Func : Functor<double> {
     };
 
     My_Func func(vesselP,vesselD1,vesselD2,vesselD3, P_WM2, D1_W01, D2_W01, D3_W01);
-    const int status = solveJunction(func, U);
-    if (status!=1) {
-        std::cerr << "Root not found in the trifurcation with resistance node: " << nodeIndex
-                  << ", status: " << status <<std::endl;
-    }
+    const int status = solve(func,U,maxIter,initial_step_bound);
+    requireRoot(nodeIndex,status,U);
 
 
 // update trifurcation value
@@ -875,7 +835,7 @@ void solveMerge(Artery &vesselP1, Artery &vesselP2, Artery &vesselD, double dt, 
     int  D_INDEX = 0;
 
 
-    thread_local Eigen::VectorXd U(6);
+    SmallVector U(6);
 
     // u1 u2 u3 A1 A2 A3
     U(0) = vesselP1.cellQr_hat[P1_INDEX]/vesselP1.cellAr_hat[P1_INDEX];
@@ -892,18 +852,18 @@ void solveMerge(Artery &vesselP1, Artery &vesselP2, Artery &vesselD, double dt, 
     double D_W01 = vesselD.cellQl_hat[ D_INDEX]/ vesselD.cellAl_hat[ D_INDEX]
                 - vesselD.characteristic(vesselD.cellAl_hat[D_INDEX], D_INDEX);
 
-    struct My_Func : Functor<double> {
+    struct My_Func {
         Artery &vesselP1;
         Artery &vesselP2;
         Artery &vesselD;
         double P1_WM2, P2_WM2, D_W01;
         My_Func(Artery &P1, Artery &P2, Artery &D,
                 double _P1_WM2, double _P2_WM2, double _D_W01)
-        : Functor<double> (6,6),
+        : 
         vesselP1(P1), vesselP2(P2), vesselD(D),
         P1_WM2(_P1_WM2), P2_WM2(_P2_WM2), D_W01(_D_W01)
         {}
-        int operator()(const Eigen::VectorXd &U, Eigen::VectorXd &F) const {
+        int operator()(const SmallVector &U, SmallVector &F) const {
             int P1_INDEX = vesselP1.M-1;
             int P2_INDEX = vesselP2.M-1;
             int  D_INDEX = 0;
@@ -940,7 +900,7 @@ void solveMerge(Artery &vesselP1, Artery &vesselP2, Artery &vesselD, double dt, 
             return 0;
         }
 
-        int df(const Eigen::VectorXd &U, Eigen::MatrixXd &Jac) {
+        int df(const SmallVector &U, SmallMatrix &Jac) {
             Jac.setZero();
             int P1_INDEX = vesselP1.M-1;
             int P2_INDEX = vesselP2.M-1;
@@ -992,11 +952,8 @@ void solveMerge(Artery &vesselP1, Artery &vesselP2, Artery &vesselD, double dt, 
     };
 
     My_Func func(vesselP1,vesselP2,vesselD, P1_WM2, P2_WM2, D_W01);
-    const int status = solveJunction(func, U);
-    if (status!=1) {
-        std::cerr << "Root not found in the merge node: " << nodeIndex
-                  << ", status: " << status <<std::endl;
-    }
+    const int status = solve(func,U,maxIter,initial_step_bound);
+    requireRoot(nodeIndex,status,U);
 
 
 // update merge value
@@ -1068,7 +1025,7 @@ void solveMerge_Resistance(Artery &vesselP1, Artery &vesselP2, Artery &vesselD, 
     int  D_INDEX = 0;
 
 
-    thread_local Eigen::VectorXd U(6);
+    SmallVector U(6);
 
     // u1 u2 u3 A1 A2 A3
     U(0) = vesselP1.cellQr_hat[P1_INDEX]/vesselP1.cellAr_hat[P1_INDEX];
@@ -1085,18 +1042,18 @@ void solveMerge_Resistance(Artery &vesselP1, Artery &vesselP2, Artery &vesselD, 
     double D_W01 = vesselD.cellQl_hat[ D_INDEX]/ vesselD.cellAl_hat[ D_INDEX]
                 - vesselD.characteristic(vesselD.cellAl_hat[D_INDEX], D_INDEX);
 
-    struct My_Func : Functor<double> {
+    struct My_Func {
         Artery &vesselP1;
         Artery &vesselP2;
         Artery &vesselD;
         double P1_WM2, P2_WM2, D_W01;
         My_Func(Artery &P1, Artery &P2, Artery &D,
                 double _P1_WM2, double _P2_WM2, double _D_W01)
-        : Functor<double> (6,6),
+        : 
         vesselP1(P1), vesselP2(P2), vesselD(D),
         P1_WM2(_P1_WM2), P2_WM2(_P2_WM2), D_W01(_D_W01)
         {}
-        int operator()(const Eigen::VectorXd &U, Eigen::VectorXd &F) const {
+        int operator()(const SmallVector &U, SmallVector &F) const {
             int P1_INDEX = vesselP1.M-1;
             int P2_INDEX = vesselP2.M-1;
             int  D_INDEX = 0;
@@ -1136,7 +1093,7 @@ void solveMerge_Resistance(Artery &vesselP1, Artery &vesselP2, Artery &vesselD, 
             return 0;
         }
 
-        int df(const Eigen::VectorXd &U, Eigen::MatrixXd &Jac) {
+        int df(const SmallVector &U, SmallMatrix &Jac) {
             Jac.setZero();
             int P1_INDEX = vesselP1.M-1;
             int P2_INDEX = vesselP2.M-1;
@@ -1188,11 +1145,8 @@ void solveMerge_Resistance(Artery &vesselP1, Artery &vesselP2, Artery &vesselD, 
     };
 
     My_Func func(vesselP1,vesselP2,vesselD, P1_WM2, P2_WM2, D_W01);
-    const int status = solveJunction(func, U);
-    if (status!=1) {
-        std::cerr << "Root not found in the merge with reisistance node: " << nodeIndex
-                  << ", status: " << status <<std::endl;
-    }
+    const int status = solve(func,U,maxIter,initial_step_bound);
+    requireRoot(nodeIndex,status,U);
 
 
 // update merge value
@@ -1260,7 +1214,7 @@ void solveConjunction(Artery &vesselP, Artery &vesselD, double dt, int nodeIndex
     bool ok = false;
     size_t j=0;
 
-    thread_local Eigen::VectorXd U(4);
+    SmallVector U(4);
 
     int P_INDEX = vesselP.M-1;
     int D_INDEX = 0;
@@ -1276,16 +1230,16 @@ void solveConjunction(Artery &vesselP, Artery &vesselD, double dt, int nodeIndex
     double D_W01 = vesselD.cellQl_hat[D_INDEX]/vesselD.cellAl_hat[D_INDEX]
                     - vesselD.characteristic(vesselD.cellAl_hat[D_INDEX], D_INDEX);
 
-struct My_Func : Functor<double> {
+struct My_Func {
     Artery &vesselP;
     Artery &vesselD;
     double P_WM2, D_W01;
         My_Func(Artery &P,Artery &D,
                 double _P_WM2, double _D_W01)
-        : Functor<double> (4,4),
+        : 
         vesselP(P), vesselD(D) ,
         P_WM2(_P_WM2), D_W01(_D_W01){}
-        int operator()(const Eigen::VectorXd &U, Eigen::VectorXd &F) const {
+        int operator()(const SmallVector &U, SmallVector &F) const {
             int P_INDEX = vesselP.M-1;
             int D_INDEX = 0;
           
@@ -1315,7 +1269,7 @@ struct My_Func : Functor<double> {
             return 0;
         }
 
-        int df(const Eigen::VectorXd &U, Eigen::MatrixXd &Jac) {
+        int df(const SmallVector &U, SmallMatrix &Jac) {
             Jac.setZero();
             int P_INDEX = vesselP.M-1;
             int D_INDEX = 0;
@@ -1349,11 +1303,8 @@ struct My_Func : Functor<double> {
     };
 
     My_Func func(vesselP, vesselD, P_WM2, D_W01);
-    const int status = solveJunction(func, U);
-    if (status!=1) {
-        std::cerr << "Root not found in the conjunction node: " << nodeIndex
-                  << ", status: " << status <<std::endl;
-    }
+    const int status = solve(func,U,maxIter,initial_step_bound);
+    requireRoot(nodeIndex,status,U);
 
 
 // // update conjunction value
@@ -1382,7 +1333,7 @@ void solveConjunction_Resistance(Artery &vesselP, Artery &vesselD, double dt, in
     bool ok = false;
     size_t j=0;
 
-    thread_local Eigen::VectorXd U(4);
+    SmallVector U(4);
 
     int P_INDEX = vesselP.M-1;
     int D_INDEX = 0;
@@ -1398,16 +1349,16 @@ void solveConjunction_Resistance(Artery &vesselP, Artery &vesselD, double dt, in
     double D_W01 = vesselD.cellQl_hat[D_INDEX]/vesselD.cellAl_hat[D_INDEX]
                     - vesselD.characteristic(vesselD.cellAl_hat[D_INDEX], D_INDEX);
 
-struct My_Func : Functor<double> {
+struct My_Func {
     Artery &vesselP;
     Artery &vesselD;
     double P_WM2, D_W01;
         My_Func(Artery &P,Artery &D,
                 double _P_WM2, double _D_W01)
-        : Functor<double> (4,4),
+        : 
         vesselP(P), vesselD(D) ,
         P_WM2(_P_WM2), D_W01(_D_W01){}
-        int operator()(const Eigen::VectorXd &U, Eigen::VectorXd &F) const {
+        int operator()(const SmallVector &U, SmallVector &F) const {
             int P_INDEX = vesselP.M-1;
             int D_INDEX = 0;
           
@@ -1439,7 +1390,7 @@ struct My_Func : Functor<double> {
             return 0;
         }
 
-        int df(const Eigen::VectorXd &U, Eigen::MatrixXd &Jac) {
+        int df(const SmallVector &U, SmallMatrix &Jac) {
             Jac.setZero();
             int P_INDEX = vesselP.M-1;
             int D_INDEX = 0;
@@ -1473,11 +1424,8 @@ struct My_Func : Functor<double> {
     };
 
     My_Func func(vesselP, vesselD, P_WM2, D_W01);
-    const int status = solveJunction(func, U);
-    if (status!=1) {
-        std::cerr << "Root not found in the conjunction with resistance node: " << nodeIndex
-                  << ", status: " << status <<std::endl;
-    }
+    const int status = solve(func,U,maxIter,initial_step_bound);
+    requireRoot(nodeIndex,status,U);
 
 
 // // update conjunction value
@@ -1536,58 +1484,6 @@ void solveInletQ(Artery &vessel, double Qnew, double dt, double currentTime, int
     vessel.A0Star = As;
 }
 //
-// // nonlinear solver by eigen
-// void solveInletQ(Artery &vessel, double Qnew, double dt, double currentTime, int nodeIndex)
-// {
-//     // u-I(A)
-//     double W11 = vessel.cellQl_hat[0]/vessel.cellAl_hat[0]
-//                - 4*( vessel.getWaveSpeed( vessel.cellAl_hat[0],
-//                                           vessel.A0Interface[0],
-//                                           vessel.betaInterface[0],
-//                                           vessel.rho)
-//                    - vessel.c0Interface[0] );
-//
-//     Eigen::VectorXd U(1);
-//     U(0) = vessel.cellAl_hat[0];
-//
-//     struct My_Func : Functor<double> {
-//         Artery &vessel;
-//         double W11; double Qnew;
-//         My_Func(Artery &_vessel,
-//                 double _W11, double _Qnew)
-//         : Functor<double> (1,1),
-//         vessel(_vessel), W11(_W11), Qnew(_Qnew) {}
-//         int operator()(const Eigen::VectorXd &U, Eigen::VectorXd &F) const {
-//
-//             F(0) = Qnew/U(0)-4*( vessel.getWaveSpeed( U(0),
-//                                                          vessel.A0Interface[0],
-//                                                          vessel.betaInterface[0],
-//                                                          vessel.rho)
-//                                     - vessel.c0Interface[0] ) - W11;
-//
-//             return 0;
-//         }
-//
-//         int df(const Eigen::VectorXd &U, Eigen::MatrixXd &Jac) {
-//             Jac(0,0) = - Qnew/U(0)/U(0)
-//                          - 4*vessel.getDcDA(U(0), vessel.A0Interface[0], vessel.betaInterface[0], vessel.rho);
-//             return 0;
-//         }
-//     };
-//
-//     My_Func func(vessel, W11, Qnew);
-//     Eigen::HybridNonLinearSolver<My_Func> solver(func);
-//     solver.parameters.xtol = NREPSWK3;
-//     solver.parameters.maxfev = maxIterWK3;
-//     solver.parameters.factor = initial_step_bound;
-//     int status = solver.solve(U);
-//     if (status!=1) {
-//         std::cerr << "Root not found in the conjunction node: " << nodeIndex
-//                   << ", status: " << status <<std::endl;
-//     }
-//     vessel.A0Star = U(0);
-//     vessel.Q0Star = Qnew;
-// }
 
 
 
@@ -1715,78 +1611,6 @@ void solveOutletWK3(Artery &vessel, double dt, int nodeIndex){
     #endif
 }
 
-// // nonlinear solver by eigen
-// void solveOutletWK3(Artery &vessel, double dt, int nodeIndex){
-//
-//     int M = vessel.M;
-//
-//     // u+I(A)
-//     double W2M = vessel.cellQr_hat[M-1]/vessel.cellAr_hat[M-1]
-//                 + 4*( vessel.getWaveSpeed( vessel.cellAr_hat[M-1],
-//                                            vessel.A0Interface[M],
-//                                            vessel.betaInterface[M],
-//                                            vessel.rho)
-//                     - vessel.c0Interface[M] );
-//     // initial guess A
-//
-//     Eigen::VectorXd U(1);
-//     U(0) = vessel.cellAr_hat[M-1];
-//
-//     struct My_Func : Functor<double> {
-//         Artery &vessel;
-//         double W2M; double Qnew;
-//         My_Func(Artery &_vessel,
-//                 double _W2M)
-//         : Functor<double> (1,1),
-//         vessel(_vessel), W2M(_W2M){}
-//         int operator()(const Eigen::VectorXd &U, Eigen::VectorXd &F) const {
-//             int M = vessel.M;
-//             F(0) = U(0)*vessel.R1*( W2M-4*( vessel.getWaveSpeed(U(0), vessel.A0Interface[M], vessel.betaInterface[M], vessel.rho)
-//                                               -vessel.c0Interface[M] ) )
-//                         -vessel.getPressure(U(0),vessel.A0Interface[M],vessel.betaInterface[M],vessel.Pext, vessel.Pdiastole)
-//                         +vessel.Pc;
-//
-//             return 0;
-//         }
-//
-//         int df(const Eigen::VectorXd &U, Eigen::MatrixXd &Jac) {
-//             int M = vessel.M;
-//             Jac(0,0) = vessel.R1*(W2M-4*vessel.getWaveSpeed(U(0), vessel.A0Interface[M], vessel.betaInterface[M], vessel.rho))
-//             - vessel.R1*U(0)*4*vessel.getDcDA(U(0), vessel.A0Interface[M], vessel.betaInterface[M], vessel.rho)
-//             - vessel.getDPressureDA( U(0), vessel.A0Interface[M], vessel.betaInterface[M] );
-//             return 0;
-//         }
-//     };
-//
-//     My_Func func(vessel, W2M);
-//     Eigen::HybridNonLinearSolver<My_Func> solver(func);
-//     solver.parameters.xtol = NREPSWK3;
-//     solver.parameters.maxfev = maxIterWK3;
-//     solver.parameters.factor = initial_step_bound;
-//     int status = solver.solve(U);
-//     if (status!=1) {
-//         std::cerr << "Root not found in the conjunction node: " << nodeIndex
-//                   << ", status: " << status <<std::endl;
-//     }
-//
-//     // solve A by newton-iteration
-//     // Q*R1=P-Pc, Q=u*A, u=W2M-I(A)
-//     double QStar = ( vessel.getPressure( U(0),
-//                                          vessel.A0Interface[M],
-//                                          vessel.betaInterface[M],
-//                                          vessel.Pext, vessel.Pdiastole)
-//                    - vessel.Pc ) / vessel.R1;
-//
-//     vessel.AMStar = U(0);
-//     vessel.QMStar = QStar;
-//
-//     vessel.Pc +=  dt / vessel.Cc * (QStar
-//                                     - (vessel.Pc - vessel.Pout) / vessel.R2);
-//
-//     #ifdef USE_TRANSPORT
-//         vessel.PsiMStar = vessel.cellPsir_hat[M-2];
-//     #endif
-// }
 
 
 // W1 = u+I(A), W2 = u-I(A)

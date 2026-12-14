@@ -2,9 +2,12 @@
 
 新增独立 C++ 链接库 `EON::Cardio1D` 和外部压力/流量端口；原命令行 `HREATS-TFBLAB` 及原算例继续保留。详见 [耦合接口](docs/coupling.md) 与 [本次验证状态](docs/coupling-validation.md)。耦合 v2 已增加全网络响应、宏步事务、历史变量和可选 0D 适配器。详见 [COUPLE1D-06～15 开发与验收状态](docs/coupling-v2.md)。独立测试已通过，完整网络与联合计算待依赖齐备后验证。v4 已通过真实 EONCardio0D 后向欧拉双端口解析桥接测试及新版事务驱动 GitHub CI，详见 [v4 验收记录](docs/coupling-v4.md)。
 ## 依赖
-1. eigen3，用于边界节点耦合求解
-2. yaml-cpp，用于输入配置文件读取
-3. adios2(可选)，用于数据输出，未配置adios2情况下直接输出结果数据文本文件
+1. yaml-cpp，用于输入配置文件读取
+2. FFTW3（含 Fortran 接口），用于结构树阻抗
+3. OpenMP（可选），用于并行计算
+4. adios2（可选），用于数据输出，未配置时直接输出文本文件
+
+血管节点的 4/6/8 元非线性方程使用原生固定容量小矩阵和解析 Jacobian 求解，无需 Eigen。详见 [原生节点求解器](validation/native-junction-no-eigen.md)。
 ## 编译
 使用 CMake 3.12 或以上版本、支持 C++20 `std::span` 和浮点 `std::to_chars` 的编译器及标准库和 Fortran 编译器。下面的命令将程序编译到 `build` 目录。
 ```bash
@@ -167,7 +170,7 @@ Latest coupling qualification: [COUPLE1D v3](docs/coupling-v3.md).
 
 The FFTW 3.3.11 and yaml-cpp 0.8.0 source build is now qualified by the pinned dependency workflow. See [the native v5 receipt](validation/native-v5.md) and [independent audit metrics](validation/native-v5-audit.json). The original network has been built locally with both serial and OpenMP support and tested against the actual EONCardio0D numerical sources. The synthetic two-cycle closed-loop benchmark is not a literature reproduction or a proof of physiological convergence. The local source bundle remains the complete import; the GitHub preview branch contains the coupling changes and validation evidence only.
 
-For the pinned native source artifact from [dependency CI](https://github.com/saitoasukakawaii/EONCardio1D/actions/runs/49111835870), extract the artifact to a directory containing `SHA256SUMS` and the `.tar.gz` files. Run `bash scripts/build-native-deps.sh /path/to/sources /path/to/prefix 4`; use `tar -xzf /path/to/sources/cardio0d-numeric.tar.gz -C /path/to/unpacked` to recover the upstream numerical source. With Eigen 3.4 installed or its header path provided through `EONCARDIO1D_EIGEN_INCLUDE_DIR`, configure:
+For the pinned native source artifact from [dependency CI](https://github.com/saitoasukakawaii/EONCardio1D/actions/runs/49111835870), extract the artifact to a directory containing `SHA256SUMS` and the `.tar.gz` files. Run `bash scripts/build-native-deps.sh /path/to/sources /path/to/prefix 4`; use `tar -xzf /path/to/sources/cardio0d-numeric.tar.gz -C /path/to/unpacked` to recover the upstream numerical source. With the staged yaml-cpp and FFTW dependencies, configure:
 
 ```sh
 export PKG_CONFIG_PATH=/path/to/prefix/lib/pkgconfig:/path/to/prefix/lib64/pkgconfig
