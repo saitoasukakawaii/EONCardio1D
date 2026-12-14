@@ -1,0 +1,72 @@
+{
+  "scope": "Local author-data intake and independent constitutive verification; no newly executed native published waveforms",
+  "prior_ci": {
+    "run": 49208008797,
+    "native_linear_closed_loop": "pass",
+    "terminal_frequency": "pass",
+    "harmonic_tube_y": "pass",
+    "arterial_y": "one-cycle pass",
+    "arterial_venous_y": "one-cycle pass",
+    "systemic_pulmonary": "one-cycle pass",
+    "high_resistance": "one-cycle pass",
+    "stiff_artery": "one-cycle pass",
+    "author_archive": "failed downloadUrl",
+    "cross_repository": "failed absent tangent APIs"
+  },
+  "boileau": {
+    "uploaded_wiley_sha256": "11f1653ca4e97166d6b47ced3c4ebd801a557c9d42edbe8c9ca6811f914a5d45",
+    "publisher_verified": false,
+    "network_counts": [
+      {
+        "benchmark": 2,
+        "vessels": 1,
+        "loads": 1,
+        "cells_2mm": 63
+      },
+      {
+        "benchmark": 3,
+        "vessels": 1,
+        "loads": 1,
+        "cells_2mm": 121
+      },
+      {
+        "benchmark": 4,
+        "vessels": 3,
+        "loads": 2,
+        "cells_2mm": 129
+      },
+      {
+        "benchmark": 5,
+        "vessels": 37,
+        "loads": 16,
+        "cells_2mm": 2635
+      },
+      {
+        "benchmark": 6,
+        "vessels": 77,
+        "loads": 31,
+        "cells_2mm": 4494
+      }
+    ],
+    "pulse_analytic_speed_m_s": 6.172134,
+    "native_author_runs": "pending"
+  },
+  "mynard": {
+    "source_vessel_rows": 396,
+    "literal_multiplicity_instances": 436,
+    "indexed_bed_rows": 56,
+    "distinct_bed_abbreviations": 50,
+    "unindexed_liver_rows": 1,
+    "unresolved_connection_occurrences": 19,
+    "coronary_instance_references": 16,
+    "runnable": false,
+    "elastic_reference_checks": {
+      "cases": 36,
+      "max_inverse_relative": 4.440892098500626e-16,
+      "max_dpda_relative": 5.024314297941146e-11,
+      "max_invariant_derivative_relative": 1.648126080056045e-11,
+      "max_potential_derivative_relative": 1.8751344921241753e-10,
+      "scope": "Independent elastic reference only; not native integrated law"
+    }
+  }
+}
