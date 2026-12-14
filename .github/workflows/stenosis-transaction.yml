@@ -1,0 +1,52 @@
+name: Transactional stenosis network qualification
+on:
+  pull_request:
+    branches: [main, validation/stenosis-solver-equivalence]
+    paths:
+      - 'CoupledNetwork.cpp'
+      - 'ArteryNode.cpp'
+      - 'include/**'
+      - 'CMakeLists.txt'
+      - 'tests/coupling_stenosis_transaction.cpp'
+      - '.github/workflows/stenosis-transaction.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  transaction:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - openmp: "OFF"
+            lane: serial
+          - openmp: "ON"
+            lane: parallel
+    env:
+      OMP_NUM_THREADS: '2'
+      OMP_DYNAMIC: 'FALSE'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Native dependencies
+        run: sudo apt-get update && sudo apt-get install -y gfortran pkg-config libyaml-cpp-dev libfftw3-dev
+      - name: Build only affected native and standalone tests
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DHREATS_BUILD_TESTS=ON -DHREATS_STRICT_FP=ON -DHREATS_NATIVE=OFF -DEONCARDIO1D_ALLOW_FETCH_DEPS=OFF -DCMAKE_DISABLE_FIND_PACKAGE_Eigen3=TRUE -DUSE_OpenMP=${{ matrix.openmp }}
+          cmake --build build --target coupling-stenosis-transaction-check coupling-stenosis-config-check coupling-stenosis_geometry-check coupling-stenosis-characteristic-check coupling-junction-history-check coupling-network-check --parallel 2
+      - name: State, restart and conservation checks
+        run: |
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/commit.txt
+          set -o pipefail
+          build/coupling-stenosis-transaction-check ${{ matrix.lane }} 2>&1 | tee evidence/transaction.log
+          ctest --test-dir build -R '^coupling-(stenosis-config|stenosis_geometry|stenosis-characteristic|junction-history|network)$' --output-on-failure -V 2>&1 | tee evidence/regression.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stenosis-transaction-${{ matrix.lane }}
+          path: evidence/
+          if-no-files-found: warn

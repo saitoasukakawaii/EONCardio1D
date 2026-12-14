@@ -2,6 +2,7 @@
 #include "VesselPlan.h"
 #include "eoncardio1d/JunctionAudit.hpp"
 #include "eoncardio1d/JunctionHistory.hpp"
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <cstdint>
@@ -58,8 +59,10 @@ void validateConfig(const YAML::Node& cfg) {
         if (name.empty() || !labels.insert(name).second || sn==tn || sn<1 || tn<1 ||
             sn>=static_cast<int>(degree.size()) || tn>=static_cast<int>(degree.size()))
             throw std::invalid_argument("invalid vessel label or node IDs");
-        if (v["stenosis"].as<bool>(false) || v["pressurization"].as<bool>(false))
-            throw std::invalid_argument("coupling does not support dynamic stenosis/pressurization");
+        if (v["pressurization"].as<bool>(false))
+            throw std::invalid_argument("coupling does not support dynamic pressurization");
+        if (v["stenosis"].as<bool>(false) && !cfg["solver"]["couplingStenosis"].as<bool>(false))
+            throw std::invalid_argument("stateful stenosis requires couplingStenosis opt-in");
         for (auto key : {"R_proximal","R_distal"}) {
             const double r=v[key].as<double>(0.0);
             if (!std::isfinite(r) || r<0) throw std::invalid_argument("invalid junction resistance");
@@ -85,7 +88,7 @@ void validateConfig(const YAML::Node& cfg) {
 // check the actual numerical-flux states before the finite-volume update.
 void auditInternalNodes(const VesselPlan& plan,const std::vector<NetNode>& nodes,double dt,double cfl) {
     for(const auto& node:nodes) {
-        if(node.boundaryType==NodeBase::COUPLED) continue;
+        if(node.boundaryType==NodeBase::COUPLED || node.boundaryType==NodeBase::STENOSIS) continue;
         std::array<JunctionFace,4> faces{};
         std::size_t count=0;
         auto add=[&](int id,bool inlet) {
@@ -111,7 +114,8 @@ void auditInternalNodes(const VesselPlan& plan,const std::vector<NetNode>& nodes
         auditJunction(std::span<const JunctionFace>(faces.data(),count));
     }
 }
-PortSample resolve(Artery& v, End end, const PortCommand& command) {
+// Read-only characteristic sampling: a rejected Newton stencil must not publish a face.
+PortSample samplePort(Artery& v, End end, const PortCommand& command) {
     const bool inlet=end==End::inlet;
     const int face=inlet?0:v.M, cell=inlet?0:v.M-1;
     const double a=inlet?v.cellAl_hat[cell]:v.cellAr_hat[cell];
@@ -131,10 +135,76 @@ PortSample resolve(Artery& v, End end, const PortCommand& command) {
         command.control==Control::impedance?
         solveImpedancePort(end,command.value,command.impedance,a,q,v.rho,invariant,speed,pressure):
         solvePort(end,command.control,command.value,a,q,v.rho,invariant,speed,pressure,inverse);
+    return result;
+}
+PortSample resolve(Artery& v, End end, const PortCommand& command) {
+    const auto result=samplePort(v,end,command);
     const double axial=axialSign(end)*result.outflow;
-    if (inlet) { v.A0Star=result.area; v.Q0Star=axial; }
+    if (end==End::inlet) { v.A0Star=result.area; v.Q0Star=axial; }
     else { v.AMStar=result.area; v.QMStar=axial; }
     return result;
+}
+// Independent audit against reconstructed states and actual native tube law.
+// In contrast to a plain junction, the head difference is NOT zero.
+void auditStenosis(const Artery& up,const Artery& down,const NetNode& n,
+                   const StenosisSample& sample,double h,double cfl) {
+    const auto checkFace=[&](const Artery& v,bool inlet,const PortSample& face) {
+        const int k=inlet?0:v.M-1,j=inlet?0:v.M;
+        const double ai=inlet?v.cellAl_hat[k]:v.cellAr_hat[k];
+        const double qi=(inlet?-1.:1.)*(inlet?v.cellQl_hat[k]:v.cellQr_hat[k]);
+        const double a=face.area,q=face.outflow;
+        const double c=v.getWaveSpeed(a,v.A0Interface[j],v.betaInterface[j],v.rho);
+        const double p=v.getPressure(a,v.A0Interface[j],v.betaInterface[j],v.Pext[k],v.Pdiastole);
+        const double w=q/a+v.characteristic(a,j),wi=qi/ai+v.characteristic(ai,j);
+        if(!std::isfinite(a)||a<=0.||!std::isfinite(q)||!std::isfinite(c)||c<=0.||
+           !std::isfinite(p)||!std::isfinite(w)||!std::isfinite(wi)||
+           std::abs(q/a)>=c||h>cfl*v.dx/(std::abs(q/a)+c)||
+           std::abs(w-wi)>1e-9+1e-10*std::max(std::abs(w),std::abs(wi))||
+           std::abs(p-face.pressure)>1e-8+1e-12*std::abs(p)||
+           std::abs(c-face.waveSpeed)>1e-12*std::max(1.,c))
+            throw std::runtime_error("stenosis face characteristic, material or CFL audit failed");
+        return p+.5*v.rho*(q/a)*(q/a);
+    };
+    const double q=sample.flow,old=n.Qold;
+    if(sample.upstream.outflow!=q||sample.downstream.outflow!=-q||
+       sample.previousFlow!=old||sample.dt!=h)
+        throw std::runtime_error("stenosis mass or history audit failed");
+    const double hu=checkFace(up,false,sample.upstream),hd=checkFace(down,true,sample.downstream);
+    const double drop=hu-hd;
+    const double resistive=n.coef1*q+n.coef2*std::copysign(q*q,q);
+    const double inertial=n.coef3*(q-old)/h;
+    const double expected=resistive+inertial;
+    const double residual=drop-expected;
+    const double cu=up.getWaveSpeed(sample.upstream.area,up.A0Interface[up.M],up.betaInterface[up.M],up.rho);
+    const double cd=down.getWaveSpeed(sample.downstream.area,down.A0Interface[0],down.betaInterface[0],down.rho);
+    const double tangent=-(up.rho*(cu/sample.upstream.area+cd/sample.downstream.area)+
+                           n.coef1+2.*n.coef2*std::abs(q)+n.coef3/h);
+    const auto close=[](double a,double b,double atol,double rtol) {
+        return std::isfinite(a)&&std::isfinite(b)&&std::abs(a-b)<=atol+rtol*std::max(std::abs(a),std::abs(b));
+    };
+    if(!close(drop,expected,2e-6,2e-10))
+        throw std::runtime_error("stenosis independent total-pressure audit failed");
+    // Verify every diagnostic returned by the local solver against the
+    // independently reconstructed native wall law and configured coefficients.
+    if(!close(sample.headDrop,drop,2e-6,2e-10)||
+       !close(sample.resistiveDrop,resistive,1e-10,1e-12)||
+       !close(sample.inertialDrop,inertial,1e-10,1e-12)||
+       std::abs(sample.residual-residual)>1e-7+1e-10*std::max({std::abs(drop),std::abs(resistive),std::abs(inertial)})||
+       !close(sample.residualDerivative,tangent,1e-8,1e-12)||tangent>=0.)
+        throw std::runtime_error("stenosis residual or analytic tangent audit failed");
+    const double dissipated=h*q*resistive;
+    const double storage=.5*n.coef3*(q*q-old*old);
+    const double defect=.5*n.coef3*(q-old)*(q-old);
+    if(!close(sample.dissipatedWork,dissipated,1e-18,1e-10)||
+       !close(sample.storageChange,storage,1e-18,1e-10)||
+       !close(sample.backwardEulerDefect,defect,1e-18,1e-10))
+        throw std::runtime_error("stenosis energy component audit failed");
+    const double work=h*q*drop;
+    const double ledger=sample.dissipatedWork+sample.storageChange+sample.backwardEulerDefect;
+    if(!std::isfinite(work)||!std::isfinite(ledger)||sample.dissipatedWork<0.||
+       sample.backwardEulerDefect<0.||
+       std::abs(work-ledger)>1e-18+std::abs(h*q)*(2e-6+2e-10*std::max(std::abs(drop),std::abs(expected))))
+        throw std::runtime_error("stenosis discrete work audit failed");
 }
 // Correct the mixed-unit legacy junction solve on its original subcritical
 // outgoing characteristics. In outward coordinates, dH/dQ = -c/A-R/rho
@@ -145,7 +215,7 @@ void refineInternalNodes(const VesselPlan& plan,const std::vector<NetNode>& node
                          std::span<const unsigned char> active={}) {
     for(std::size_t k=0;k<nodes.size();++k) {
         const auto& node=nodes[k];
-        if((!active.empty()&&!active[k])||node.boundaryType==NodeBase::COUPLED)continue;
+        if((!active.empty()&&!active[k])||node.boundaryType==NodeBase::COUPLED||node.boundaryType==NodeBase::STENOSIS)continue;
         struct Link {Artery* v;End end;double r,q;};
         std::array<Link,4> links{};std::size_t n=0;
         auto add=[&](int id,End end) {
@@ -231,6 +301,8 @@ struct CoupledNetwork::Impl {
     std::string identity;
     struct InternalValve {std::size_t node; int upstream,downstream; ValveLaw law;};
     std::vector<InternalValve> valves;
+    std::vector<std::size_t> stenoses; // indices into immutable nodes
+    std::vector<unsigned char> legacyActive; // empty when no stateful nodes
     std::unique_ptr<VesselPlan> plan;
     std::vector<NetNode> nodes;
     std::vector<PortInfo> ports;
@@ -288,6 +360,20 @@ struct CoupledNetwork::Impl {
             ports.push_back({i+1,plan->view()[v]->name,inlet?End::inlet:End::outlet});
         }
         if (ports.empty()) throw std::invalid_argument("no external ports");
+        for(std::size_t k=0;k<nodes.size();++k) {
+            const auto& n=nodes[k];
+            if(n.boundaryType!=NodeBase::STENOSIS)continue;
+            if(n.nodeType!=NodeBase::CONJUNCTIONS||n.fatherArteries.size()!=1||n.daughterArteries.size()!=1)
+                throw std::invalid_argument("stenosis requires one parent and one daughter");
+            const auto& up=*plan->view().at(n.fatherArteries.front());
+            const auto& down=*plan->view().at(n.daughterArteries.front());
+            if(up.isVein()||down.isVein()||up.visco||down.visco||up.rho!=down.rho)
+                throw std::invalid_argument("coupled stenosis requires equal-density elastic arteries");
+            StenosisLaw{n.coef1,n.coef2,n.coef3}.validate();
+            if(legacyActive.empty())legacyActive.assign(nodes.size(),1);
+            legacyActive[k]=0;
+            stenoses.push_back(k);
+        }
         const auto definitions=config["venousValves"];
         if(definitions) {
             if(!definitions.IsSequence())throw std::invalid_argument("venousValves must be a sequence");
@@ -505,6 +591,7 @@ StepResult CoupledNetwork::trialImpl(double dt, std::span<const PortCommand> com
         StepResult result{time(),target,volume(),0,0,0,{}};
         result.ports.resize(i.ports.size());
         result.valves.resize(i.valves.size());
+        result.stenoses.resize(i.stenoses.size());
         double limit=i.acceptedDt;
         while (i.trial->next.tstart<target) {
             auto& next=i.trial->next;
@@ -533,9 +620,32 @@ StepResult CoupledNetwork::trialImpl(double dt, std::span<const PortCommand> com
                             throw std::runtime_error(v->name+": invalid reconstructed state");
                     }
                 }
-                solveNodesInTeam(i.plan->data(),i.nodes,next,{},true);
+                solveNodesInTeam(i.plan->data(),i.nodes,next,{},true,i.legacyActive);
                 if(i.conservativeJunctions)refineInternalNodes(*i.plan,i.nodes);
                 auditInternalNodes(*i.plan,i.nodes,h,i.clock.CFL);
+                for(std::size_t k=0;k<i.stenoses.size();++k) {
+                    const auto id=i.stenoses[k];auto& n=i.nodes[id];
+                    auto& up=*i.plan->view().at(n.fatherArteries.front());
+                    auto& down=*i.plan->view().at(n.daughterArteries.front());
+                    const auto sample=solveStenosisCharacteristic(
+                        {n.coef1,n.coef2,n.coef3},up.rho,n.Qold,h,
+                        [&](double q){return samplePort(up,End::outlet,{id+1,Control::outflow,q});},
+                        [&](double q){return samplePort(down,End::inlet,{id+1,Control::outflow,q});});
+                    auditStenosis(up,down,n,sample,h,i.clock.CFL);
+                    // Only the qualified root is published; the enclosing Trial
+                    // snapshot restores every face and Qold on any later failure.
+                    up.AMStar=sample.upstream.area;up.QMStar=sample.flow;
+                    down.A0Star=sample.downstream.area;down.Q0Star=sample.flow;
+                    n.Qold=sample.flow;
+                    auto& r=result.stenoses[k];r.node=id+1;r.last=sample;
+                    r.signedVolume+=h*sample.flow;
+                    r.dissipatedWork+=sample.dissipatedWork;
+                    r.storageChange+=sample.storageChange;
+                    r.backwardEulerDefect+=sample.backwardEulerDefect;
+                    r.headWork+=h*sample.flow*sample.headDrop;
+                    for(double x:{r.signedVolume,r.dissipatedWork,r.storageChange,r.backwardEulerDefect,r.headWork})
+                        if(!std::isfinite(x))throw std::runtime_error("nonfinite stenosis window integral");
+                }
                 for(std::size_t k=0;k<i.valves.size();++k) {
                     const auto& valve=i.valves[k];
                     auto& a=*i.plan->view()[valve.upstream];auto& b=*i.plan->view()[valve.downstream];
