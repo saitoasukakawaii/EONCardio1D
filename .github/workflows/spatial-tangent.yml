@@ -1,0 +1,48 @@
+name: Native spatial tangent qualification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'include/eoncardio1d/SpatialTangent.hpp'
+      - 'include/HllFlux.h'
+      - 'include/VeinLaw.h'
+      - 'Artery.cpp'
+      - 'tests/*spatial_tangent.cpp'
+      - 'CMakeLists.txt'
+      - '.github/workflows/spatial-tangent.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tangent:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        openmp: ["OFF", "ON"]
+    env:
+      OMP_NUM_THREADS: '2'
+      OMP_DYNAMIC: 'FALSE'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y gfortran pkg-config libyaml-cpp-dev libfftw3-dev
+      - name: Configure strict native reference
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DHREATS_BUILD_TESTS=ON -DHREATS_NATIVE=OFF -DHREATS_STRICT_FP=ON -DEONCARDIO1D_ALLOW_FETCH_DEPS=OFF -DCMAKE_DISABLE_FIND_PACKAGE_Eigen3=TRUE -DUSE_OpenMP=${{ matrix.openmp }}
+      - name: Build only spatial tangent tests
+        run: cmake --build build --target spatial-tangent-check native-spatial-tangent-check --parallel 2
+      - name: Qualify local and actual native RHS directions
+        run: |
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/commit.txt
+          sha256sum include/eoncardio1d/SpatialTangent.hpp include/HllFlux.h include/VeinLaw.h Artery.cpp > evidence/source-sha256.txt
+          set -o pipefail
+          ctest --test-dir build -R '^(spatial-tangent|native-spatial-tangent)$' --output-on-failure -V 2>&1 | tee evidence/tangent.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: spatial-tangent-${{ matrix.openmp }}
+          path: evidence/
+          if-no-files-found: warn
