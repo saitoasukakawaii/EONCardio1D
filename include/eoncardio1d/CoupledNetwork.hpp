@@ -8,6 +8,7 @@
 #include "LocalTime.hpp"
 #include "TerminalLoad.hpp"
 #include "NetworkResidual.hpp"
+#include "PortTangent.hpp"
 #include <memory>
 #include <span>
 #include <string>
@@ -52,6 +53,15 @@ struct CellSpatialRhs {
     std::vector<double> rhs; // dA/dt, dQ/dt in CellResidualLayout order
     std::vector<PortSample> ports;
     SpatialMassBalance mass;
+};
+// Command directions are aligned with the caller's command array, not ports().
+struct CellPortCommandDirection { double dValue=0.,dImpedance=0.; };
+struct CellSpatialDirection {
+    CellSpatialRhs primal;
+    std::vector<double> rhsDirection;
+    std::vector<PortDirection> ports; // ordered as ports()
+    SpatialMassBalance massDirection;
+    bool smooth=true; // false: directional only, NOT a linear Krylov operator
 };
 struct VesselCfl { std::string label; std::size_t cells; double limit; };
 struct LocalLoadResult {
@@ -171,6 +181,11 @@ public:
     const std::vector<PortInfo>& ports() const noexcept;
     CellSpatialRhs evaluate(std::span<const double> state,
                             std::span<const PortCommand> commands);
+    // Analytic active-branch spatial direction; same immutable geometry.
+    // Throws on discontinuous branches or inconsistent native primal states.
+    CellSpatialDirection evaluateDirection(std::span<const double> state,
+        std::span<const PortCommand> commands,std::span<const double> direction,
+        std::span<const CellPortCommandDirection> commandDirections);
     // Strong output guarantee: output is unchanged on any failure.
     // Swapping completed buffers permits reuse with a persistent output.
     void evaluateInto(std::span<const double> state,
