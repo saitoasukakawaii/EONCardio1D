@@ -1,0 +1,45 @@
+{
+  "scope": "local C++20 execution of copied production TerminalLoad.hpp and new terminal_frequency.cpp; independent complex DFT and mass recomputation, no native full-network claim",
+  "baseline": "faf3264cab4d12b516046b6073901d193587d30c",
+  "source_commit": "0e507f8b345f8cd20563e2c64be50657b53b83f9",
+  "raw_sha256": "6576f4c0068fd874ca865a658bef96dd759c56fcf12b069548792548ac8f7c32",
+  "frequencies": [
+    {
+      "hz": 0.5,
+      "errors": [
+        0.0028735664354051197,
+        0.0007183172702646232,
+        0.00017957461548652427
+      ],
+      "order": 2.000093536233807,
+      "max_mass": 1.9521462456251453e-22
+    },
+    {
+      "hz": 2,
+      "errors": [
+        0.002636058365070826,
+        0.0006587124452884074,
+        0.00016465923939574246
+      ],
+      "order": 2.0004134706627363,
+      "max_mass": 1.8032537353656003e-22
+    },
+    {
+      "hz": 10,
+      "errors": [
+        0.0011699079049676683,
+        0.00029233623321024135,
+        0.00007307526937127436
+      ],
+      "order": 2.0004339565587292,
+      "max_mass": 1.8177293960852783e-22
+    }
+  ],
+  "steps_per_cycle": [
+    32,
+    64,
+    128
+  ],
+  "local_frequency_mass_and_order_checks": "pass",
+  "full_repository_CI": "pending"
+}
