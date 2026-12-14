@@ -1,0 +1,27 @@
+name: Stenosis characteristic qualification
+on:
+  pull_request:
+    branches: [main, dev/stateful-junction-history]
+    paths:
+      - 'include/eoncardio1d/StenosisCoupling.hpp'
+      - 'include/eoncardio1d/Port.hpp'
+      - 'tests/coupling_stenosis_characteristic.cpp'
+      - '.github/workflows/stenosis-characteristic.yml'
+      - 'CMakeLists.txt'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  characteristic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Configure dependency-free CTest
+        run: cmake -S . -B build-port -DEONCARDIO1D_PORT_TESTS_ONLY=ON -DCMAKE_BUILD_TYPE=Release
+      - name: Compile only signed stenosis characteristic test
+        run: cmake --build build-port --target coupling-stenosis-characteristic-check --parallel 2
+      - name: Independent analytic, nonlinear and energy qualification
+        run: ctest --test-dir build-port -R '^coupling-stenosis-characteristic$' --output-on-failure -V
