@@ -45,3 +45,9 @@ pass, branch is aligned to main and independent review is complete.
 MONO-08–11 remain open: analytic Newton–Krylov, block preconditioner,
 coupled 0D residual and transactional commit, time/refinement/stability
 and performance evidence. Do not claim production implicit solver.
+
+Review follow-up: the full-network test now uses a non-quadratic
+profile to avoid identical reconstructed interface states at an HLL
+branch tie. Added 252 planned standalone junction directions and 18
+local stenosis/previous-flow directions using production characteristic
+solves and centered reference perturbations. These C++ tests remain pending.

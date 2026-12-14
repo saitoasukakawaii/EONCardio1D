@@ -32,7 +32,7 @@ void run(bool chain,bool vein,int mode,double& worst){
     CoupledNetwork n(config(chain,vein));auto e=n.makeCellResidualEvaluator();
     const auto snapshot=n.checkpointCommitted();const auto& layout=e->layout();
     auto x=n.committedCellState(),d=x;
-    const std::array<double,5> profile{.01,.021,.034,.049,.067};
+    const std::array<double,5> profile{.01,.021,.039,.052,.076};
     for(const auto& b:layout.blocks())for(std::size_t j=0;j<b.cells;++j){
         x[b.areaOffset+j]*=1.+profile[j];x[b.flowOffset+j]=1e-8*(1.+12.*profile[j]);
         d[b.areaOffset+j]=.005*x[b.areaOffset+j]*(1.+.17*j);d[b.flowOffset+j]=1e-9*(1.-.11*j);
