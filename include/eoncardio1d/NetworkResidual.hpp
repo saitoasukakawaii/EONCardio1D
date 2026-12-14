@@ -81,4 +81,14 @@ inline std::vector<double> backwardEulerCellResidual(const CellResidualLayout& l
     }
     return r;
 }
+// MONO-07: fixed previous state and timestep. This is the derivative of
+// the backward-Euler equation, not an implicit accepted-state update.
+inline std::vector<double> backwardEulerCellDirection(const CellResidualLayout& layout,
+    std::span<const double> direction,std::span<const double> rhsDirection,double dt){
+    layout.validateVector(direction);layout.validateVector(rhsDirection);
+    if(!std::isfinite(dt)||dt<=0.)throw std::invalid_argument("invalid residual timestep");
+    std::vector<double> out(layout.size());
+    for(std::size_t j=0;j<out.size();++j)out[j]=direction[j]-dt*rhsDirection[j];
+    layout.validateVector(out);return out;
+}
 } // namespace eon::cardio1d

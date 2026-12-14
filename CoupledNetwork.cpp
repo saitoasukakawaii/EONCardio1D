@@ -2,6 +2,9 @@
 #include "VesselPlan.h"
 #include "eoncardio1d/JunctionAudit.hpp"
 #include "eoncardio1d/JunctionHistory.hpp"
+#include "eoncardio1d/JunctionTangent.hpp"
+#include "eoncardio1d/ReconstructionTangent.hpp"
+#include "eoncardio1d/TerminalPortTangent.hpp"
 #include <algorithm>
 #include <array>
 #include <bit>
@@ -789,8 +792,10 @@ void CellResidualEvaluator::evaluateInto(std::span<const double> state,
         const auto pos=std::find_if(ports().begin(),ports().end(),
             [&](const PortInfo& p){return p.node==command.node;});
         if(pos==ports().end()||ordered[pos-ports().begin()]!=missing||!std::isfinite(command.value)||
-           (command.control!=Control::pressure&&command.control!=Control::outflow))
-            throw std::invalid_argument("invalid residual pressure/flow command");
+           (command.control!=Control::pressure&&command.control!=Control::outflow&&
+            command.control!=Control::absorbing&&command.control!=Control::impedance)||
+           (command.control==Control::impedance&&(!std::isfinite(command.impedance)||command.impedance<0.)))
+            throw std::invalid_argument("invalid residual port command");
         ordered[pos-ports().begin()]=j;
     }
     auto& i=*impl->scratch->impl;
@@ -865,6 +870,130 @@ void CellResidualEvaluator::evaluateInto(std::span<const double> state,
     output.rhs.swap(result.rhs);
     output.ports.swap(result.ports);
     std::swap(output.mass,result.mass);
+}
+CellSpatialDirection CellResidualEvaluator::evaluateDirection(std::span<const double> state,
+    std::span<const PortCommand> commands,std::span<const double> direction,
+    std::span<const CellPortCommandDirection> commandDirections) {
+    const auto& layout=impl->layout;layout.validateVector(direction);
+    if(commandDirections.size()!=commands.size())throw std::invalid_argument("residual command direction shape");
+    for(std::size_t j=0;j<commands.size();++j){
+        const auto d=commandDirections[j];
+        if(!std::isfinite(d.dValue)||!std::isfinite(d.dImpedance)||
+           (commands[j].control!=Control::impedance&&d.dImpedance!=0.))
+            throw std::invalid_argument("invalid residual command direction");
+    }
+    CellSpatialDirection result;
+    // Evaluate exactly the production zero-predictor spatial operator first.
+    // This fills the owned scratch with native reconstructed and solved faces.
+    result.primal=evaluate(state,commands);
+    auto& i=*impl->scratch->impl;
+    struct VesselDirection {
+        std::vector<FaceDirection> cells;
+        std::vector<FaceMaterial> material,faces;
+        std::vector<ReconstructedCellDirection> rec;
+        std::vector<FluxDirection> flux;
+        bool left=false,right=false;
+    };
+    std::vector<VesselDirection> vd(layout.blocks().size());
+    const auto near=[](double actual,double expected,double scale){
+        if(!std::isfinite(actual)||!std::isfinite(expected)||!std::isfinite(scale)||scale<=0.||
+           std::abs(actual-expected)>2e-9*std::max({scale,std::abs(actual),std::abs(expected)}))
+            throw std::runtime_error("native JVP primal mismatch");
+    };
+    for(std::size_t k=0;k<vd.size();++k){
+        auto& d=vd[k];const auto& blk=layout.blocks()[k];auto& v=*i.plan->view()[k];
+        const auto n=blk.cells;const auto kind=v.isVein()?WallKind::vein:WallKind::artery;
+        d.cells.resize(n);d.material.resize(n);d.faces.resize(n+1);d.rec.resize(n);d.flux.resize(n+1);
+        for(std::size_t j=0;j<n;++j){
+            d.cells[j]={state[blk.areaOffset+j],state[blk.flowOffset+j],direction[blk.areaOffset+j],direction[blk.flowOffset+j]};
+            d.material[j]={v.A0[j],v.beta[j],v.rho,kind};
+        }
+        for(std::size_t j=0;j<=n;++j)d.faces[j]={v.A0Interface[j],v.betaInterface[j],v.rho,kind};
+        reconstructCellDirections(d.cells,d.material,d.faces,v.dx,
+            v.mcReconstruction?ReconstructionKind::mc:ReconstructionKind::legacy,
+            v.isVein()||v.wellBalancedArtery,d.rec);
+        for(std::size_t j=0;j<n;++j){
+            auto& r=d.rec[j];
+            if(!r.directional)throw std::runtime_error("discontinuous reconstruction branch has no qualified direction");
+            result.smooth=result.smooth&&r.smooth;
+            const auto check=[&](FaceDirection& f,double a,double q,FaceMaterial m){
+                const double c=v.getWaveSpeed(a,m.a0,m.beta,m.rho);
+                near(f.area,a,m.a0);near(f.flow,q,m.a0*c);
+                // Use exact native primal values for downstream flux derivatives.
+                f.area=a;f.flow=q;
+            };
+            check(r.left,v.cellAl_hat[j],v.cellQl_hat[j],d.faces[j]);
+            check(r.right,v.cellAr_hat[j],v.cellQr_hat[j],d.faces[j+1]);
+        }
+        for(std::size_t j=1;j<n;++j){
+            d.flux[j]=hllFaceDirection(d.rec[j-1].right,d.rec[j].left,d.faces[j]);
+            result.smooth=result.smooth&&d.flux[j].smooth;
+        }
+    }
+    const auto link=[&](std::size_t k,End end,double resistance){
+        auto& v=*i.plan->view()[k];auto& d=vd[k];
+        const bool inlet=end==End::inlet;const std::size_t f=inlet?0:v.M,j=inlet?0:v.M-1;
+        const double a=inlet?v.A0Star:v.AMStar,q=axialSign(end)*(inlet?v.Q0Star:v.QMStar);
+        const auto m=d.faces[f];const double c=v.getWaveSpeed(a,m.a0,m.beta,m.rho);
+        const double p=v.getPressure(a,m.a0,m.beta,v.Pext[j],v.Pdiastole);
+        return JunctionDirectionInput{end,inlet?d.rec[j].left:d.rec[j].right,m,
+            v.Pext[j]+(v.isVein()?0.:v.Pdiastole),resistance,{a,p,q,c,-m.rho*c*c/(a*(c-q/a))}};
+    };
+    const auto publish=[&](std::size_t k,End end,FluxDirection f){
+        auto& d=vd[k];bool& used=end==End::inlet?d.left:d.right;
+        if(used)throw std::logic_error("duplicate JVP endpoint");
+        used=true;d.flux[end==End::inlet?0:d.flux.size()-1]=f;
+    };
+    for(const auto& node:i.nodes){
+        if(node.boundaryType==NodeBase::COUPLED)continue;
+        if(node.boundaryType!=NodeBase::NONE&&node.boundaryType!=NodeBase::JUNCTIONRESISTANCE)
+            throw std::logic_error("unsupported stateful JVP node");
+        std::array<JunctionDirectionInput,4> f{};std::array<std::size_t,4> ids{};std::size_t count=0;
+        auto add=[&](int id,End end){
+            auto& v=*i.plan->view().at(id);
+            const double r=node.boundaryType==NodeBase::JUNCTIONRESISTANCE?
+                (end==End::inlet?v.R_proximal:v.R_distal):0.;
+            ids.at(count)=id;f.at(count++)=link(id,end,r);
+        };
+        for(int id:node.fatherArteries)add(id,End::outlet);
+        for(int id:node.daughterArteries)add(id,End::inlet);
+        const auto tangent=linearizeJunctionSample(std::span<const JunctionDirectionInput>(f.data(),count));
+        for(std::size_t j=0;j<count;++j)publish(ids[j],f[j].end,tangent.faces[j].flux);
+    }
+    result.ports.resize(i.ports.size());std::vector<double> outward(i.ports.size());
+    for(std::size_t j=0;j<i.ports.size();++j){
+        const auto k=i.vesselIds[j];const auto end=i.ports[j].end;const auto f=link(k,end,0.);
+        const auto index=impl->ordered[j];const auto cmd=commands[index];const auto dc=commandDirections[index];
+        const auto sample=result.primal.ports[j];
+        auto p=(cmd.control==Control::pressure||cmd.control==Control::outflow)?
+            linearizePortSample(end,cmd.control,cmd.value,dc.dValue,f.interior,f.material,f.wallOffset,sample):
+            linearizeTerminalPortSample(end,{cmd.control,cmd.value,dc.dValue,
+                cmd.control==Control::impedance?cmd.impedance:0.,dc.dImpedance},
+                f.interior,f.material,f.wallOffset,sample);
+        publish(k,end,p.flux);outward[j]=p.dOutflow;result.ports[j]=p;
+    }
+    result.rhsDirection.resize(layout.size());
+    for(std::size_t k=0;k<vd.size();++k){
+        auto& d=vd[k];const auto& blk=layout.blocks()[k];auto& v=*i.plan->view()[k];
+        if(!d.left||!d.right)throw std::logic_error("missing JVP endpoint");
+        for(std::size_t j=0;j<blk.cells;++j){
+            const auto l=d.flux[j],r=d.flux[j+1];
+            const auto source=v.isVein()||v.wellBalancedArtery?
+                balancedSourceDirection(d.rec[j].left,d.rec[j].right,d.faces[j],d.faces[j+1],v.Cf,v.dx):
+                arterialSourceDirection(d.cells[j],v.rho,v.Cf,v.dbetadx[j],v.dbetaDivideSqrtA0dx[j]);
+            const auto ai=blk.areaOffset+j,qi=blk.flowOffset+j;
+            const double c=v.getWaveSpeed(d.cells[j].area,d.material[j].a0,d.material[j].beta,v.rho);
+            near(-(r.area-l.area)/v.dx,result.primal.rhs[ai],d.cells[j].area*c/v.dx);
+            near(-(r.momentum-l.momentum)/v.dx+source.value,result.primal.rhs[qi],d.cells[j].area*c*c/v.dx);
+            result.rhsDirection[ai]=-(r.dArea-l.dArea)/v.dx;
+            result.rhsDirection[qi]=-(r.dMomentum-l.dMomentum)/v.dx+source.derivative;
+        }
+    }
+    layout.validateVector(result.rhsDirection);
+    result.massDirection=spatialMassBalance(layout,result.rhsDirection,outward);
+    if(std::abs(result.massDirection.defect)>1e-18+1e-10*result.massDirection.scale)
+        throw std::runtime_error("spatial JVP mass balance failed");
+    return result;
 }
 std::vector<VesselCfl> CoupledNetwork::committedCfl() const {
     if(hasTrial())throw std::logic_error("CFL diagnostics require committed state");
