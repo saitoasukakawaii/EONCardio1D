@@ -171,10 +171,33 @@ void auditStenosis(const Artery& up,const Artery& down,const NetNode& n,
     const double hu=checkFace(up,false,sample.upstream),hd=checkFace(down,true,sample.downstream);
     const double drop=hu-hd;
     const double resistive=n.coef1*q+n.coef2*std::copysign(q*q,q);
-    const double expected=resistive+n.coef3*(q-old)/h;
-    if(!std::isfinite(drop)||!std::isfinite(expected)||
-       std::abs(drop-expected)>2e-6+2e-10*std::max(std::abs(drop),std::abs(expected)))
+    const double inertial=n.coef3*(q-old)/h;
+    const double expected=resistive+inertial;
+    const double residual=drop-expected;
+    const double cu=up.getWaveSpeed(sample.upstream.area,up.A0Interface[up.M],up.betaInterface[up.M],up.rho);
+    const double cd=down.getWaveSpeed(sample.downstream.area,down.A0Interface[0],down.betaInterface[0],down.rho);
+    const double tangent=-(up.rho*(cu/sample.upstream.area+cd/sample.downstream.area)+
+                           n.coef1+2.*n.coef2*std::abs(q)+n.coef3/h);
+    const auto close=[](double a,double b,double atol,double rtol) {
+        return std::isfinite(a)&&std::isfinite(b)&&std::abs(a-b)<=atol+rtol*std::max(std::abs(a),std::abs(b));
+    };
+    if(!close(drop,expected,2e-6,2e-10))
         throw std::runtime_error("stenosis independent total-pressure audit failed");
+    // Verify every diagnostic returned by the local solver against the
+    // independently reconstructed native wall law and configured coefficients.
+    if(!close(sample.headDrop,drop,2e-6,2e-10)||
+       !close(sample.resistiveDrop,resistive,1e-10,1e-12)||
+       !close(sample.inertialDrop,inertial,1e-10,1e-12)||
+       !close(sample.residual,residual,1e-7,1e-10)||
+       !close(sample.residualDerivative,tangent,1e-8,1e-12)||tangent>=0.)
+        throw std::runtime_error("stenosis residual or analytic tangent audit failed");
+    const double dissipated=h*q*resistive;
+    const double storage=.5*n.coef3*(q*q-old*old);
+    const double defect=.5*n.coef3*(q-old)*(q-old);
+    if(!close(sample.dissipatedWork,dissipated,1e-18,1e-10)||
+       !close(sample.storageChange,storage,1e-18,1e-10)||
+       !close(sample.backwardEulerDefect,defect,1e-18,1e-10))
+        throw std::runtime_error("stenosis energy component audit failed");
     const double work=h*q*drop;
     const double ledger=sample.dissipatedWork+sample.storageChange+sample.backwardEulerDefect;
     if(!std::isfinite(work)||!std::isfinite(ledger)||sample.dissipatedWork<0.||
