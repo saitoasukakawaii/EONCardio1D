@@ -109,6 +109,15 @@ void macroTransactions(bool vein,bool visco,bool parallel) {
     auto clone=net.cloneCommitted();
     CoupledNetwork resumed(cfg);resumed.restoreCommitted(net.checkpointCommitted());
     check(resumed.checkpointCommitted()==net.checkpointCommitted(),"visco checkpoint round trip");
+    // Stateful-node groundwork must not change the existing v1 format.
+    const auto v1=net.checkpointCommitted();
+    check(v1.rfind("EON1D 1 ",0)==0,"stateless network checkpoint format changed");
+    auto spoof=v1;spoof[6]='2';
+    for(const auto& bad:{spoof,v1+"STENOSIS 1 1 0 "}) {
+        bool rejected=false;
+        try{resumed.restoreCommitted(bad);}catch(const std::invalid_argument&){rejected=true;}
+        check(rejected&&resumed.checkpointCommitted()==v1,"unexpected history changed a v1 checkpoint");
+    }
     const auto h=0.2*net.maxDt();
     const auto cr=clone->trialStep(h,commands),nr=net.trialStep(h,commands);
     check(cr.volumeAfter==nr.volumeAfter&&cr.ports[0].meanPressure==nr.ports[0].meanPressure,"clone with history replay");
