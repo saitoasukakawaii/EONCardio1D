@@ -44,6 +44,27 @@ History audit(const StepResult& s,const History& before,bool single){
         check(v.dissipatedWork>=0.&&v.backwardEulerDefect>=0.&&a.dissipatedWork>=0.&&a.backwardEulerDefect>=0.,
               "negative physical or numerical dissipation");
         check(std::abs(v.residual)<2e-6+2e-10*std::abs(v.headDrop),"pressure drop residual");
+        const double severity=k==0?.5:.8,a0=std::numbers::pi*.003*.003,as=(1.-severity)*a0;
+        const double ds=2.*std::sqrt(as/std::numbers::pi);
+        const double k1=32.*(.83*.006+1.64*ds)/as*.004*std::numbers::pi/(4.*as);
+        const double k2=std::pow(a0/as-1.,2)*1.52*1060./(2.*a0*a0);
+        const double q=v.flow,localResistive=k1*q+k2*q*std::abs(q);
+        const double localInertial=k3*(q-v.previousFlow)/v.dt;
+        const double localHead=v.upstream.pressure-v.downstream.pressure+
+            .5*1060.*(std::pow(q/v.upstream.area,2)-std::pow(q/v.downstream.area,2));
+        check(std::abs(v.headDrop-localHead)<2e-6+2e-10*std::abs(localHead),"reported head mismatch");
+        check(std::abs(v.resistiveDrop-localResistive)<1e-10+1e-10*std::abs(localResistive),"reported resistance mismatch");
+        check(std::abs(v.inertialDrop-localInertial)<1e-10+1e-10*std::abs(localInertial),"reported inertia mismatch");
+        check(std::abs(v.residual-(localHead-localResistive-localInertial))<1e-7+1e-10*std::abs(localHead),"reported residual mismatch");
+        const double tangent=-(1060.*(v.upstream.waveSpeed/v.upstream.area+
+            v.downstream.waveSpeed/v.downstream.area)+k1+2.*k2*std::abs(q)+k3/v.dt);
+        check(std::abs(v.residualDerivative-tangent)<1e-8+1e-10*std::abs(tangent),"reported tangent mismatch");
+        check(std::abs(v.dissipatedWork-v.dt*q*localResistive)<1e-18+1e-10*std::abs(v.dissipatedWork),
+              "reported dissipated work mismatch");
+        check(std::abs(v.storageChange-.5*k3*(q*q-v.previousFlow*v.previousFlow))<1e-18+1e-10*std::abs(v.storageChange),
+              "reported local storage mismatch");
+        check(std::abs(v.backwardEulerDefect-.5*k3*(q-v.previousFlow)*(q-v.previousFlow))<1e-18+1e-10*std::abs(v.backwardEulerDefect),
+              "reported local BE defect mismatch");
         const double exactStorage=.5*k3*(v.flow*v.flow-before[k]*before[k]);
         check(std::abs(a.storageChange-exactStorage)<1e-20+1e-10*std::abs(exactStorage),
               "inertial energy does not telescope");
