@@ -139,14 +139,8 @@ def audit_native(raw, profile, cfg, vessels, labels, period, cycles, p0, lp, cou
     return waves, run
 
 
-def main():
-    p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('case', choices=sorted(CASES))
-    for name in ('current_plan', 'current_csv', 'current_profile', 'reference_csv',
-                 'proposal_json', 'candidate_plan', 'candidate_csv', 'candidate_profile'):
-        p.add_argument(name, type=Path)
-    p.add_argument('--source', type=Path, default=Path(__file__).resolve().parents[1])
-    args = p.parse_args()
+def prepare(args):
+    """Check the archived evidence and proposal before starting a new run."""
     root = args.source
     rel, nv, nl, _, p0, lp = CASES[args.case]
     config = root / rel
@@ -185,11 +179,20 @@ def main():
     errors = relative_errors(before, reference, labels, nl)
     predicted = check_plan(proposal, current, planned, target, read_profile(args.current_profile, current),
                            errors, labels, nl)
+    return dict(config=config, cfg=cfg, vessels=vessels, labels=labels, period=period,
+                cycles=cycles, p0=p0, lp=lp, outlets=nl, current=current, planned=planned,
+                reference=reference, baseline=baseline, errors=errors, predicted=predicted,
+                policy=proposal['policy'])
+
+
+def audit_candidate(args, prepared):
+    config, cfg, vessels, labels, period, cycles, p0, lp, nl, planned, reference, baseline, errors, predicted, policy = (
+        prepared[k] for k in ('config', 'cfg', 'vessels', 'labels', 'period', 'cycles', 'p0', 'lp',
+                              'outlets', 'planned', 'reference', 'baseline', 'errors', 'predicted', 'policy'))
     after, candidate = audit_native(args.candidate_csv, args.candidate_profile, cfg, vessels,
                                     labels, period, cycles, p0, lp, planned)
     new_errors = relative_errors(after, reference, labels, nl)
     worst_before, worst_after = max(errors, key=errors.get), max(new_errors, key=new_errors.get)
-    policy = proposal['policy']
     actual_work = candidate['cell_updates']/baseline['cell_updates']
     actual_cfl = candidate['sampled_min_cfl_s']/baseline['sampled_min_cfl_s']
     gates = {'independent_inventory': candidate['mass_pass'],
@@ -206,6 +209,18 @@ def main():
               'worst_before': worst_before, 'worst_after': worst_after, 'gates': gates,
               'qualified': all(gates.values()),
               'interpretation': 'Comparison to archived numerical reference; sampled CFL and cell work are not a stability proof or wall-clock speedup.'}
+    return report
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('case', choices=sorted(CASES))
+    for name in ('current_plan', 'current_csv', 'current_profile', 'reference_csv',
+                 'proposal_json', 'candidate_plan', 'candidate_csv', 'candidate_profile'):
+        p.add_argument(name, type=Path)
+    p.add_argument('--source', type=Path, default=Path(__file__).resolve().parents[1])
+    args = p.parse_args()
+    report = audit_candidate(args, prepare(args))
     print(json.dumps(report, indent=2, allow_nan=False))
     return 0 if report['qualified'] else 2
 
