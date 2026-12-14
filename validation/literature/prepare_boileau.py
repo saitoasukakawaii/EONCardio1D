@@ -31,9 +31,14 @@ class Archive:
                 self.files[key]=(info.filename,z.read(info))
         if set(b for b,_ in self.files)!=set(range(1,7)):raise ValueError('expected all six benchmark folders')
     def raw(self,b,n):return self.files[b,n][1]
-    def arr(self,b,n,cols):
+    def arr(self,b,n,cols,*,reference_dg=False):
         a=np.loadtxt(io.BytesIO(self.raw(b,n)),ndmin=2)
-        if a.shape[1]!=cols or not np.isfinite(a).all() or np.any(np.diff(a[:,0])<=0):raise ValueError((b,n,'invalid trace'))
+        if a.shape[1]!=cols or not np.isfinite(a).all() or len(a)<2:raise ValueError((b,n,'invalid trace'))
+        dx=np.diff(a[:,0])
+        if reference_dg:
+            if b!=1 or n not in ('NumData/DCG_inviscid.txt','NumData/DCG_viscous.txt') or np.count_nonzero(dx==0)!=999 or np.any(dx<0) or dx[0]==0 or dx[-1]==0 or np.any((dx[:-1]==0)&(dx[1:]==0)):
+                raise ValueError((b,n,'unexpected DG spatial format'))
+        elif np.any(dx<=0):raise ValueError((b,n,'invalid trace'))
         return a
     def receipt(self,b,n):
         name,raw=self.files[b,n];return {'member':name,'bytes':len(raw),'sha256':sha(raw)}
