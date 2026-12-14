@@ -8,17 +8,18 @@ namespace eon::cardio1d {
 // or reverse Cuthill-McKee ordering, deterministic pivots, and fill budget.
 class SparseEndpointLU {
     using Row=std::map<std::size_t,double>;
-    std::vector<Row> rows_;
-    schur_detail::Vec scales_;
-    std::vector<std::size_t> order_, permutation_;
-    std::size_t nnz_=0;
+    // Pivot-order packed rows, with the diagonal position cached per row.
+    std::vector<std::size_t> offsets_,diagonal_,columns_,rhsIndices_,permutation_;
+    schur_detail::Vec values_,scales_;
 public:
     static constexpr std::size_t defaultMaxEntries=2000000;
     SparseEndpointLU(std::size_t n,std::vector<SchurEntry> entries,
                      std::size_t maxEntries=defaultMaxEntries,bool reorder=false){
         if(!n||!maxEntries||n>maxEntries)throw std::invalid_argument("invalid sparse endpoint budget");
         if(entries.size()>maxEntries)throw std::invalid_argument("sparse endpoint input exceeds budget");
-        rows_.resize(n);scales_.resize(n);order_.resize(n);permutation_.reserve(n);
+        std::vector<Row> rows(n);schur_detail::Vec rowScales(n);std::size_t nnz=0;
+        offsets_.resize(n+1);diagonal_.resize(n);rhsIndices_.resize(n);scales_.resize(n);permutation_.reserve(n);
+        columns_.reserve(entries.size());values_.reserve(entries.size());
         for(const auto& e:entries)if(e.row>=n||e.column>=n||!std::isfinite(e.value))throw std::invalid_argument("invalid sparse endpoint entry");
         if(reorder){
             // Symmetrize the structural graph only, never the numerical matrix.
@@ -43,56 +44,65 @@ public:
         std::vector<std::size_t> inverse(n);for(std::size_t i=0;i<n;++i)inverse[permutation_[i]]=i;
         for(const auto& e:entries){
             const auto i=inverse[e.row],j=inverse[e.column];
-            if(!rows_[i].emplace(j,e.value).second)throw std::invalid_argument("duplicate sparse endpoint entry");
-            scales_[i]=std::max(scales_[i],std::abs(e.value));
-            if(++nnz_>maxEntries)throw std::invalid_argument("sparse endpoint input exceeds budget");
+            if(!rows[i].emplace(j,e.value).second)throw std::invalid_argument("duplicate sparse endpoint entry");
+            rowScales[i]=std::max(rowScales[i],std::abs(e.value));
+            if(++nnz>maxEntries)throw std::invalid_argument("sparse endpoint input exceeds budget");
         }
         // Column incidence contains only rows not yet selected as pivots.
         std::vector<std::set<std::size_t>> active(n);
         for(std::size_t i=0;i<n;++i){
-            if(scales_[i]==0.)throw std::runtime_error("zero sparse endpoint row");
-            for(auto it=rows_[i].begin();it!=rows_[i].end();){
-                it->second/=scales_[i];
-                if(it->second==0.){it=rows_[i].erase(it);--nnz_;}
+            if(rowScales[i]==0.)throw std::runtime_error("zero sparse endpoint row");
+            for(auto it=rows[i].begin();it!=rows[i].end();){
+                it->second/=rowScales[i];
+                if(it->second==0.){it=rows[i].erase(it);--nnz;}
                 else{active[it->first].insert(i);++it;}
             }
         }
         for(std::size_t k=0;k<n;++k){
             double best=0.;std::size_t p=n;
-            for(auto i:active[k]){const double v=std::abs(rows_[i].at(k));if(v>best){best=v;p=i;}}
+            for(auto i:active[k]){const double v=std::abs(rows[i].at(k));if(v>best){best=v;p=i;}}
             if(p==n||!std::isfinite(best)||best<=64.*std::numeric_limits<double>::epsilon())
                 throw std::runtime_error("singular sparse endpoint pivot");
-            order_[k]=p;const auto& pivot=rows_[p];
+            const auto& pivot=rows[p];
             for(auto it=pivot.lower_bound(k);it!=pivot.end();++it)active[it->first].erase(p);
             // active[k] is not changed inside the trailing update.
             for(auto i:active[k]){
-                auto& row=rows_[i];const double m=row.at(k)/pivot.at(k);
+                auto& row=rows[i];const double m=row.at(k)/pivot.at(k);
                 if(!std::isfinite(m))throw std::runtime_error("nonfinite sparse endpoint multiplier");
                 row[k]=m;
                 for(auto it=pivot.upper_bound(k);it!=pivot.end();++it){
                     const auto j=it->first;auto q=row.find(j);
                     const double v=(q==row.end()?0.:q->second)-m*it->second;
                     if(!std::isfinite(v))throw std::runtime_error("nonfinite sparse endpoint update");
-                    if(v==0.){if(q!=row.end()){row.erase(q);active[j].erase(i);--nnz_;}}
+                    if(v==0.){if(q!=row.end()){row.erase(q);active[j].erase(i);--nnz;}}
                     else if(q!=row.end())q->second=v;
-                    else{if(nnz_==maxEntries)throw std::runtime_error("sparse endpoint factor exceeds fill budget");row.emplace(j,v);active[j].insert(i);++nnz_;}
+                    else{if(nnz==maxEntries)throw std::runtime_error("sparse endpoint factor exceeds fill budget");row.emplace(j,v);active[j].insert(i);++nnz;}
                 }
             }
             active[k].clear();
+            // This pivot can never participate in another elimination. Pack
+            // in ascending column order and release its tree nodes now.
+            // nnz still counts both packed and unprocessed factor entries.
+            rhsIndices_[k]=permutation_[p];scales_[k]=rowScales[p];
+            for(const auto& [j,v]:pivot){
+                if(j==k)diagonal_[k]=values_.size();
+                columns_.push_back(j);values_.push_back(v);
+            }
+            offsets_[k+1]=values_.size();rows[p].clear();
         }
+        if(values_.size()!=nnz)throw std::logic_error("sparse endpoint factor accounting");
     }
-    std::size_t size()const noexcept{return rows_.size();}
-    std::size_t factorEntries()const noexcept{return nnz_;}
+    std::size_t size()const noexcept{return permutation_.size();}
+    std::size_t factorEntries()const noexcept{return values_.size();}
     schur_detail::Vec solve(const schur_detail::Vec& rhs)const{
         const auto n=size();schur_detail::check(rhs,n);schur_detail::Vec x(n);
         for(std::size_t k=0;k<n;++k){
-            const auto i=order_[k];x[k]=rhs[permutation_[i]]/scales_[i];
-            for(auto it=rows_[i].begin();it!=rows_[i].lower_bound(k);++it)x[k]-=it->second*x[it->first];
+            x[k]=rhs[rhsIndices_[k]]/scales_[k];
+            for(auto j=offsets_[k];j<diagonal_[k];++j)x[k]-=values_[j]*x[columns_[j]];
         }
         for(std::size_t k=n;k-->0;){
-            const auto& row=rows_[order_[k]];
-            for(auto it=row.upper_bound(k);it!=row.end();++it)x[k]-=it->second*x[it->first];
-            x[k]/=row.at(k);
+            for(auto j=diagonal_[k]+1;j<offsets_[k+1];++j)x[k]-=values_[j]*x[columns_[j]];
+            x[k]/=values_[diagonal_[k]];
         }
         schur_detail::check(x,n);schur_detail::Vec out(n);
         for(std::size_t i=0;i<n;++i)out[permutation_[i]]=x[i];
