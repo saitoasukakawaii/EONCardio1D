@@ -46,16 +46,17 @@ struct Geometry {
     double pressure(std::size_t j,double a) const {return external+diastolic+beta(j)*(std::sqrt(a/area0(j))-1.);}
 };
 int main(int argc,char** argv)try {
-    if(argc<5)throw std::invalid_argument("usage: boileau-loaded-network ORIGINAL.yaml dx cycles output.csv [--parallel] [--balanced] [--strict-junction] [--direct-terminal] [--initial-pressure PA] [--initial-load-pressure PA] [--mesh-plan YAML] [--local-time FACTOR] [--cfl-profile CSV]");
+    if(argc<5)throw std::invalid_argument("usage: boileau-loaded-network ORIGINAL.yaml dx cycles output.csv [--parallel] [--balanced] [--strict-junction] [--direct-terminal] [--initial-pressure PA] [--initial-load-pressure PA] [--mesh-plan YAML] [--local-time FACTOR] [--reuse-junctions] [--cfl-profile CSV]");
     const fs::path path=argv[1];const double dx=std::stod(argv[2]);const int cycles=std::stoi(argv[3]);
     if(!std::isfinite(dx)||dx<=0||cycles<=0||cycles>100)throw std::invalid_argument("invalid grid/cycles");
-    bool parallel=false, balanced=false, strictJunction=false, directTerminal=false;double initialPressure=0.;std::optional<double> initialLoadPressure;std::optional<fs::path> meshPlan,cflProfile;double localFactor=0.;
+    bool parallel=false, balanced=false, strictJunction=false, directTerminal=false, reuseJunctions=false;double initialPressure=0.;std::optional<double> initialLoadPressure;std::optional<fs::path> meshPlan,cflProfile;double localFactor=0.;
     for(int i=5;i<argc;++i) {
         const std::string arg=argv[i];
         if(arg=="--parallel")parallel=true;
         else if(arg=="--balanced")balanced=true;
         else if(arg=="--strict-junction")strictJunction=true;
         else if(arg=="--direct-terminal")directTerminal=true;
+        else if(arg=="--reuse-junctions")reuseJunctions=true;
         else if(arg=="--local-time" && i+1<argc) {
             if(localFactor!=0.)throw std::invalid_argument("duplicate LTS factor");
             localFactor=std::stod(argv[++i]);
@@ -72,6 +73,7 @@ int main(int argc,char** argv)try {
         else throw std::invalid_argument("unknown option: "+arg);
     }
     if(localFactor>0.&&(!strictJunction||!directTerminal))throw std::invalid_argument("LTS benchmark requires strict junction and direct terminal options");
+    if(reuseJunctions&&localFactor==0.)throw std::invalid_argument("junction reuse requires LTS");
     if(cflProfile&&*cflProfile==fs::path(argv[4]))throw std::invalid_argument("CFL profile must differ from trajectory file");
     if(!std::isfinite(initialPressure)||(initialLoadPressure&&!std::isfinite(*initialLoadPressure)))throw std::invalid_argument("invalid initial pressure");
     auto cfg=YAML::LoadFile(path.string());auto vessels=cfg["network"];
@@ -124,6 +126,7 @@ int main(int argc,char** argv)try {
 #endif
     cfg["solver"]["couplingParallel"]=parallel;
     cfg["solver"]["couplingConservativeJunctions"]=strictJunction;
+    if(reuseJunctions)cfg["solver"]["couplingReuseLocalJunctions"]=true;
     CoupledNetwork net(cfg);std::vector<Outlet> loads;
     for(const auto& p:net.ports())if(p.end==End::outlet)loads.push_back(byNode.at(p.node));
     std::ofstream out(argv[4]);if(!out)throw std::runtime_error("cannot open CSV");
@@ -155,6 +158,7 @@ int main(int argc,char** argv)try {
     std::size_t steps=0,rejects=0,iters=0,networkTrials=0,localTicks=0,cellUpdates=0,allFastUpdates=0;constexpr int samples=200;
     const auto cflStart=net.committedCfl();auto cflMin=cflStart;
     double maxLocalMass=0.;
+    std::size_t junctionSolves=0,junctionReuses=0;
     const auto recordCfl=[&]{if(cflProfile){auto now=net.committedCfl();for(std::size_t i=0;i<now.size();++i)cflMin[i].limit=std::min(cflMin[i].limit,now[i].limit);}};
     for(int beat=0;beat<cycles;++beat){
         for(int k=1;k<=samples;++k){
@@ -166,6 +170,7 @@ int main(int argc,char** argv)try {
                     const auto& t=r.result;++steps;rejects+=r.rejectedAttempts;++networkTrials;
                     localTicks+=t.step.substeps;cellUpdates+=t.cellUpdates;allFastUpdates+=t.synchronousCellUpdates;
                     maxLocalMass=std::max(maxLocalMass,t.maxLocalVolumeResidual);
+                    junctionSolves+=t.junctionSolves;junctionReuses+=t.junctionReuses;
                     std::size_t j=0;for(std::size_t p=0;p<net.ports().size();++p){
                         if(net.ports()[p].end==End::inlet)in-=t.step.ports[p].outwardVolume;
                         else{distal+=t.loads[j].distalVolume;maxPressure=std::max(maxPressure,t.loads[j++].maxPressureResidual);}
@@ -195,6 +200,7 @@ int main(int argc,char** argv)try {
     out.close();if(!out)throw std::runtime_error("network CSV write failed");
     std::cout<<std::setprecision(17)<<"cycles="<<cycles<<" steps="<<steps<<" retries="<<rejects<<" Newton_iterations="<<iters<<" accepted_step_network_trials="<<networkTrials<<" max_mass_drift_m3="<<maxDrift<<" max_pressure_residual_pa="<<maxPressure<<'\n';
     if(localFactor>0.)std::cout<<"local_time_factor="<<localFactor<<" microticks="<<localTicks<<" cell_updates="<<cellUpdates<<" all_fast_updates="<<allFastUpdates<<" max_local_mass_m3="<<maxLocalMass<<'\n';
+    if(localFactor>0.)std::cout<<"junction_solves="<<junctionSolves<<" junction_reuses="<<junctionReuses<<'\n';
     if(cflProfile) {
         std::ofstream profile(*cflProfile);if(!profile)throw std::runtime_error("cannot open CFL profile");
         profile<<std::setprecision(17)<<"label,cells,initial_limit_s,sampled_min_limit_s\n";
