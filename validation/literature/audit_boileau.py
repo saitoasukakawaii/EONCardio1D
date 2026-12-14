@@ -80,12 +80,12 @@ def audit_pulse(archive,raw,mu):
         raise ValueError('invalid native pulse')
     result=[]
     for method in ('FVM','DCG'):
-        a=archive.arr(1,'NumData/'+method+'_'+label+'.txt',9)
+        a=archive.arr(1,'NumData/'+method+'_'+label+'.txt',9,reference_dg=(method=='DCG'))
         for j,t in enumerate([.1,.3,.5,.7,.9,1.1,1.3,1.5]):
             rows=data[np.isclose(data['t'],t,rtol=0,atol=1e-12)];x=rows['x'];p=rows['pressure_pa']
             if len(x)<100:raise ValueError('missing fixed-time native spatial profile')
             lo,hi=.05,9.95
-            m=compare_spatial(a[:,0],a[:,j+1]*1000,x,p,lo,hi)
+            m=compare_spatial(a[:,0],a[:,j+1]*1000,x,p,lo,hi,reference_dg=(method=='DCG'))
             result.append({'method':method,'t_s':t,'metrics':m,'pass':m['relative_l2'] is not None and m['relative_l2']<=.15 and m['nrmse_pulse']<=.03})
     return {'scope':'native vs original Boileau pressure profiles; .05–9.95 m interior only','viscosity_pa_s':mu,'raw_sha256':sha(raw.read_bytes()),'archive_sha256':archive.hash,'cases':result,'pass':all(r['pass'] for r in result)}
 
