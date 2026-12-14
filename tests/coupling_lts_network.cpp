@@ -150,4 +150,64 @@ void waveformAndError(){
     try{estimateLocalError(n,h,c,LocalErrorControl{0.});}catch(const std::invalid_argument&){failed=true;}
     require(failed&&n.checkpointCommitted()==before,"invalid estimator controls");
 }
-int main()try{native(false);native(true);loaded();waveformAndError();return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
+void adaptiveAcceptance(){
+    CoupledNetwork n(config());
+    const auto initial=n.checkpointCommitted();
+    const auto c=commands(n,10000.,30.);
+    const double h=.25*n.maxDt();
+    bool failed=false;
+    try{n.trialFields();}catch(const std::logic_error&){failed=true;}
+    require(failed,"trial sampler requires pending trial");
+    const auto raw=n.trialLocalWindow(h,c,.5);
+    const auto fields=n.trialFields();
+    failed=false;
+    try{n.committedFields();}catch(const std::logic_error&){failed=true;}
+    require(failed&&n.time()==0.,"trial sampling does not publish");
+    n.rollback();
+    require(n.checkpointCommitted()==initial,"sampling rollback");
+    const auto defect=estimateLocalError(n,h,c);
+    require(defect.scaledDifference>0.,"nonzero adaptive test defect");
+    LocalErrorControl strict{1e-14,1e-25,1e-25,.9,.2,2.,1e-12};
+    failed=false;
+    try{advanceLocalErrorControlled(n,h,c,strict,RetryPolicy{h,.5,0});}
+    catch(const std::runtime_error&){failed=true;}
+    require(failed&&!n.hasTrial()&&n.checkpointCommitted()==initial,"error rejection atomic");
+    LocalErrorControl loose{1.,1.,1.,.9,.2,2.,1e6};
+    const auto a=advanceLocalErrorControlled(n,h,c,loose,RetryPolicy{h,.5,0});
+    require(a.acceptedDt==h&&a.rejectedAttempts==0&&a.result.estimate.withinTolerance&&
+            a.result.accepted.step.outwardVolume==raw.step.outwardVolume&&n.time()==h,
+            "accepted original full trial");
+    const auto actual=n.committedFields();
+    for(std::size_t k=0;k<actual.size();++k)
+        require(actual[k].area==fields[k].area&&actual[k].flow==fields[k].flow,
+                "exact full-path publication");
+    n.restoreCommitted(initial);
+    const auto retried=advanceLocalErrorControlled(n,2*n.maxDt(),c,loose,
+                                                   RetryPolicy{1e-12,.5,12},.5,1);
+    require(retried.rejectedAttempts>0&&retried.result.estimate.withinTolerance&&
+            n.time()==retried.acceptedDt,"CFL budget retry accepted exactly once");
+
+    CoupledNetwork loadedNet(config()),reference(config());
+    std::vector<Outlet> loads{{{2e8,1e9,1e-9,10000.},10000.,0.},
+                              {{0.,1e9,0.,10000.},10000.,0.}};
+    auto expectedLoads=loads;
+    const auto checkpoint=loadedNet.checkpointCommitted();
+    const double step=.25*loadedNet.maxDt(),q=1e-7;
+    failed=false;
+    try{advanceLoadedLocalErrorControlled(loadedNet,loads,step,q,strict,RetryPolicy{step,.5,0});}
+    catch(const std::runtime_error&){failed=true;}
+    require(failed&&loadedNet.checkpointCommitted()==checkpoint&&
+            loads[0].pc==10000.&&loads[0].q==0.&&loads[1].pc==10000.&&loads[1].q==0.,
+            "loaded defect rejection atomic");
+    const auto expected=advanceLoadedNetworkLocal(reference,expectedLoads,step,q);
+    const auto result=advanceLoadedLocalErrorControlled(loadedNet,loads,step,q,loose,
+                                                         RetryPolicy{step,.5,0});
+    require(result.acceptedDt==step&&result.result.estimate.withinTolerance&&
+            loadedNet.checkpointCommitted()==reference.checkpointCommitted()&&
+            result.result.accepted.step.outwardVolume==expected.step.outwardVolume,
+            "loaded full path replay equivalence");
+    for(std::size_t k=0;k<loads.size();++k)
+        require(loads[k].pc==expectedLoads[k].pc&&loads[k].q==expectedLoads[k].q,
+                "load and network published together");
+}
+int main()try{native(false);native(true);loaded();waveformAndError();adaptiveAcceptance();return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
