@@ -17,6 +17,7 @@ on:
       - 'include/Artery.h'
       - 'Artery.cpp'
       - 'tests/native_network_jvp.cpp'
+      - 'tests/junction_tangent.cpp'
       - '.github/workflows/network-jvp.yml'
   workflow_dispatch:
 permissions:
@@ -40,14 +41,21 @@ jobs:
       - name: Configure strict native reference
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DHREATS_BUILD_TESTS=ON -DHREATS_NATIVE=OFF -DHREATS_STRICT_FP=ON -DEONCARDIO1D_ALLOW_FETCH_DEPS=OFF -DCMAKE_DISABLE_FIND_PACKAGE_Eigen3=TRUE -DUSE_OpenMP=${{ matrix.openmp }}
       - name: Build only port tangent tests
-        run: cmake --build build --target native-network-jvp-check --parallel 2
+        run: cmake --build build --target junction-tangent-check native-network-jvp-check --parallel 2
       - name: Audit actual native boundary states and fluxes
         run: |
           mkdir -p evidence
           git rev-parse HEAD > evidence/commit.txt
-          sha256sum CoupledNetwork.cpp include/eoncardio1d/{CoupledNetwork,JunctionTangent,NetworkResidual,ReconstructionTangent,SpatialTangent,PortTangent,TerminalPortTangent,StenosisCoupling}.hpp tests/native_network_jvp.cpp CMakeLists.txt Artery.cpp > evidence/source-sha256.txt
+          sha256sum CoupledNetwork.cpp include/eoncardio1d/{CoupledNetwork,JunctionTangent,NetworkResidual,ReconstructionTangent,SpatialTangent,PortTangent,TerminalPortTangent,StenosisCoupling}.hpp tests/{native_network_jvp,junction_tangent}.cpp CMakeLists.txt Artery.cpp > evidence/source-sha256.txt
           set -o pipefail
-          ctest --test-dir build -R '^native-network-jvp$' --output-on-failure -V 2>&1 | tee evidence/port.log
+          ctest --test-dir build -R '^(junction-tangent|native-network-jvp) --output-on-failure -V 2>&1 | tee evidence/port.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: network-jvp-${{ matrix.openmp }}
+          path: evidence/
+          if-no-files-found: warn
+ --output-on-failure -V 2>&1 | tee evidence/port.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
