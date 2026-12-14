@@ -31,3 +31,8 @@ jobs:
             -DEONCARDIO0D_SOURCE_DIR="$PWD/upstream-cardio0d" -DBUILD_TESTING=OFF
       - run: cmake --build build --parallel 2
       - run: ctest --test-dir build --output-on-failure
+      - name: Offline mesh planner unit tests
+        if: matrix.openmp == 'OFF'
+        run: |
+          sudo apt-get install -y python3-numpy python3-yaml
+          /usr/bin/python3 tests/test_cfl_budget.py

@@ -1074,7 +1074,8 @@ void Artery::RHS(std::span<const double> Q,
     std::vector<double> &Psi, 
     #endif
     double dt, 
-    int rungeKuttaStep, Workspace::Euler& work)
+    int rungeKuttaStep, Workspace::Euler& work,
+    const eon::cardio1d::BoundaryFluxAverage* integrated)
 {
     auto &Asource = work.Asource, &Qsource = work.Qsource;
     auto &fluxA = work.fluxA, &fluxQ = work.fluxQ;
@@ -1179,6 +1180,14 @@ void Artery::RHS(std::span<const double> Q,
     fluxQ[0] = getFluxMomentum(Q0Star, A0Star, A0Interface[0], betaInterface[0], rho);
     fluxA[M] = QMStar;
     fluxQ[M] = getFluxMomentum(QMStar, AMStar, A0Interface[M], betaInterface[M], rho);
+    if(integrated) {
+#ifdef USE_TRANSPORT
+        throw std::logic_error("local time flux override does not support transport");
+#endif
+        fluxA[0]=integrated->leftA;fluxA[M]=integrated->rightA;
+        fluxQ[0]=integrated->leftQ;fluxQ[M]=integrated->rightQ;
+    }
+
     #ifdef USE_TRANSPORT
     fluxPsi[0] = Q0Star * Psi0Star;
     fluxPsi[M] = QMStar * PsiMStar;
@@ -1363,14 +1372,15 @@ void Artery::dataToOld()
 
 
 // use one step euler
-void Artery::solverEuler(double dt, Workspace::Euler& work){
+void Artery::solverEuler(double dt, Workspace::Euler& work,
+    const eon::cardio1d::BoundaryFluxAverage* integrated){
 
     RHS(this->Qold, 
         this->Aold, 
         #ifdef USE_TRANSPORT
         this->Psi,
         #endif
-        dt, 0, work);
+        dt, 0, work, integrated);
 #if defined(_OPENMP)
 #pragma omp simd
 #endif

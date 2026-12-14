@@ -16,6 +16,7 @@ struct TerminalLoad {
            (compliance==0 && rp!=0)) throw std::invalid_argument("invalid R/RCR load");
     }
 };
+struct Outlet {TerminalLoad law;double pc, q=0;};
 struct LoadTrial {
     double pressure, nextPc, distalVolume, storageChange, dPressureDFlow;
 };

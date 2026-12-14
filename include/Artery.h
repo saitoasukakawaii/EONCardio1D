@@ -17,6 +17,7 @@
 #include "NetworkStorage.h"
 #include "VeinLaw.h"
 #include "Workspace.h"
+#include "eoncardio1d/LocalTime.hpp"
 #include <yaml-cpp/yaml.h>
 #include <vector>
 #include <cmath>
@@ -203,9 +204,11 @@ public:
             std::vector<double> &Psi, 
             #endif
             double dt, 
-            int rungeKuttaStep, Workspace::Euler& work);
+            int rungeKuttaStep, Workspace::Euler& work,
+            const eon::cardio1d::BoundaryFluxAverage* integrated=nullptr);
     // void solverSSPRK33(double dt);
-    void solverEuler(double dt, Workspace::Euler& work);
+    void solverEuler(double dt, Workspace::Euler& work,
+                     const eon::cardio1d::BoundaryFluxAverage* integrated=nullptr);
     void solveVisco(double dt, Workspace::Euler& work);
     void reconstructCellBoundaryValue(std::span<const double> Q,
             std::span<const double> A,

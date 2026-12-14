@@ -3,7 +3,6 @@
 #include "TerminalLoad.hpp"
 
 namespace eon::cardio1d {
-struct Outlet {TerminalLoad law;double pc, q=0;};
 // All 1D terminal faces are explicit single-step characteristic solves.
 // At fixed previous state and step size the reconstructed interior is fixed;
 // each outlet pressure depends only on that outlet's prescribed flow. Use
@@ -99,6 +98,19 @@ inline Trial advanceLoadedNetworkDirect(CoupledNetwork& net,std::vector<Outlet>&
         }
         // All potentially throwing work above is complete before committing.
         net.commitPrepared();for(std::size_t j=0;j<loads.size();++j){loads[j].pc=r.loads[j].nextPc;loads[j].q=r.flows[j];}
+        return r;
+    }catch(...){net.rollback();throw;}
+}
+// Transactional multirate R/RCR: all allocating and numerical work occurs
+// before publication. Outlet assignments are scalar value copies.
+inline LocalStepResult advanceLoadedNetworkLocal(CoupledNetwork& net,std::vector<Outlet>& loads,
+                                                  double dt,double input,double fraction=.5,
+                                                  std::size_t maxTicks=1024) {
+    try {
+        auto r=net.trialLocalLoadedWindow(dt,input,loads,fraction,maxTicks);
+        if(r.loads.size()!=loads.size())throw std::logic_error("local loaded result shape");
+        net.commitPrepared();
+        for(std::size_t j=0;j<loads.size();++j)loads[j]=r.loads[j].final;
         return r;
     }catch(...){net.rollback();throw;}
 }

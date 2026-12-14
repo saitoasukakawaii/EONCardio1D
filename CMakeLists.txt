@@ -5,7 +5,7 @@ project(HREATS-TFBLAB VERSION 0.1.0 LANGUAGES CXX)
 option(EONCARDIO1D_ALLOW_FETCH_DEPS "Allow fetching missing Eigen and yaml-cpp" ON)
 option(EONCARDIO1D_PORT_TESTS_ONLY "Only build dependency-free coupling port tests" OFF)
 function(eon_add_port_tests)
-    foreach(kind port vein multiport exchange adaptive driver junction cycle krylov valve terminal)
+    foreach(kind port vein multiport exchange adaptive driver junction cycle krylov valve terminal local_time)
         add_executable(coupling-${kind}-check tests/coupling_${kind}.cpp)
         target_compile_features(coupling-${kind}-check PRIVATE cxx_std_20)
         target_include_directories(coupling-${kind}-check PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
@@ -165,6 +165,10 @@ if(HREATS_BUILD_TESTS)
         target_link_libraries(coupling-balanced-taper-check PRIVATE EON::Cardio1D)
         add_test(NAME coupling-balanced-taper COMMAND coupling-balanced-taper-check)
         set_tests_properties(coupling-balanced-taper PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=2")
+        add_executable(coupling-lts-network-check tests/coupling_lts_network.cpp)
+        target_link_libraries(coupling-lts-network-check PRIVATE EON::Cardio1D)
+        add_test(NAME coupling-lts-network COMMAND coupling-lts-network-check)
+        set_tests_properties(coupling-lts-network PROPERTIES TIMEOUT 90 ENVIRONMENT "OMP_NUM_THREADS=2;OMP_DYNAMIC=FALSE")
         add_executable(coupling-network-check tests/coupling_network.cpp)
         target_link_libraries(coupling-network-check PRIVATE EON::Cardio1D)
         add_test(NAME coupling-network COMMAND coupling-network-check)
@@ -222,6 +226,17 @@ if(HREATS_BUILD_TESTS)
             --strict-junction --balanced --direct-terminal
             --initial-pressure 10000 --initial-load-pressure 10000 ${_loaded_parallel_arg})
         set_tests_properties(boileau-matthys-direct-smoke boileau-adan-direct-smoke PROPERTIES
+            ENVIRONMENT "OMP_NUM_THREADS=2;OMP_DYNAMIC=FALSE" TIMEOUT 180)
+        add_test(NAME boileau-matthys-lts-smoke COMMAND boileau-loaded-network
+            "${CMAKE_CURRENT_SOURCE_DIR}/input/matthys2007/Matthys2007.yaml" 0.004 1
+            "${CMAKE_CURRENT_BINARY_DIR}/boileau-matthys-lts-smoke.csv"
+            --strict-junction --balanced --direct-terminal --local-time 2 ${_loaded_parallel_arg})
+        add_test(NAME boileau-adan-lts-smoke COMMAND boileau-loaded-network
+            "${CMAKE_CURRENT_SOURCE_DIR}/input/adan56/adan56.yaml" 0.004 1
+            "${CMAKE_CURRENT_BINARY_DIR}/boileau-adan-lts-smoke.csv"
+            --strict-junction --balanced --direct-terminal --local-time 2
+            --initial-pressure 10000 --initial-load-pressure 10000 ${_loaded_parallel_arg})
+        set_tests_properties(boileau-matthys-lts-smoke boileau-adan-lts-smoke PROPERTIES
             ENVIRONMENT "OMP_NUM_THREADS=2;OMP_DYNAMIC=FALSE" TIMEOUT 180)
         add_executable(boileau-single-pulse tests/boileau_single_pulse.cpp)
         target_link_libraries(boileau-single-pulse PRIVATE EON::Cardio1D)
