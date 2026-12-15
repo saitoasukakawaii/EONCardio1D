@@ -121,7 +121,7 @@ public:
         for(const auto& b:bindings_)dc.push_back({pressureToSI(dz[b.pressure]),0.});
         const auto cells=std::span<const double>(x).first(n1()),d=std::span<const double>(v).first(n1());
         const auto l=evaluator_->evaluateDirection(cells,cmd,d,dc);
-        if(!l.smooth)throw std::runtime_error("nonsmooth 1D branch is not a linear Krylov JVP");
+        if(!l.krylovLinear)throw std::runtime_error("nonsmooth 1D branch is not a linear Krylov JVP");
         auto r=backwardEulerCellDirection(evaluator_->layout(),d,l.rhsDirection,dt_);
         const auto J=zeroJacobian(z);Vector f(n0(),0.);
         for(std::size_t i=0;i<n0();++i)for(std::size_t j=0;j<n0();++j)f[i]+=J[i][j]*dz[j];

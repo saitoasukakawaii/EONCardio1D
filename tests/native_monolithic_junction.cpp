@@ -268,7 +268,7 @@ Summary run(const Fixture& fixture, bool reverseBindings) {
     return summary;
 }
 // Compare trajectories at a common physical time on a fixed spatial grid.
-void refineGrid(std::size_t cells) {
+void refineGrid(std::size_t cells, bool cold) {
     auto cfg = config(Topology::bifurcation);
     for (std::size_t i = 0; i < 3; ++i) {
         cfg["network"][i]["M"] = cells;
@@ -296,6 +296,15 @@ void refineGrid(std::size_t cells) {
             Vector(n, 1e-5));
         auto guess = problem.previous();
         if (seed) {
+            if (cold) {
+                // A constant MC stencil still has no unique linear slope.
+                bool guarded = false;
+                try { (void)problem.jvp(guess, scales); }
+                catch (const std::runtime_error& e) {
+                    guarded = std::string(e.what()) == "nonsmooth 1D branch is not a linear Krylov JVP";
+                }
+                require(guarded, "flat MC stencil unexpectedly allowed");
+            }
             // Break initial slope ties only in Newton's guess.
             for (const auto& b : layout.blocks()) for (std::size_t j = 0; j < cells; ++j) {
                 const double s = double(j + 1) / cells;
@@ -313,6 +322,17 @@ void refineGrid(std::size_t cells) {
             "multicell closed inventory drift");
         maxDefect = std::max(maxDefect, defect);
     };
+    if (cold) {
+        // Direct startup from the original committed state, with the
+        // same first-guess perturbation as the refinement trajectories.
+        const int steps = cells == 3 ? 16 : 8;
+        for (int i = 0; i < steps; ++i) advance(net, accepted, 4e-3 / steps, i == 0);
+        require(net.time() == accepted.time && std::abs(accepted.time - 4e-3) < 1e-15 &&
+            !net.hasTrial(), "cold start publication");
+        std::cout << std::setprecision(12) << "cold start M=" << cells << " steps=" << steps
+                  << " max_scaled_residual=" << worst << " max_inventory_drift_ml=" << maxDefect << " PASS\n";
+        return;
+    }
     for (int i = 0; i < 4; ++i) advance(net, accepted, 1e-3, i == 0);
     Vector previous;
     double lastGap = 0.;
@@ -349,7 +369,10 @@ void refineGrid(std::size_t cells) {
 }
 
 void refinement() {
-    for (std::size_t cells : {3, 5, 8}) refineGrid(cells);
+    for (std::size_t cells : {3, 5, 8}) {
+        refineGrid(cells, true);
+        refineGrid(cells, false);
+    }
 }
 } // namespace
 

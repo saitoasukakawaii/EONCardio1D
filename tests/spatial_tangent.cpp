@@ -103,6 +103,21 @@ void ties(FaceMaterial m,Stats& s){
     const FaceDirection l{a,.1*c*a,.17*a,.13*c*a},r{a,.1*c*a,-.11*a,-.19*c*a};
     const auto f=hllFaceDirection(l,r,m);
     check(!f.smooth,"equal-state branch tie incorrectly marked smooth");
+    check(f.frozenWaveSpeeds,"equal-state HLL linearization missing");
+    auto close=r;
+    close.flow=std::nextafter(l.flow,0.);
+    auto leftOnly=l,rightOnly=close;
+    leftOnly.dArea=leftOnly.dFlow=rightOnly.dArea=rightOnly.dFlow=0.;
+    const auto x=hllFaceDirection(l,rightOnly,m),y=hllFaceDirection(leftOnly,close,m);
+    const auto z=hllFaceDirection(l,close,m);
+    check(x.frozenWaveSpeeds&&y.frozenWaveSpeeds&&z.frozenWaveSpeeds&&!z.smooth,"HLL tie selection");
+    near(z.dArea,x.dArea+y.dArea,a*c,1e-13,s.maxDerivative,"tie linear area");
+    near(z.dMomentum,x.dMomentum+y.dMomentum,a*c*c,1e-13,s.maxDerivative,"tie linear momentum");
+    close.area=std::nextafter(a,0.);
+    const auto unequal=hllFaceDirection(l,close,m);
+    check(!unequal.smooth&&!unequal.frozenWaveSpeeds,"unequal-area tie must remain guarded");
+    close=r;close.flow+=128.*std::numeric_limits<double>::epsilon()*a*c;
+    check(!hllFaceDirection(l,close,m).frozenWaveSpeeds,"excessive flow jump");
     // The strict shock difference loses digits near equal areas. The
     // stable factored production path is the one-sided arterial oracle.
     auto val=[&](double t){auto x=shifted(l,t),y=shifted(r,t);return m.kind==WallKind::artery?hll::evaluate(x.area,x.flow,y.area,y.flow,m.a0,m.beta,m.rho):legacy(x,y,m);};

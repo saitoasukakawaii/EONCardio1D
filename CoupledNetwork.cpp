@@ -933,6 +933,7 @@ CellSpatialDirection CellResidualEvaluator::evaluateDirection(std::span<const do
             auto& r=d.rec[j];
             if(!r.directional)throw std::runtime_error("discontinuous reconstruction branch has no qualified direction");
             result.smooth=result.smooth&&r.smooth;
+            result.krylovLinear=result.krylovLinear&&r.smooth;
             const auto check=[&](FaceDirection& f,double a,double q,FaceMaterial m){
                 const double c=v.getWaveSpeed(a,m.a0,m.beta,m.rho);
                 near(f.area,a,m.a0);near(f.flow,q,m.a0*c);
@@ -945,6 +946,7 @@ CellSpatialDirection CellResidualEvaluator::evaluateDirection(std::span<const do
         for(std::size_t j=1;j<n;++j){
             d.flux[j]=hllFaceDirection(d.rec[j-1].right,d.rec[j].left,d.faces[j]);
             result.smooth=result.smooth&&d.flux[j].smooth;
+            result.krylovLinear=result.krylovLinear&&(d.flux[j].smooth||d.flux[j].frozenWaveSpeeds);
         }
     }
     const auto link=[&](std::size_t k,End end,double resistance){
