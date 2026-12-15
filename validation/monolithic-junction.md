@@ -267,9 +267,8 @@ A scheduled remainder shorter than minDt can be attempted at its exact
 length with all accuracy and conservation checks enabled. No further
 shrinkage is allowed on that remainder. The next proposal returns to the
 ordinary bounds. Very close stops may fail the representable midpoint
-check or nonlinear solve. In a local stress run a 5 ns gap after 41 µs
-failed line search. The regression covers a 0.5 µs gap with a 1 µs
-nominal floor. No interpolation or time relabeling is used.
+check or nonlinear solve. The regression covers a 0.5 µs gap with a 1 µs
+nominal floor and a 5 ns gap with a 10 ns floor. No interpolation or time relabeling is used.
 
 When stopsReached is smaller than the schedule size, the accepted-step
 budget paused the run. Save the 1D checkpoint, 0D state and run.nextDt,
@@ -279,3 +278,30 @@ restores a fresh network and compares the remaining times, final checkpoint
 and 0D values exactly. It independently tracks total cell and storage
 volume minus the external ledger at every accepted step. It also injects
 a model failure after the first stop to verify joint state retention.
+
+## Recovery at floating-point resolution
+
+At 41 µs the original 5 ns step stalled with scaled storage residuals
+near 1.15e-9. A Newton correction of about 5.7e-16 mL cannot change
+a volume near 30 mL with binary64 spacing 3.55e-15 mL. After failed
+backtracking, the adaptive driver checks for a nonzero correction that
+rounds away in a differential 0D component attaining the largest scaled
+residual. It retries the same step once in translated coordinates.
+This sets usedIncrements and does not consume the step reduction budget.
+Unrelated line search failures still propagate.
+
+In ZeroDCoordinates::differentialIncrements mode the solver vector stores
+delta z for differential 0D unknowns, absolute algebraic variables and
+absolute cell fields. Use previous() for the initial guess and pass the
+solver vector directly to accept(). Use physicalState() to export values.
+The derivative uses delta z / dt. The model receives the physical state
+and this derivative for both residual and Jacobian evaluations. Translation
+leaves direction vectors unchanged. The volume audit and step doubling
+compare physical states. Fixed-step solves default to absolute coordinates.
+
+The residual gate is evaluated before rounding away the increment. The
+test perturbs storage by a quarter of one volume spacing without changing
+the rounded state and requires rejection. The checkpoint stores ordinary
+double values, so reconstructing a derivative from consecutive checkpoints
+can lose information at short intervals. This does not guarantee accuracy
+for arbitrarily small steps or long sequences of sub-resolution changes.

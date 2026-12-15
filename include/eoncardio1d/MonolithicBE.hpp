@@ -36,7 +36,9 @@ StoragePortBinding storagePort(const ResidualNetwork& model,std::size_t portNode
 }
 enum class MonolithicPreconditioner { cellJacobi, vesselTridiagonal, vesselSchur, junctionSchur, junctionSparseSchur };
 struct MonolithicVolumeAudit {double change1DMl,change0DMl,externalMl,defectMl,scaleMl;};
+enum class ZeroDCoordinates { absolute, differentialIncrements };
 class MonolithicBE {
+    ZeroDCoordinates coordinates_;
     std::unique_ptr<CellResidualEvaluator> evaluator_;
     MonolithicZeroD zero_;
     std::vector<StoragePortBinding> bindings_;
@@ -46,9 +48,21 @@ class MonolithicBE {
     std::size_t n1()const noexcept{return old1_.size();}
     std::size_t n0()const noexcept{return old0_.size();}
     Vector zpart(const Vector& x)const{return Vector(x.begin()+n1(),x.end());}
-    Vector derivative(const Vector& z)const{
+    bool increment(std::size_t j)const{
+        return coordinates_==ZeroDCoordinates::differentialIncrements&&zero_.differential[j];
+    }
+    double physical(const Vector& x,std::size_t j)const{
+        return increment(j)?old0_[j]+x[n1()+j]:x[n1()+j];
+    }
+    Vector physicalZero(const Vector& x)const{
+        Vector z(n0());
+        for(std::size_t j=0;j<n0();++j)z[j]=physical(x,j);
+        return z;
+    }
+    Vector derivative(const Vector& x)const{
         Vector d(n0());
-        for(std::size_t j=0;j<n0();++j)if(zero_.differential[j])d[j]=(z[j]-old0_[j])/dt_;
+        for(std::size_t j=0;j<n0();++j)if(zero_.differential[j])
+            d[j]=(increment(j)?x[n1()+j]:x[n1()+j]-old0_[j])/dt_;
         finiteVector(d,n0());return d;
     }
     std::vector<PortCommand> commands(const Vector& z)const{
@@ -56,16 +70,19 @@ class MonolithicBE {
         for(const auto& b:bindings_)out.push_back({b.portNode,Control::pressure,pressureToSI(z[b.pressure])});
         return out;
     }
-    Matrix zeroJacobian(const Vector& z)const{
+    Matrix zeroJacobian(const Vector& x)const{
+        const auto z=physicalZero(x);
         if(!zero_.smooth(end_,z))throw std::runtime_error("0D state is not qualified smooth");
-        auto j=zero_.jacobian(end_,z,derivative(z),1./dt_);
+        auto j=zero_.jacobian(end_,z,derivative(x),1./dt_);
         if(j.size()!=n0())throw std::logic_error("0D Jacobian shape");
         for(const auto& row:j)finiteVector(row,n0());
         return j;
     }
 public:
     MonolithicBE(const CoupledNetwork& network,MonolithicState previous,double dt,
-        MonolithicZeroD zero,std::vector<StoragePortBinding> bindings,Vector scale1):
+        MonolithicZeroD zero,std::vector<StoragePortBinding> bindings,Vector scale1,
+        ZeroDCoordinates coordinates=ZeroDCoordinates::absolute):
+        coordinates_(coordinates),
         evaluator_(network.makeCellResidualEvaluator()),zero_(std::move(zero)),
         old1_(network.committedCellState()),old0_(std::move(previous.x)),scale_(std::move(scale1)),
         start_(network.time()),end_(start_+dt),dt_(dt),checkpoint_(network.checkpointCommitted()){
@@ -93,22 +110,34 @@ public:
         for(double s:scale_)if(s<=0.)throw std::invalid_argument("nonpositive monolithic residual scale");
     }
     const Vector& residualScale()const noexcept{return scale_;}
-    Vector previous()const{auto x=old1_;x.insert(x.end(),old0_.begin(),old0_.end());return x;}
+    // Solver vectors use increments only for differential 0D entries.
+    // Directions are unchanged by this translation of the origin.
+    Vector previous()const{
+        auto x=old1_;
+        for(std::size_t j=0;j<n0();++j)x.push_back(increment(j)?0.:old0_[j]);
+        return x;
+    }
+    Vector physicalState(Vector x)const{
+        finiteVector(x,n1()+n0());
+        for(std::size_t j=0;j<n0();++j)x[n1()+j]=physical(x,j);
+        finiteVector(x,n1()+n0());return x;
+    }
     bool admissible(const Vector& x)const{
         if(x.size()!=n1()+n0()||!std::all_of(x.begin(),x.end(),[](double a){return std::isfinite(a);}))return false;
         for(const auto& b:evaluator_->layout().blocks())for(std::size_t j=0;j<b.cells;++j)
             if(x[b.areaOffset+j]<=0.)return false;
-        for(auto k:zero_.storage)if(x[n1()+k]<0.)return false;
+        for(std::size_t j=0;j<n0();++j)if(!std::isfinite(physical(x,j)))return false;
+        for(auto k:zero_.storage)if(physical(x,k)<0.)return false;
         return true;
     }
     Vector residual(const Vector& x){
         if(!admissible(x))throw std::runtime_error("inadmissible monolithic candidate");
-        const auto z=zpart(x);const auto cmd=commands(z);
+        const auto z=physicalZero(x);const auto cmd=commands(z);
         if(!zero_.smooth(end_,z))throw std::runtime_error("0D state is not qualified smooth");
         const auto cells=std::span<const double>(x).first(n1());
         const auto l=evaluator_->evaluate(cells,cmd);
         auto r=backwardEulerCellResidual(evaluator_->layout(),cells,old1_,l.rhs,dt_);
-        auto f=zero_.residual(end_,z,derivative(z));finiteVector(f,n0());
+        auto f=zero_.residual(end_,z,derivative(x));finiteVector(f,n0());
         // 1D outward volume enters 0D storage. Never add internal exchange
         // to the 0D external-volume ledger.
         for(std::size_t j=0;j<bindings_.size();++j)f[bindings_[j].volume]-=flowToMlPerSecond(l.ports[j].outflow);
@@ -124,14 +153,14 @@ public:
 private:
     Vector linearize(const Vector& x,const Vector& v,bool selectNewtonMC){
         if(!admissible(x))throw std::runtime_error("inadmissible monolithic linearization");
-        finiteVector(v,n1()+n0());const auto z=zpart(x),dz=zpart(v);const auto cmd=commands(z);
+        finiteVector(v,n1()+n0());const auto z=physicalZero(x),dz=zpart(v);const auto cmd=commands(z);
         std::vector<CellPortCommandDirection> dc;dc.reserve(bindings_.size());
         for(const auto& b:bindings_)dc.push_back({pressureToSI(dz[b.pressure]),0.});
         const auto cells=std::span<const double>(x).first(n1()),d=std::span<const double>(v).first(n1());
         const auto l=evaluator_->evaluateDirection(cells,cmd,d,dc,selectNewtonMC);
         if(!l.krylovLinear)throw std::runtime_error("nonsmooth 1D branch is not a linear Krylov JVP");
         auto r=backwardEulerCellDirection(evaluator_->layout(),d,l.rhsDirection,dt_);
-        const auto J=zeroJacobian(z);Vector f(n0(),0.);
+        const auto J=zeroJacobian(x);Vector f(n0(),0.);
         for(std::size_t i=0;i<n0();++i)for(std::size_t j=0;j<n0();++j)f[i]+=J[i][j]*dz[j];
         for(std::size_t j=0;j<bindings_.size();++j)f[bindings_[j].volume]-=flowToMlPerSecond(l.ports[j].dOutflow);
         r.insert(r.end(),f.begin(),f.end());finiteVector(r,n1()+n0());return r;
@@ -140,7 +169,7 @@ public:
     PhysicalInverse freezeBlockJacobi(const Vector& x)const{
         if(!admissible(x))throw std::runtime_error("inadmissible block Jacobi state");
         auto cells=evaluator_->cellBlockJacobi(std::span<const double>(x).first(n1()),dt_);
-        CachedDenseLU factor(zeroJacobian(zpart(x)));const auto n=n1(),m=n0();
+        CachedDenseLU factor(zeroJacobian(x));const auto n=n1(),m=n0();
         // Freeze the small 0D factor once per Newton iteration.
         return [cells=std::move(cells),factor=std::move(factor),n,m](const Vector& rhs){
             finiteVector(rhs,n+m);auto out=cells.apply(std::span<const double>(rhs).first(n));
@@ -151,7 +180,7 @@ public:
     PhysicalInverse freezeVesselTridiagonal(const Vector& x)const{
         if(!admissible(x))throw std::runtime_error("inadmissible vessel preconditioner state");
         auto cells=evaluator_->vesselBlockTridiagonal(std::span<const double>(x).first(n1()),dt_);
-        CachedDenseLU factor(zeroJacobian(zpart(x)));const auto n=n1(),m=n0();
+        CachedDenseLU factor(zeroJacobian(x));const auto n=n1(),m=n0();
         return [cells=std::move(cells),factor=std::move(factor),n,m](const Vector& rhs){
             finiteVector(rhs,n+m);auto out=cells.apply(std::span<const double>(rhs).first(n));
             const auto z=factor.solve(Vector(rhs.begin()+n,rhs.end()));
@@ -165,8 +194,8 @@ private:
         if(!admissible(x))throw std::runtime_error("inadmissible Schur state");
         const auto n=n1(),m=n0();
         auto cells=evaluator_->vesselBlockTridiagonal(std::span<const double>(x).first(n),dt_);
-        const auto z=zpart(x);const auto cmd=commands(z);
-        auto d=zeroJacobian(z);
+        const auto z=physicalZero(x);const auto cmd=commands(z);
+        auto d=zeroJacobian(x);
         const auto columns=evaluator_->pressurePortColumns(std::span<const double>(x).first(n),cmd);
         std::vector<PressureBindingIndices> indices;indices.reserve(bindings_.size());
         for(const auto& b:bindings_)indices.push_back({b.pressure,b.volume});
@@ -220,8 +249,8 @@ public:
             const auto k=blk.areaOffset+j;const long double term=1e6L*blk.dx*(static_cast<long double>(x[k])-old1_[k]);
             a+=term;scale+=std::abs(term);
         }
-        for(auto k:zero_.storage){const long double term=static_cast<long double>(x[n1()+k])-old0_[k];b+=term;scale+=std::abs(term);}
-        const auto k=zero_.externalLedger;const long double ext=static_cast<long double>(x[n1()+k])-old0_[k];
+        for(auto k:zero_.storage){const long double term=static_cast<long double>(physical(x,k))-old0_[k];b+=term;scale+=std::abs(term);}
+        const auto k=zero_.externalLedger;const long double ext=static_cast<long double>(physical(x,k))-old0_[k];
         scale+=std::abs(ext);
         MonolithicVolumeAudit out{double(a),double(b),double(ext),double(a+b-ext),double(scale)};
         for(double v:{out.change1DMl,out.change0DMl,out.externalMl,out.defectMl,out.scaleMl})
@@ -243,7 +272,7 @@ public:
         const auto balance=audit(candidate);
         if(std::abs(balance.defectMl)>absoluteVolumeMl+1e-10*balance.scaleMl)
             throw std::runtime_error("monolithic total volume gate failed");
-        auto z=zpart(candidate);const auto cmd=commands(z);
+        auto z=physicalZero(candidate);const auto cmd=commands(z);
         auto result=network.prepareCellBackwardEuler(dt_,std::span<const double>(candidate).first(n1()),cmd,
             std::span<const double>(scale_).first(n1()),tolerance);
         network.commitPrepared();accepted.x.swap(z);accepted.time=end_;

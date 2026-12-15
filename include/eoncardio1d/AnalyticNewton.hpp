@@ -6,6 +6,11 @@ namespace eon::cardio1d {
 // Physical residual -> physical state direction. Freeze once per Newton
 // iteration; GMRES must see a linear, fixed preconditioner.
 using PhysicalInverse=std::function<Vector(const Vector&)>;
+struct NewtonRoundoffStall : std::runtime_error {
+    std::size_t component;
+    explicit NewtonRoundoffStall(std::size_t k):
+        std::runtime_error("analytic Newton line search failed at floating-point resolution"),component(k){}
+};
 struct AnalyticNewtonResult {
     NewtonResult nonlinear;
     std::size_t residualEvaluations=0,jvpEvaluations=0,linearIterations=0;
@@ -67,7 +72,12 @@ AnalyticNewtonResult analyticNewtonKrylov(Vector x,const Vector& xScale,const Ve
                 }
             }catch(const std::runtime_error&){ /* inadmissible physical trial */ }
         }
-        if(!accepted)throw std::runtime_error("analytic Newton line search failed");
+        if(!accepted){
+            for(std::size_t k=0;k<n;++k)
+                if(std::abs(r[k])==error&&dx[k]!=0.&&x[k]+dx[k]==x[k])
+                    throw NewtonRoundoffStall(k);
+            throw std::runtime_error("analytic Newton line search failed");
+        }
     }
     throw KrylovConvergenceError("analytic Newton iteration limit");
 }
