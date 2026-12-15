@@ -1,5 +1,6 @@
 #include <eoncardio1d/CuffLaw.hpp>
 #include <iostream>
+#include <eoncardio1d/CuffWindow.hpp>
 
 namespace {
 void close(double got, double expected, double tol) {
@@ -33,6 +34,20 @@ int main() try {
     close(program.pressure(4,1),150,1e-14);
     close(program.pressure(5,1),100,1e-14);
     close(program.pressure(7,1),0,1e-14);
+    // Linear area crossings, including an endpoint exactly on A0.
+    eon::cardio1d::CuffWindow::Segment gauge{};
+    gauge.area=2.;
+    gauge.sample(3.,3.,.5,1.,-10.,0.);
+    close(gauge.compressedSeconds,1.,1e-14);
+    close(gauge.peakRadialVelocity,(std::sqrt(.5)-std::sqrt(2.))/(3.*std::sqrt(std::acos(-1.))),1e-14);
+    gauge.sample(4.,1.,1.,1.,0.,0.);
+    gauge.sample(5.,1.,1.,1.,0.,0.);
+    gauge.sample(7.,2.,.5,1.,-10.,0.);
+    gauge.sample(8.,1.,.5,1.,-10.,0.);
+    gauge.sample(9.,1.,2.,1.,10.,2e-6);
+    close(gauge.compressedSeconds,5.+1./3.,1e-14);
+    close(gauge.peakTime,8.5,1e-14);
+    close(gauge.peakRadialVelocity,(std::sqrt(2.)-std::sqrt(.5))/std::sqrt(std::acos(-1.)),1e-14);
     return 0;
 } catch (const std::exception& e) {
     std::cerr << e.what() << '\n';

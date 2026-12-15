@@ -2,7 +2,7 @@ project_name: cuff_wrist
 outputDir: results_wrist
 write_results: [P, A, Q, U, C]
 blood: {rho: 1060, mu: 0.004}
-solver: {Ccfl: 0.4, Period: 1, cycles: 8, outputCycles: 0, OUTPUTNSTEP: 10}
+solver: {Ccfl: 0.4, Period: 1, cycles: 8, outputCycles: 0, OUTPUTNSTEP: 10, junctionRiemann: true, cuffMonitor: true}
 Cuff: {start_s: 1, inflate_s: 2, hold_s: 1, deflate_s: 3, peak_mmhg: 150, air_ml: 70}
 network:
   - {label: brachial, sn: 1, tn: 2, L: 0.10, M: 20, R0: 0.002, E: 500000, hR: 0.1, Pd: 12665.59, Pinit: 12665.59, inlet: P, inlet file: pressure.txt}

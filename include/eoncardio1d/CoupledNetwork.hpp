@@ -1,6 +1,6 @@
 #pragma once
 #include "Port.hpp"
-#include "JunctionDiagnostics.hpp"
+#include "CuffWindow.hpp"
 #include "Multiport.hpp"
 #include "Exchange.hpp"
 #include "PressureWaveform.hpp"
@@ -49,6 +49,7 @@ struct StepResult {
     std::vector<StenosisResult> stenoses; // opt-in stateful arterial junctions
     jrs::Diagnostics junctions{};
     double cuffPressureMmHg=0, cuffDisplacementMl=0; // trial endpoint
+    CuffWindow cuffWindow{}; // optional, trial-local
     PortWindowExchange exchange(std::size_t k) const {
         const auto& p=ports.at(k);
         return {startTime,endTime,p.outwardVolume,p.meanPressure,p.outwardPressureWork};

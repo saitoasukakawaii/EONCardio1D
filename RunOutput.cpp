@@ -190,3 +190,40 @@ void VesselOutput::finish() {
         for (auto& field : vessel) field.flush();
 }
 #endif
+
+void CuffOutput::open(const fs::path& directory) {
+    for (auto* stream : {&nodes,&segments}) {
+        stream->exceptions(std::ios::badbit | std::ios::failbit);
+        stream->precision(std::numeric_limits<double>::max_digits10);
+    }
+    nodes.open(directory/"cuff_nodes.csv");
+    nodes << "start_s,end_s,node,degree,solves,shocks,fans,sonic,incident,supercritical,"
+             "two_incoming,two_outgoing,max_index,max_mass_error_m3_s,loss_J,constraint_J,"
+             "last_mid_s,last_head_Pa,peak_jump_Pa,peak_s,peak_vessel,peak_at_start,peak_speed_m_s\n";
+    segments.open(directory/"cuff_segments.csv");
+    segments << "start_s,end_s,vessel,cell,cuff_mmhg,area_m2,area_ratio,ptm_mmhg,flow_m3_s,"
+                "compressed_s,peak_radial_velocity_m_s,peak_s\n";
+}
+
+void CuffOutput::write(const eon::cardio1d::CuffWindow& window,double end,double pressureMmHg) {
+    for (const auto& n : window.nodes) {
+        const auto& d=n.stats;
+        nodes << start << ',' << end << ',' << n.id << ',' << n.degree << ',' << d.solves
+              << ',' << d.shocks << ',' << d.fans << ',' << d.sonic << ',' << d.incident
+              << ',' << d.supercritical << ',' << d.twoIncoming << ',' << d.twoOutgoing
+              << ',' << d.maxIndex << ',' << d.maxImbalance << ',' << d.dissipatedWork
+              << ',' << d.constraintWork << ',' << n.lastMidpoint << ',' << n.lastHeadPa
+              << ',' << n.peakPa << ',' << n.peakTime << ',' << n.peakVessel
+              << ',' << n.peakAtStart << ',' << n.peakSpeed << '\n';
+    }
+    for (const auto& s : window.segments)
+        segments << start << ',' << end << ',' << s.vessel << ',' << s.cell << ',' << pressureMmHg
+                 << ',' << s.area << ',' << s.ratio << ',' << s.ptmMmHg << ',' << s.flow
+                 << ',' << s.compressedSeconds << ',' << s.peakRadialVelocity << ',' << s.peakTime << '\n';
+    start=end;
+}
+
+void CuffOutput::finish() {
+    nodes.close();
+    segments.close();
+}

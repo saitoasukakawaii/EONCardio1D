@@ -2,14 +2,14 @@
 #include "ArteryNode.h"
 #include "ConfigValue.h"
 #include "JunctionRiemann.hpp"
-#include "JunctionDiagnostics.hpp"
+#include "CuffWindow.hpp"
 
 namespace eon::cardio1d::jrs {
 // Install after specialized valve and stenosis registration. COUPLED marks
 // reserved nodes so that no legacy total-head solve or correction can overwrite
 // a sonic or discontinuous trace. This driver has no accepted-state history.
 class Driver {
-    struct EndPoint { Artery* v; bool start; double loss; };
+    struct EndPoint { Artery* v; bool start; double loss; std::size_t vessel; };
     struct Node {
         std::size_t id;
         std::vector<EndPoint> ends;
@@ -34,7 +34,7 @@ public:
                 const double loss=configValue(cfg["network"][id],start?"loss_proximal":"loss_distal",0.,v->name);
                 if (!(loss>=0. && std::isfinite(loss))) throw std::invalid_argument("invalid junction loss");
                 enabled=enabled || v->isCuff() || loss>0. || expansion>0.;
-                job.ends.push_back({v,start,loss});
+                job.ends.push_back({v,start,loss,std::size_t(id)+1});
             };
             for (int id:n.fatherArteries) add(id,false);
             for (int id:n.daughterArteries) add(id,true);
@@ -51,12 +51,15 @@ public:
         }
     }
     bool enabled() const {return !jobs.empty();}
-    void advance(double dt,Diagnostics& stats) const {
-        for (const auto& job:jobs) try {
+    void advance(double dt,Diagnostics& stats,double midpoint=0.,CuffWindow* window=nullptr) const {
+        if (window) window->nodes.resize(jobs.size());
+        for (std::size_t i=0;i<jobs.size();++i) {
+          const auto& job=jobs[i];
+          try {
             std::array<Ray,4> rays{};
             const auto n=job.ends.size();
             for (std::size_t j=0;j<n;++j) {
-                auto [v,start,loss]=job.ends[j];
+                const auto& [v,start,loss,vessel]=job.ends[j];
                 const int k=start?0:v->M-1,f=start?0:v->M;
                 const double a=start?v->cellAl_hat[k]:v->cellAr_hat[k];
                 const double q=start?v->cellQl_hat[k]:-v->cellQr_hat[k];
@@ -71,30 +74,55 @@ public:
                 rays[small].inflowLoss=job.expansion*std::pow(1.-rays[small].area/rays[1-small].area,2);
             }
             const auto result=solve({rays.data(),n});
-            ++stats.solves;
-            stats.maxImbalance=std::max(stats.maxImbalance,std::abs(result.imbalance));
-            stats.dissipatedWork+=dt*result.dissipatedPower;
-            stats.constraintWork+=dt*result.constraintPower;
+            auto* node=window?&window->nodes[i]:nullptr;
+            if (node) {
+                node->id=job.id; node->degree=n;
+                node->lastMidpoint=midpoint; node->lastHeadPa=result.head;
+            }
+            const auto countNode=[&](Diagnostics& d) {
+                ++d.solves;
+                d.maxImbalance=std::max(d.maxImbalance,std::abs(result.imbalance));
+                d.dissipatedWork+=dt*result.dissipatedPower;
+                d.constraintWork+=dt*result.constraintPower;
+            };
+            countNode(stats);
+            if (node) countNode(node->stats);
             for (std::size_t j=0;j<n;++j) {
-                auto [v,start,loss]=job.ends[j];
+                const auto& [v,start,loss,vessel]=job.ends[j];
                 const auto& x=result.face[j];
                 if (dt*(std::abs(x.velocity)+x.speed)>v->dx*(1.+1e-12))
                     throw std::runtime_error("face CFL exceeded, reduce time step");
                 const double index=std::abs(x.index());
                 const double initial=rays[j].velocity/rays[j].tube.c(rays[j].area);
-                stats.twoIncoming+=initial < -1.;
-                stats.twoOutgoing+=initial > 1.;
-                stats.shocks+=x.wave==Wave::shock;
-                stats.fans+=x.wave==Wave::rarefaction;
-                stats.sonic+=x.wave==Wave::sonic;
-                stats.incident+=x.wave==Wave::incident;
-                stats.supercritical+=index>1.+1e-9;
-                stats.maxIndex=std::max(stats.maxIndex,index);
+                const auto countFace=[&](Diagnostics& d) {
+                    d.twoIncoming+=initial < -1.;
+                    d.twoOutgoing+=initial > 1.;
+                    d.shocks+=x.wave==Wave::shock;
+                    d.fans+=x.wave==Wave::rarefaction;
+                    d.sonic+=x.wave==Wave::sonic;
+                    d.incident+=x.wave==Wave::incident;
+                    d.supercritical+=index>1.+1e-9;
+                    d.maxIndex=std::max(d.maxIndex,index);
+                };
+                countFace(stats);
+                if (node) {
+                    countFace(node->stats);
+                    if (x.wave==Wave::shock) {
+                        const auto& r=rays[j];
+                        const double jump=r.tube.pressure(x.area)-r.tube.pressure(r.area);
+                        if (jump>node->peakPa) {
+                            node->peakPa=jump; node->peakTime=midpoint;
+                            node->peakVessel=vessel; node->peakAtStart=start;
+                            node->peakSpeed=x.waveSpeed;
+                        }
+                    }
+                }
                 if (start) { v->A0Star=x.area; v->Q0Star=x.q; }
                 else { v->AMStar=x.area; v->QMStar=-x.q; }
             }
-        } catch (const std::exception& e) {
-            throw std::runtime_error("JRS node "+std::to_string(job.id)+": "+e.what());
+          } catch (const std::exception& e) {
+              throw std::runtime_error("JRS node "+std::to_string(job.id)+": "+e.what());
+          }
         }
     }
 };
