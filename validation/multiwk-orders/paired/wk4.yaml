@@ -1,0 +1,79 @@
+blood:
+  rho: 1060
+  mu: 0.004
+  sigma: 0.5
+solver:
+  Period: 0.8
+  Ccfl: 0.5
+  couplingParallel: false
+network:
+- label: artery
+  sn: 1
+  tn: 2
+  L: 0.1
+  M: 10
+  R0: 0.002
+  E: 500000
+  h0: 0.0002
+  Pd: 800
+  inlet: external
+  outletType: external
+- label: vein
+  sn: 3
+  tn: 4
+  L: 0.1
+  M: 10
+  R0: 0.002
+  E: 500000
+  h0: 0.0002
+  Pd: 0
+  vesselType: vein
+  Pext: 0
+  Pinit: 400
+  inlet: external
+  outletType: external
+microcirculation:
+  dt: 0.0004
+  steps: 2000
+  beds:
+  - type: multiWK
+    Rp: 1012193.5230834101
+    Rv: 169600190.3950176
+    Ctotal: 5.434985359792073e-10
+    sections:
+    - R: 474751489.59326476
+      C: 2.336580154274123e-10
+      I: 16149570.232831482
+      wa: 0.8537328708629729
+      wv: -0.5207112301535914
+    - R: 139567373.4014
+      C: 7.253667114966216e-11
+      I: 2679072.326024412
+      parallel: true
+      wa: 0.14177400449753644
+      wv: 0.9898990512414549
+    - R: 394207924.2217793
+      C: 2.819437058812451e-13
+      I: 15691874.885640623
+      parallel: true
+      wa: 0.9963844078182981
+      wv: -0.08495947184734388
+    - R: 193795235.00113398
+      C: 3.5324381872631373e-13
+      I: 2857058.4118132
+      parallel: true
+      wa: 0.1596223566490308
+      wv: 0.9871781517324062
+    artery: 2
+    vein: 3
+    Pa0: 800
+    Pv0: 400
+  drivers:
+  - node: 1
+    control: outflow
+    mean: -3.7e-07
+    amplitude: -1.0e-07
+  - node: 4
+    control: outflow
+    mean: 3.7e-07
+    amplitude: 1.0e-07

@@ -147,14 +147,16 @@ implicit none
   ! end if
 
   !Change approximate bessel function to exact bessel function
-  wom0 = i**1.5*wom
-  call cjy01 ( wom0, CBJ0, CDJ0, CBJ1, CDJ1, CBY0, CDY0, CBY1, CDY1 )
-  Fj = sqrt(1.0_lng-2.0_lng*CBJ1/CBJ0/wom0)
-  g_omega = sqrt(D*A/rho)*Fj
-  c_omega = sqrt(A/D/rho)*Fj
   if (wom == 0) then
-          g_omega = 0.0
-          c_omega = 0.0
+    ! Poiseuille limit, no Bessel division at zero.
+    g_omega = 0.0
+    c_omega = 0.0
+  else
+    wom0 = i**1.5*wom
+    call cjy01 ( wom0, CBJ0, CDJ0, CBJ1, CDJ1, CBY0, CDY0, CBY1, CDY1 )
+    Fj = sqrt(1.0_lng-2.0_lng*CBJ1/CBJ0/wom0)
+    g_omega = sqrt(D*A/rho)*Fj
+    c_omega = sqrt(A/D/rho)*Fj
   end if
 
   ! Temporary function of omega_k. 
@@ -265,7 +267,8 @@ implicit none
     ! Since Z_om only has N places leave result for the frequency k at
     ! Z_om(k-1) we will later make up for this.
 
-    Z_om(k-1) = Z0func (Omega(k),alpha_b,beta_b,0,0,ff1,ff2,ff3,rho,mu,r_root,r_min,trm_rst,Lr,Fr2,q,g)
+    ! Period scaled by q/Lr**3, Z0func uses physical seconds.
+    Z_om(k-1) = Z0func (Omega(k)*q/Lr**3,alpha_b,beta_b,0,0,ff1,ff2,ff3,rho,mu,r_root,r_min,trm_rst,Lr,Fr2,q,g)
   end do 
   
   temp = Z_om (N/2)

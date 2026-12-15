@@ -1,9 +1,17 @@
 # EONCardio1D（原 HEART-TFBLAB 1D 血流动力学求解程序）
 
 新增独立 C++ 链接库 `EON::Cardio1D` 和外部压力/流量端口；原命令行 `HREATS-TFBLAB` 及原算例继续保留。详见 [耦合接口](docs/coupling.md) 与 [本次验证状态](docs/coupling-validation.md)。耦合 v2 已增加全网络响应、宏步事务、历史变量和可选 0D 适配器。详见 [COUPLE1D-06～15 开发与验收状态](docs/coupling-v2.md)。独立测试已通过，完整网络与联合计算待依赖齐备后验证。v4 已通过真实 EONCardio0D 后向欧拉双端口解析桥接测试及新版事务驱动 GitHub CI，详见 [v4 验收记录](docs/coupling-v4.md)。
+## 微循环与动静脉闭合
+
+[4、8、12、16 支路对比与选阶建议](validation/multiwk-orders/README.md) 包含双端和单端频域误差、1D 压力流量误差、重复计时及可运行参数。
+
+[结构树自动转换为单端或双端 multiWK](docs/fit-multiwk.md)，包含转换脚本、误差说明和双端 16 支路闭环示例。
+
+[eon-micro 使用与验证](docs/microcirculation.md) 包含任意支路 multiWK、单端 Olufsen 和双端 Qureshi 小血管树，支持原生 1D 端口试算、回滚与提交。独立 C++ 路径可用 `-DEON_LEGACY_SST=OFF` 关闭旧 Fortran/FFTW 依赖。
+
 ## 依赖
 1. yaml-cpp，用于输入配置文件读取
-2. FFTW3（含 Fortran 接口），用于结构树阻抗
+2. FFTW3（含 Fortran 接口），用于旧 Fortran 结构树阻抗
 3. OpenMP（可选），用于并行计算
 4. adios2（可选），用于数据输出，未配置时直接输出文本文件
 

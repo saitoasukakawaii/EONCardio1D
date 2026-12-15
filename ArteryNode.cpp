@@ -515,7 +515,11 @@ void initialOutlet(const YAML::Node &network, Artery *artery[], std::vector<NetN
     if (ArterySTIndex.empty()) return;
     maxGen++;
     int tmstps = _tmstps;
+#ifdef EON_NO_LEGACY_SST
+    throw std::runtime_error("Legacy SST requires EON_LEGACY_SST=ON");
+#else
     impedance_init_driver_(&tmstps, &maxGen);
+#endif
     for (int j=0;j<ArterySTIndex.size();++j)
     {
         int arteryIndex = ArterySTIndex[j];

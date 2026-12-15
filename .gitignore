@@ -1,6 +1,7 @@
 ./build/*
 ./cmake-build-*
 ./cmake-build-*
+__pycache__/
 *.bk
 *.dat
 # Only the inlet profiles used by tests/regression.py.
