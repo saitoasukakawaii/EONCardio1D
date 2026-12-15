@@ -250,4 +250,42 @@ public:
         return result;
     }
 };
+
+// Opt-in work controller for one BE step. The caller owns the end-time
+// schedule and any accuracy restrictions. Only iteration limits are retried.
+struct MonolithicStepControl {
+    double minDt,maxDt;
+    std::size_t maxRetries=8;
+};
+struct MonolithicStepResult {
+    StepResult step;
+    double acceptedDt,nextDt;
+    std::size_t retries,newtonIterations,linearIterations;
+};
+inline MonolithicStepResult advanceMonolithicBE(CoupledNetwork& network,MonolithicState& state,
+    double requestedDt,const MonolithicZeroD& zero,const std::vector<StoragePortBinding>& bindings,
+    const Vector& cellScale,const Vector& xScale,const MonolithicStepControl& control,
+    const KrylovOptions& options={},MonolithicPreconditioner pc=MonolithicPreconditioner::cellJacobi){
+    if(!std::isfinite(requestedDt)||!std::isfinite(control.minDt)||!std::isfinite(control.maxDt)||
+       control.minDt<=0.||control.maxDt<control.minDt||requestedDt<control.minDt)
+        throw std::invalid_argument("invalid monolithic step bounds");
+    if(network.hasTrial())throw std::logic_error("pending trial before monolithic advance");
+    double h=std::min(requestedDt,control.maxDt);
+    for(std::size_t retries=0;;++retries){
+        MonolithicBE problem(network,state,h,zero,bindings,cellScale);
+        AnalyticNewtonResult solved;
+        try{
+            solved=problem.solve(problem.previous(),xScale,1e-10,options,pc);
+        }catch(const KrylovConvergenceError&){
+            if(retries==control.maxRetries||h<=control.minDt)throw;
+            h=std::max(control.minDt,h*.5);
+            continue;
+        }
+        const auto work=solved.nonlinear.iterations;
+        double next=h;
+        if(work>=6)next=std::max(control.minDt,h*.5);
+        else if(!retries&&work<=2)next=h>=control.maxDt*.5?control.maxDt:h*2.;
+        return {problem.accept(network,state,solved.nonlinear.x),h,next,retries,work,solved.linearIterations};
+    }
+}
 } // namespace eon::cardio1d

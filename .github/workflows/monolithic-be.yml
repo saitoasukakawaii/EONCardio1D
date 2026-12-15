@@ -4,6 +4,7 @@ on:
     branches: [main, dev/mono-network-jvp]
     paths:
       - 'CoupledNetwork.cpp'
+      - 'include/eoncardio1d/NewtonKrylov.hpp'
       - 'include/eoncardio1d/AnalyticNewton.hpp'
       - 'include/eoncardio1d/ImplicitBlocks.hpp'
       - 'include/eoncardio1d/MonolithicBE.hpp'
@@ -70,7 +71,7 @@ jobs:
           mkdir -p evidence
           git rev-parse HEAD > evidence/commit.txt
           git -C cardio0d-pinned rev-parse HEAD > evidence/cardio0d-commit.txt
-          sha256sum CoupledNetwork.cpp include/eoncardio1d/{CoupledNetwork,AnalyticNewton,ImplicitBlocks,MonolithicBE,JunctionTangent,NetworkResidual,CoupledSchur,SparseJunctionCorrection,SparseEndpointLU}.hpp tests/{analytic_newton,native_monolithic_be,native_monolithic_junction}.cpp cardio0d-pinned/include/eoncardio0d/experimental/{implicit,residual_network}.hpp > evidence/source-sha256.txt
+          sha256sum CoupledNetwork.cpp include/eoncardio1d/{CoupledNetwork,NewtonKrylov,AnalyticNewton,ImplicitBlocks,MonolithicBE,JunctionTangent,NetworkResidual,CoupledSchur,SparseJunctionCorrection,SparseEndpointLU}.hpp tests/{analytic_newton,native_monolithic_be,native_monolithic_junction}.cpp cardio0d-pinned/include/eoncardio0d/experimental/{implicit,residual_network}.hpp > evidence/source-sha256.txt
           set -o pipefail
           ctest --test-dir build -R '^(analytic-newton|native-monolithic-be|native-monolithic-junction)$' --output-on-failure -V 2>&1 | tee evidence/monolithic.log
       - uses: actions/upload-artifact@v4

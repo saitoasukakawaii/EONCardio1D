@@ -2,6 +2,7 @@
 #include "Multiport.hpp"
 
 namespace eon::cardio1d {
+struct KrylovConvergenceError : std::runtime_error { using std::runtime_error::runtime_error; };
 struct KrylovOptions {
     std::size_t restart=24, maxLinearIterations=120, maxNewtonIterations=20;
     double relativeLinearTolerance=1e-3, relativeDifference=1e-5;
@@ -54,7 +55,7 @@ KrylovLinearResult restartedGMRES(const Vector& b,Operator apply,const KrylovOpt
         auto ax=apply(x);finiteVector(ax,n);r=b;axpy(r,-1.,ax);
         if(norm2(r)<=tol)return {x,iterations,norm2(r)/bn};
     }
-    throw std::runtime_error("GMRES iteration limit or inconsistent directional operator");
+    throw KrylovConvergenceError("GMRES iteration limit or inconsistent directional operator");
 }
 
 // Matrix-free scaled interface Newton. The caller may provide a cheap inverse
