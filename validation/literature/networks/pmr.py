@@ -26,13 +26,30 @@ HASHES = {
 }
 
 
+ADV = "86-Tapered-ADV"
+ADV_HASHES = {
+    "main_ADAN-86-Tapered-ADV.cellml": "022abb0963f985a4e31e37f87006fd14054a1339467a963b23ccabdd09867396",
+    "BG_Modules_v2-ADV.cellml": "21b4eda3c4c5fae62d7893a91d8482174b8cc10cd2ea7d39e1609610e14f03a9",
+}
+
+
 def code(src, case, d, repair=False):
-    for filename, digest in HASHES.items():
+    if case not in ("86", "218", ADV) or (repair and case != "86"):
+        raise ValueError("unknown source or unsupported LV change")
+    files = (
+        "Units",
+        "BG_Modules_v2-ADV" if case == ADV else "BG_Modules_v2",
+        "Parameters" + case.split("-")[0],
+        "main_ADAN-" + case,
+    )
+    for f in files:
+        filename = f + ".cellml"
+        digest = (HASHES | ADV_HASHES)[filename]
         check(src / filename, digest)
     # Original imported components use custom units defined only by the parent.
     # Add identical definitions to the temporary leaf documents. CellML 2
     # also requires one encapsulation and consistent variable interfaces.
-    for f in ("Units", "BG_Modules_v2", "Parameters" + case, "main_ADAN-" + case):
+    for f in files:
         path = src / (f + ".cellml")
         root = et.parse(str(path)).getroot()
         if f.startswith(("Parameters", "BG_")):
@@ -175,8 +192,13 @@ def replay(d):
         atol=atol,
         max_num_steps=50000,
     )
-    cv = solver.solve(times, y0.copy())
-    if not cv.success or len(cv.t) != len(times) or not np.isfinite(cv.y).all():
+    # Sample the last second of the ideal-valve model more densely.
+    # Keep the common state output and the independent BDF comparison at 1 kHz.
+    sample_times = times
+    if n == 422:
+        sample_times = np.r_[times[:-1001], np.linspace(19.0, 20.0, 10001)]
+    cv = solver.solve(sample_times, y0.copy())
+    if not cv.success or len(cv.t) != len(sample_times) or not np.isfinite(cv.y).all():
         raise RuntimeError(cv.message)
 
     def extract(tgrid, values, file):
@@ -195,7 +217,26 @@ def replay(d):
         )
         return z
 
-    z = extract(cv.t, cv.y, "cvode.csv")
+    if n == 422:
+        extract(cv.t[-10001:], cv.y[-10001:], "dense.csv")
+        ycv = np.vstack((cv.y[:-10001], cv.y[-10001::10]))
+    else:
+        ycv = cv.y
+    z = extract(times, ycv, "cvode.csv")
+    if n in (422, 714):
+        # Store actual last two cycles including venous driving pressures,
+        # vessel flows and terminal inflows. Preserve original SI state names.
+        names = [part + "." + name for name, unit, part in states]
+        if len(set(names)) != n:
+            raise ValueError("duplicate state")
+        np.savez_compressed(
+            d / "states.npz",
+            names=names,
+            time=times[-2001:],
+            y=ycv[-2001:],
+            av=z[-2001:, 2],
+        )
+
     res = solve_ivp(
         rhs,
         (0, end),
@@ -227,7 +268,7 @@ def replay(d):
 
 if __name__ == "__main__":
     src, case, d = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
-    if case not in ("86", "218"):
+    if case not in ("86", "218", ADV):
         raise ValueError(case)
     d.mkdir(parents=True, exist_ok=False)
     if sys.argv[4:] not in ([], ["--restore-lv"]) or (

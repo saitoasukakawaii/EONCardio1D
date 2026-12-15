@@ -175,7 +175,18 @@ def pwdb(root, i, settings):
         )
 
 
-def generate(root, kind, output, b6, cycles, dx, subject=1, configs=None, waves=None):
+def generate(
+    root,
+    kind,
+    output,
+    b6,
+    cycles,
+    dx,
+    subject=1,
+    configs=None,
+    waves=None,
+    pmr_inlet=None,
+):
     if not 0 < dx <= 1 or not 1 <= cycles <= 200:
         raise ValueError("controls")
     rho, mu, ref, pout = 1060.0, 0.004, 10000.0, 0.0
@@ -206,12 +217,26 @@ def generate(root, kind, output, b6, cycles, dx, subject=1, configs=None, waves=
         if kind == "reymond":
             ref, period = 100 * MM, 0.8
         segments = list(other(root, kind, rho))
-    check(b6, B6)
-    with zipfile.ZipFile(b6) as z:
-        q = np.loadtxt(io.BytesIO(z.read("Benchmark6_ADAN56/inflow.txt")))
-    q[:, 0] *= period
-    q[:, 1] *= 1e-6
-    source = "Boileau B6 prescribed flow, rescaled to scenario duration"
+    if pmr_inlet is not None:
+        if kind not in ("adan86", "adan218") or waves is not None:
+            raise ValueError("PMR inlet model mismatch")
+        q = np.asarray(pmr_inlet, dtype=float)
+        if (
+            q.shape != (1001, 2)
+            or not np.isfinite(q).all()
+            or not np.allclose(q[:, 0], np.linspace(0, 1, 1001), atol=1e-12, rtol=0)
+            or q[0, 1] != q[-1, 1]
+            or q[:-1, 1].mean() <= 0
+        ):
+            raise ValueError("invalid PMR inlet")
+        source = "PMR final second"
+    else:
+        check(b6, B6)
+        with zipfile.ZipFile(b6) as z:
+            q = np.loadtxt(io.BytesIO(z.read("Benchmark6_ADAN56/inflow.txt")))
+        q[:, 0] *= period
+        q[:, 1] *= 1e-6
+        source = "Boileau B6 prescribed flow, rescaled to scenario duration"
     if sv:
         q[:, 1] *= sv * 1e-6 / np.trapezoid(q[:, 1], q[:, 0])
     if waves is not None:

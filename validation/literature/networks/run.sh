@@ -66,6 +66,24 @@ case "$task" in
       --divisions "${DIVISIONS:-8}" --harmonics "${HARMONICS:-40}" "${opt[@]}" ;;
   selftest)
     python3 "$here/check_extensions.py" "$build/literature-transmission" ;;
+  pmr86adv)
+    python3 "$here/pmr.py" "$data/PMR" 86-Tapered-ADV "$out" ;;
+  compare86adv|compare218)
+    key=86
+    if [ "$task" = compare218 ]; then key=218; fi
+    python3 "$here/pmr_compare.py" "$data" "${PMR_TRACE:?supply corresponding PMR output}" \
+      "$build/literature-transmission" "$out" --key "$key" --harmonics "${HARMONICS:-192}" --divisions "${DIVISIONS:-32}" ;;
+  fv86adv|fv218)
+    mkdir "$out"
+    key=86
+    if [ "$task" = fv218 ]; then key=218; fi
+    opt=()
+    if [ "${ZERO_POUT:-0}" = 1 ]; then opt+=(--zero); fi
+    if [ "${MATCH_COMPLIANCE:-0}" = 1 ]; then opt+=(--compliant); fi
+    python3 "$here/pmr_network.py" "$data" "${PMR_TRACE:?supply corresponding PMR output}" "$out/case" \
+      --key "$key" --dx "${DX:-0.01}" --cycles "${CYCLES:-10}" "${opt[@]}"
+    "$native" "$out/case/case.yaml" "$out/raw" >"$out/solver.log" 2>&1
+    python3 "$here/pmr_fv.py" "$data" "$PMR_TRACE" "$out/case" "$out/raw" "$out/result" --key "$key" ;;
   pmr86|pmr218)
     python3 "$here/pmr.py" "$data/PMR" "${task#pmr}" "$out" ;;
   pmr86fix)

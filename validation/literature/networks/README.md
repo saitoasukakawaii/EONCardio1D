@@ -89,3 +89,25 @@ HEART_CONFIG=output/combined.json FILL=1 STEPS=3200 BEATS=40 bash "$N/run.sh" de
 - [Blanco 2015](https://doi.org/10.1109/TBME.2014.2364522) 的两个实验均采用补充图 1 的冠脉末端压、图 2 的流量（按文献均值 112.116 mL/s 归一），以及 2023 网络的解剖、参考状态、总阻力及顺应性。新入口取代生成 case 时的占位流量。blanco15 使用 2015 表 I–III 的材料切线和式 6 的 20% 近端阻力分配。blanco23 保留原投影。黏度按 2023 穿支标记取值。图 3 的八个测点采用同名近端，双侧取右侧，吻合处取最宽的起始端。图线采样不作相位平移。输出 waves.csv 中 P 为 mmHg，Q 为 mL/s，ref 后缀代表数字化曲线。2015 表 IV 的 1436 条供血动脉与投影的 1471 个出口没有逐条配对。此计算用于跨版本诊断。
 - [Mynard 2015](https://doi.org/10.1007/s10439-015-1313-8) 两张表按编号解析。式 3 和表 2 生成参考波速及 Eh，头颈和门静脉沿用对应体循环参数。平行数另列。肺血管顺应性按参考状态计算并加上相应血管床。主肺动脉至左房采用式 T2 的稳态黏性损失和 29 个固定参考阻力，以单位压差送入 EONCardio0D，并用独立节点矩阵核对。肺动脉瓣、右室流出道、特征阻抗耦合和 T16 变阻未包含在此直流测试中。其余分区仅导入，保留表中原始连接文本。
 - [Müller 2023](https://doi.org/10.3389/fphys.2023.1162391) 2.4.4 节的目标为 2273.643 mL。FILL=1 以管网 C·p 加四心腔和三个肺腔的容积估算初值，在首 3 秒按顺应性比例向 105 个静脉储血腔均匀补充差额。此体积口径和分配方式属于降阶模型假设。timing 取 Mynard 表 4 的心室 τ₂=0.362 s，combined 再取 [2016 勘误](https://doi.org/10.1007/s10439-016-1564-z) 的左右心房 μAV=0.033、0.05（CGS）。这些跨论文敏感性设置并未修改 Müller 原表。未启用勘误时，降阶模型关闭房室平面耦合。
+
+## Physiome 锥形血管网络与静脉回流对照
+
+使用 [PMR 4ac](https://models.physiomeproject.org/workspace/4ac) 的 d0d05dca86894705e03d7bad752782f5354d166a 版本。若使用 PMR-ADAN-86-218.zip，新建目录后解压，将 CSV 下四张表复制到同级 PMR 目录。另可在原有 data/PMR 目录补入 main_ADAN-86-Tapered-ADV.cellml 和 BG_Modules_v2-ADV.cellml。这一组运行无需 Boileau 输入。
+
+```bash
+python3 "$N/test_pmr_compare.py"
+bash "$N/run.sh" pmr86adv data author build-lit output/ref86
+bash "$N/run.sh" pmr218 data author build-lit output/ref218
+PMR_TRACE=output/ref86 bash "$N/run.sh" compare86adv data author build-lit output/h86
+PMR_TRACE=output/ref218 bash "$N/run.sh" compare218 data author build-lit output/h218
+export PMR_TRACE=output/ref86
+ZERO_POUT=1 bash "$N/run.sh" fv86adv data author build-lit output/zero
+bash "$N/run.sh" fv86adv data author build-lit output/mean
+DX=0.005 bash "$N/run.sh" fv86adv data author build-lit output/fine
+MATCH_COMPLIANCE=1 bash "$N/run.sh" fv86adv data author build-lit output/law
+```
+
+- pmr86adv 使用 422 状态的原始 ADV 心室方程。独立设置 20 秒回放，保留 4 条瓣膜单位警告。pmr218 为 714 状态。两者导出末 2 秒的 states.npz，单位为 SI。CVODE 和 SciPy BDF 使用同一组方程。两者相符仅检验求解一致性。
+- pmr_network.py 按源文件逐一核验连接端口、拓扑、半径、长度、模量、壁厚公式及末端参数。用最后一秒的瓣口流量驱动动脉网。218 的周期边界处有非零流量，取首尾均值闭合。原始记录不变。
+- compare86adv 和 compare218 默认每段 32 等分、192 阶谐波。降低分辨率可用 DIVISIONS=16 HARMONICS=96。zero、mean、dynamic 依次采用零压、两组静脉均压、两组时变静脉压力。elastic_matched 使用与 PMR 一致的参考弹性切线，wall 另含 0.01 s 黏弹项。以上均使用 C++ 一维传递矩阵。lumped 独立按 CellML 的集总元件重建，保留第二段从第一段近端取压的源连接和远端流量守恒。lumped_dense 将 86 的入口傅里叶积分从 1 kHz 加密至 10 kHz。集总对照仅验证动脉子系统，不是原生一维验证成绩。
+- fv86adv 在原生非线性有限体积求解器运行 10 个周期，输入 1 kHz，输出 200 Hz。默认按末端分组给定固定静脉均压。弹性管壁的刚度正比于 E/(1−σ²)，σ=0.5。MATCH_COMPLIANCE=1 使输入模量乘以 0.75，对齐平均半径处的线性切线，单列结果。近端取第一单元中心，其他血管取中点。终端按电容容积变化加远端流出量重建末拍平均流入量。split_tv_pct 为末端流量占比绝对误差之和的一半，以百分点计。压力比较均使用 PMR 的 u_C，不作相位或均值拟合。fv218 是同一求解入口，当前 218 的新对照只覆盖频域。
