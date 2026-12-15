@@ -1422,6 +1422,13 @@ void Artery::solverEuler(double dt, Workspace::Euler& work,
         this->Psi,
         #endif
         dt, 0, work, integrated);
+    // Reject the entire trial before evaluating a singular wall law. Never
+    // repair a negative cell by adding volume behind the flux register.
+    if (isCuff()) for(int i=0;i<M;++i) {
+        const double a=Aold[i]+dt*work.RHSA[i];
+        if (!(a>0. && a/A0[i]<cuff.wall.limit()))
+            throw std::domain_error(name+": cuff area outside wall domain at cell "+std::to_string(i));
+    }
 #if defined(_OPENMP)
 #pragma omp simd
 #endif
@@ -1569,7 +1576,9 @@ void Artery::solveVisco(double dt, Workspace::Euler& work) {
 // }
 
 double Artery::getMinDtLocal() {
-    const double dt = dx / maxCharacteristicSpeed;
+    double dt = dx / maxCharacteristicSpeed;
+    // The explicit wall friction mode has a separate near-collapse time scale.
+    if (isCuff() && Cf<0.) dt=std::min(dt,*std::min_element(Aold.begin(),Aold.end())/(-Cf));
     if (!(dt > 0.0) || !std::isfinite(dt))
         throw std::runtime_error(name + ": invalid local CFL limit");
     return dt;

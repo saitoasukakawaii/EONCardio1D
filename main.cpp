@@ -38,6 +38,7 @@
 #include <tuneWK.h>
 #include "VesselPlan.h"
 #include "eoncardio1d/CuffDriver.hpp"
+#include "eoncardio1d/JunctionDriver.hpp"
 #include "ConfigValue.h"
 #include "RunOutput.h"
 #include <set>
@@ -227,6 +228,10 @@ int main(int argc, char *argv[]) try {
             throw std::invalid_argument("The stenosis model requires arterial segments on both sides");
     }
     initialOutlet(network, artery, NetNodeLists, timeInfo);
+    eon::cardio1d::jrs::Driver junctions(config,view,NetNodeLists);
+    eon::cardio1d::jrs::Diagnostics jrs;
+    if (junctions.enabled() && (option.parameterModel || option.tuneWK || testCase!="default"))
+        throw std::invalid_argument("JRS requires ordinary network stepping");
 #ifndef USE_ADIOS2
     const auto results = files.stage(dirName);
     VesselOutput output(config, view, results);
@@ -271,13 +276,14 @@ int main(int argc, char *argv[]) try {
         if (option.Pressurization && timeInfo.tstart > pressurizationOption.Tpstart)
             pressurizationSolver(artery, lenNetWork, pressurizationOption, timeInfo.tstart);
 
-        if (cuff.enabled()) {
-            cuff.apply(timeInfo.tstart - 0.5*timeInfo.dt);
+        if (junctions.enabled()) {
+            if (cuff.enabled()) cuff.apply(timeInfo.tstart - 0.5*timeInfo.dt);
             plan.advanceOneStepChecked(timeInfo.dt, [&] {
                 solveNodesInTeam(artery,NetNodeLists,timeInfo,{},true);
+                junctions.advance(timeInfo.dt,jrs);
             });
             plan.validateState(timeInfo);
-            maxCuffResidual = std::max(maxCuffResidual,cuff.recordBalance(timeInfo.dt));
+            if (cuff.enabled()) maxCuffResidual = std::max(maxCuffResidual,cuff.recordBalance(timeInfo.dt));
         } else if (ordinary) {
             plan.advanceOneStep(timeInfo, NetNodeLists);
         } else {
@@ -330,6 +336,17 @@ int main(int argc, char *argv[]) try {
     output.finish();
 #endif
     if (cuff.enabled()) cuffLog.close();
+    if (junctions.enabled()) {
+        std::ofstream report;
+        report.exceptions(std::ios::badbit | std::ios::failbit);
+        report.open(results / "junctions.csv");
+        report << "solves,shocks,fans,sonic,incident,supercritical,max_index,max_mass_error_m3_s,loss_J,constraint_J,two_incoming,two_outgoing\n"
+               << std::setprecision(17) << jrs.solves << ',' << jrs.shocks << ',' << jrs.fans
+               << ',' << jrs.sonic << ',' << jrs.incident << ',' << jrs.supercritical
+               << ',' << jrs.maxIndex << ',' << jrs.maxImbalance << ',' << jrs.dissipatedWork
+               << ',' << jrs.constraintWork << ',' << jrs.twoIncoming << ',' << jrs.twoOutgoing << '\n';
+        report.close();
+    }
     files.publish();
     std::cout << "Completed " << timeInfo.step << " steps at t=" << std::setprecision(17)
               << timeInfo.tstart << '\n';

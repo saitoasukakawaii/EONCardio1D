@@ -90,6 +90,45 @@ class Cuff(unittest.TestCase):
         area = (out / "brachial_A.dat").read_text().splitlines()[2::5]
         self.assertGreater(min(float(r.split()[2]) for r in area), 1.e-5)
 
+    def test_uniform_high_pressure(self):
+        # Retain the abrupt edge and low outlet pressure of the failed legacy run.
+        plateaus = []
+        for m, peak in ((20, 150), (41, 150), (41, 200)):
+            out = self.simulate("arm", [("M: 41, edge_fraction: 0.2", f"M: {m}, edge_fraction: 0"),
+                                        ("peak_mmhg: 150", f"peak_mmhg: {peak}")])
+            with (out / "junctions.csv").open() as f:
+                counts = next(csv.DictReader(f))
+            for key in ("sonic", "shocks", "fans"):
+                self.assertGreater(int(counts[key]), 0)
+            self.assertLess(float(counts["max_mass_error_m3_s"]), 1.e-13)
+            self.assertGreater(float(counts["constraint_J"]), 0)
+            with (out / "cuff.csv").open() as f:
+                samples = [list(map(float, r)) for r in list(csv.reader(f))[1:]]
+            self.assertLess(max(r[-1] for r in samples), 1.e-9)
+            self.assertEqual(max(r[1] for r in samples), peak)
+            self.assertGreater(samples[-1][0], 7.9)
+            def middle(field):
+                lines = (out / f"brachial_{field}.dat").read_text().splitlines()[2::5]
+                self.assertEqual(len(lines), len(samples))
+                return [float(row.split()[2]) for row in lines]
+            self.assertGreater(min(middle("A")), 0.)
+            flows = middle("Q")
+            def mean(t):
+                pairs = [(r[0], q) for r, q in zip(samples, flows) if t <= r[0] < t+1]
+                integral = sum((b-a)*(u+v)/2 for (a,u),(b,v) in zip(pairs,pairs[1:]))
+                return integral/(pairs[-1][0]-pairs[0][0])
+            self.assertAlmostEqual(mean(7)/mean(0), 1., delta=.08)
+            self.assertTrue(0. < mean(3)/mean(0) < .1)
+            plateaus.append(mean(3))
+        self.assertAlmostEqual(plateaus[0]/plateaus[1], 1., delta=.04)
+        self.assertLess(plateaus[2], .1*plateaus[1])
+
+    def test_expansion_loss(self):
+        out = self.simulate("arm", [("Ccfl: 0.45", "Ccfl: 0.45, junctionExpansion: 1"),
+                                    ("edge_fraction: 0.2", "edge_fraction: 0")])
+        with (out / "junctions.csv").open() as f:
+            self.assertGreater(float(next(csv.DictReader(f))["loss_J"]), 0.)
+
     def test_invalid(self):
         self.simulate("arm", [("inflate_s: 2", "inflate_s: 0")], "Invalid cuff timing")
         self.simulate("arm", [("edge_fraction: 0.2", "edge_fraction: 0.01")], "Cuff edge")

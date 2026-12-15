@@ -162,6 +162,9 @@ void makeTopology(const YAML::Node &network, std::vector<NetNode> &NetNodeLists)
         else
         if( (It->getDaughterArteriesSize()==3) && (It->getFatherArteriesSize()==1) )
             { It->nodeType=NodeBase::TRIFURCATIONS; }
+        else if (It->getFatherArteriesSize()>=2 && It->getDaughterArteriesSize()>=1 &&
+                 It->getFatherArteriesSize()+It->getDaughterArteriesSize()==4)
+            { It->nodeType=NodeBase::CONFLUENCE; }
         else
         {
             std::cerr << "There are not node type at node: " << jjj+1

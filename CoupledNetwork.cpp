@@ -1,5 +1,7 @@
 #include "eoncardio1d/CoupledNetwork.hpp"
 #include "VesselPlan.h"
+#include "eoncardio1d/CuffDriver.hpp"
+#include "eoncardio1d/JunctionDriver.hpp"
 #include "eoncardio1d/JunctionAudit.hpp"
 #include "eoncardio1d/JunctionHistory.hpp"
 #include "eoncardio1d/JunctionTangent.hpp"
@@ -31,18 +33,20 @@ auto mutableFields(Artery& v) {
 }
 struct SavedVessel {
     std::array<std::vector<double>,12> fields;
-    std::vector<double> previousArea;
+    std::vector<double> previousArea, external;
     double a0,am,q0,qm,maxSpeed,c0d;
     int badCell;
     explicit SavedVessel(Artery& v) : a0(v.A0Star),am(v.AMStar),q0(v.Q0Star),qm(v.QMStar),
         maxSpeed(v.maxCharacteristicSpeed),c0d(v.C0D),badCell(v.badCell) {
         auto f=mutableFields(v);
         for (std::size_t i=0;i<f.size();++i) fields[i].assign(f[i].begin(),f[i].end());
+        if (v.isCuff()) external.assign(v.Pext.begin(),v.Pext.end());
         if (v.visco) previousArea=v.visco->previousArea;
     }
     void restore(Artery& v) const noexcept {
         auto f=mutableFields(v);
         for (std::size_t i=0;i<f.size();++i) std::copy(fields[i].begin(),fields[i].end(),f[i].begin());
+        if (v.isCuff()) std::copy(external.begin(),external.end(),v.Pext.begin());
         if (v.visco) std::copy(previousArea.begin(),previousArea.end(),v.visco->previousArea.begin());
         v.A0Star=a0; v.AMStar=am; v.Q0Star=q0; v.QMStar=qm;
         v.maxCharacteristicSpeed=maxSpeed; v.C0D=c0d; v.badCell=badCell;
@@ -52,7 +56,7 @@ void validateConfig(const YAML::Node& cfg) {
     const auto net=cfg["network"];
     if (!net.IsSequence() || net.size()==0 || net.size()>INT_MAX/2)
         throw std::invalid_argument("expected nonempty network");
-    if (!cfg["solver"].IsMap() || cfg["Cuff"] || cfg["Pressurization"] || cfg["tuneWindKessel"] ||
+    if (!cfg["solver"].IsMap() || cfg["Pressurization"] || cfg["tuneWindKessel"] ||
         cfg["testCase"].as<std::string>("default")!="default")
         throw std::invalid_argument("coupling requires an ordinary network and solver map");
     std::vector<std::array<int,2>> degree(2*net.size()+1);
@@ -76,7 +80,7 @@ void validateConfig(const YAML::Node& cfg) {
     }
     for (int id=1;id<=maxId;++id) {
         const auto [in,out]=degree[id];
-        if (!((in==0 && out==1) || (in==1 && out<=3) || (in==2 && out==1)))
+        if (!((in==0 && out==1) || (in==1 && out<=3) || (in==2 && (out==1 || out==2)) || (in==3 && out==1)))
             throw std::invalid_argument("unsupported or missing topology node "+std::to_string(id));
     }
     for (const auto& v : net) {
@@ -309,6 +313,8 @@ struct CoupledNetwork::Impl {
     std::vector<std::size_t> stenoses; // indices into immutable nodes
     std::vector<unsigned char> legacyActive; // empty when no stateful nodes
     std::unique_ptr<VesselPlan> plan;
+    std::unique_ptr<CuffDriver> cuff;
+    std::unique_ptr<jrs::Driver> junctions;
     std::vector<NetNode> nodes;
     std::vector<PortInfo> ports;
     std::vector<int> vesselIds;
@@ -408,6 +414,8 @@ struct CoupledNetwork::Impl {
                 n.boundaryType=NodeBase::COUPLED;
             }
         }
+        cuff=std::make_unique<CuffDriver>(config,plan->view());
+        junctions=std::make_unique<jrs::Driver>(config,plan->view(),nodes);
         acceptedVolume=currentVolume(); acceptedDt=limit();
     }
 };
@@ -504,6 +512,9 @@ void CoupledNetwork::restoreCommitted(const std::string& payload) {
     }
     in>>std::ws;if(!in.eof())throw std::invalid_argument("trailing 1D checkpoint data");
     i.clock.tstart=time;i.clock.dt=dt;i.clock.step=step;
+    // The bladder is algebraic. Reconstruct Pext from the accepted time,
+    // immutable reference volumes and restored areas, never stale trial data.
+    if (i.cuff->enabled()) i.cuff->apply(time);
     if(volume!=i.currentVolume()||limit!=i.limit())throw std::invalid_argument("checkpoint inventory or CFL mismatch");
     i.acceptedVolume=volume;i.acceptedDt=limit;i.plan->validateState(i.clock);
     impl.swap(candidate);
@@ -616,6 +627,7 @@ StepResult CoupledNetwork::trialImpl(double dt, std::span<const PortCommand> com
             if (!std::isfinite(h) || h<=0 || end<=next.tstart)
                 throw std::runtime_error("substep time failed to advance");
             next.dt=h; next.tstart=end; ++next.step;
+            if (i.cuff->enabled()) i.cuff->apply(end-.5*h);
             auto boundaries=[&] {
                 for (auto* v : i.plan->view()) {
                     for (int j=0;j<v->M;++j) {
@@ -626,6 +638,7 @@ StepResult CoupledNetwork::trialImpl(double dt, std::span<const PortCommand> com
                     }
                 }
                 solveNodesInTeam(i.plan->data(),i.nodes,next,{},true,i.legacyActive);
+                i.junctions->advance(h,result.junctions);
                 if(i.conservativeJunctions)refineInternalNodes(*i.plan,i.nodes);
                 auditInternalNodes(*i.plan,i.nodes,h,i.clock.CFL);
                 for(std::size_t k=0;k<i.stenoses.size();++k) {
@@ -688,6 +701,10 @@ StepResult CoupledNetwork::trialImpl(double dt, std::span<const PortCommand> com
             if (i.parallel) i.plan->advanceOneStepChecked(h,boundaries);
             else i.plan->advanceOneStepSerial(h,boundaries);
             i.plan->validateState(next);
+            if (i.cuff->enabled()) {
+                result.cuffPressureMmHg=i.cuff->apply(end);
+                result.cuffDisplacementMl=i.cuff->displacement();
+            }
             limit=i.limit(); ++result.substeps;
         }
         for (auto& r:result.ports) {
@@ -723,6 +740,7 @@ std::vector<double> CoupledNetwork::committedCellState() const {
     return state;
 }
 bool CoupledNetwork::supportsCellResidual() const {
+    if (impl->junctions->enabled() || impl->cuff->enabled()) return false;
 #if defined(USE_TRANSPORT) || defined(USE_ADIOS2)
     return false;
 #else
@@ -1258,6 +1276,7 @@ std::vector<VesselCfl> CoupledNetwork::committedCfl() const {
     return out;
 }
 bool CoupledNetwork::supportsLocalTime() const {
+    if (impl->junctions->enabled() || impl->cuff->enabled()) return false;
     for(const auto& node:impl->nodes)if(node.boundaryType==NodeBase::STENOSIS)return false;
     for(const auto* v:impl->plan->view())if(v->visco)return false;
     return true;
@@ -1289,6 +1308,7 @@ LocalStepResult CoupledNetwork::trialLocalImpl(double dt,std::span<const PortCom
                                               double fraction,std::size_t maxTicks,std::span<const Outlet> loads,
                                               const PressureWaveform* waveform) {
     rollback();auto& i=*impl;const auto& vessels=i.plan->view();
+    if(i.junctions->enabled() || i.cuff->enabled()) throw std::invalid_argument("JRS requires synchronous substeps");
     for(const auto& node:i.nodes)if(node.boundaryType==NodeBase::STENOSIS)
         throw std::invalid_argument("LTS stenosis history is not qualified");
     const double start=time(),target=start+dt;

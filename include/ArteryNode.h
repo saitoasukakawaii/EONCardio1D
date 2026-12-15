@@ -39,7 +39,8 @@ struct NodeBase{
         TRIFURCATIONS,
         ANASTOMOSIS,    // two parent merge to one daughter
         CONJUNCTIONS,
-        DEFAULT
+        DEFAULT,
+        CONFLUENCE // 2+2 or 3+1, reserved for the junction Riemann solver
     };
 
     enum BoundaryType{
