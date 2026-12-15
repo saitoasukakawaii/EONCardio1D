@@ -190,7 +190,21 @@ Artery::Artery(const YAML::Node& config, const YAML::Node& node,
     }
     const auto kind = configValue(node, "vesselType", std::string("artery"),
                                   node["label"].as<std::string>());
-    if (kind == "vein" || kind == "VEIN") {
+    if (kind == "cuff") {
+        EType = CUFF;
+        if (!config["Cuff"] || !node["Pinit"] || node["inlet"] || node["outletType"] ||
+            node["pressurization"] || node["wellBalancedArtery"] || node["stenosis"] ||
+            node["viscoelastic"] || node["phi_visco"] || node["E"] || node["K"] ||
+            node["ff1"] || node["ff2"] || node["ff3"] || node["k_tissue"] ||
+            node["Pd"].as<double>(0.) != 0. || config["Pressurization"] ||
+            config["tuneWindKessel"] || config["testCase"].as<std::string>("default")!="default")
+            invalid("cuff requires an internal elastic segment with Cuff, Pinit and no other wall model");
+#ifdef USE_TRANSPORT
+        invalid("cuff does not support transport");
+#endif
+        cuff.wall = {node["a"].as<double>(), node["b"].as<double>(), node["transmission"].as<double>()};
+        cuff.wall.validate();
+    } else if (kind == "vein" || kind == "VEIN") {
         EType = StiffnessType::VENOUS;
         if (node["K"] && node["E"]) invalid("vein requires either K or E, not both");
         if (node["h0"] && node["hR"]) invalid("specify only one of h0 and hR");
@@ -208,7 +222,7 @@ Artery::Artery(const YAML::Node& config, const YAML::Node& node,
         if (test == "test1" || test == "test2" || test == "test3")
             invalid("legacy testCase overrides are incompatible with a vein");
     } else if (kind != "artery" && kind != "ARTERY") {
-        invalid("vesselType must be artery or vein");
+        invalid("vesselType must be artery, vein or cuff");
     } else if (node["K"]) {
         invalid("K requires vesselType: vein");
     } else if (!node["E"])
@@ -397,6 +411,24 @@ Artery::Artery(const YAML::Node& config, const YAML::Node& node,
     // radius type to get dRdx and R
     switch (EType)
     {
+    case StiffnessType::CUFF: {
+        // Store the reference pressure scale. The actual law uses both exponents.
+        const double scale = eon::cuff::pa_per_mmhg/cuff.wall.a;
+        if (!positive(scale) || !std::isfinite(initialP) || !std::isfinite(Pext0) || Pdiastole != 0)
+            invalid("invalid cuff reference state");
+        for (int i=0; i<M; ++i) {
+            initBeta[i] = scale;
+            initDbetadx[i] = 0.;
+            Aold[i] = cuff.area(initialP-Pext0, A0[i]);
+        }
+        for (int i=0; i<=M; ++i) {
+            initBetaInterface[i] = scale;
+            initDbetadxInterface[i] = 0.;
+        }
+        A0Star = cuff.area(initialP-Pext0,A0Interface.front());
+        AMStar = cuff.area(initialP-Pext0,A0Interface.back());
+        break;
+    }
     case StiffnessType::VENOUS: {
         const double K = node["K"] ? node["K"].as<double>() : 0.0;
         if (node["K"] && !positive(K)) invalid("invalid venous K");
@@ -464,7 +496,7 @@ Artery::Artery(const YAML::Node& config, const YAML::Node& node,
 
     // Opt-in arterial initial gauge pressure, distinct from the reference
     // diastolic area. Preserve the historical Aold=A0 default when absent.
-    if (!isVein() && node["Pinit"]) {
+    if (!isVein() && !isCuff() && node["Pinit"]) {
         if (!std::isfinite(initialP) || config["testCase"].as<std::string>("default")!="default")
             invalid("invalid arterial Pinit or incompatible legacy testCase");
         auto initialArea = [&](double a, double b, double external) {
@@ -887,11 +919,12 @@ void Artery::reconstructCellBoundaryValue(std::span<const double> Q,
     assert(rA.size() >= A.size() && dA.size() > A.size());
 
     // Limit pressure, not physical area, on the pressure-balanced paths.
-    // For an artery use p-Pext-Pd; the offset is constant in each vessel.
+    // Ordinary segments have a constant offset. Under a cuff reconstruct
+    // full pressure so a spatially varying external load can balance at rest.
     std::span<const double> limitedField = A;
-    if (isVein() || wellBalancedArtery) {
+    if (isVein() || isCuff() || wellBalancedArtery) {
         for (int i = 0; i < M; ++i)
-            cellAl[i] = isVein() ? vein::pressure(A[i], A0[i], beta[i])
+            cellAl[i] = isCuff() ? Pext[i]+cuff.pressure(A[i],A0[i]) : isVein() ? vein::pressure(A[i], A0[i], beta[i])
                 : beta[i]*(std::sqrt(A[i]/A0[i])-1.0);
         limitedField = std::span<const double>(cellAl).first(M);
     }
@@ -993,10 +1026,11 @@ void Artery::reconstructCellBoundaryValue(std::span<const double> Q,
         cellPsir[i] = Psi[i] + 0.5*dx*deltaPsideltaXr[i];
         #endif
     }
-    if (isVein() || wellBalancedArtery) {
+    if (isVein() || isCuff() || wellBalancedArtery) {
         // Hancock predictor in (A,Q), using A/rho * dp/dx directly.
         // Both reconstructions at a common face use its own reference law.
         const auto faceArea = [&](double pressure,int j) {
+            if (isCuff()) return cuff.area(pressure-cuffFacePressure(j),A0Interface[j]);
             if (isVein()) return A0Interface[j]*vein::ratioFromPressure(pressure/betaInterface[j]);
             const double radiusRatio=1.0+pressure/betaInterface[j];
             if (!std::isfinite(radiusRatio) || radiusRatio<=0)
@@ -1012,7 +1046,9 @@ void Artery::reconstructCellBoundaryValue(std::span<const double> Q,
             const double da = -halfStep*(qr-ql);
             const double dq = -halfStep*(qr*qr/ar - ql*ql/al + A[i]/rho*dp)
                               + 0.5*dt*Cf*Q[i]/A[i];
-            if (al+da > 0.0 && ar+da > 0.0 && A[i]+da > 0.0) {
+            if (al+da > 0.0 && ar+da > 0.0 && A[i]+da > 0.0 &&
+                (!isCuff() || (al+da < cuff.wall.limit()*A0Interface[i] &&
+                               ar+da < cuff.wall.limit()*A0Interface[i+1]))) {
                 cellAl[i] = al;
                 cellAr[i] = ar;
                 cellAl_hat[i] = al+da;
@@ -1021,7 +1057,7 @@ void Artery::reconstructCellBoundaryValue(std::span<const double> Q,
                 cellQr_hat[i] = qr+dq;
             } else {
                 // Fall back locally to a constant pressure/flow reconstruction.
-                const double psi = isVein() ? vein::pressure(A[i], A0[i], beta[i])
+                const double psi = isCuff() ? Pext[i]+cuff.pressure(A[i],A0[i]) : isVein() ? vein::pressure(A[i], A0[i], beta[i])
                     : beta[i]*(std::sqrt(A[i]/A0[i])-1.0);
                 cellAl[i] = cellAl_hat[i] = faceArea(psi,i);
                 cellAr[i] = cellAr_hat[i] = faceArea(psi,i+1);
@@ -1086,9 +1122,10 @@ void Artery::RHS(std::span<const double> Q,
 
     // Select the material once per segment and keep the arterial SIMD loop
     // free of per-face law dispatch, including in the shock speed estimate.
-    const auto interior = [&]<bool venous>() {
-        const auto momentum = [](double q, double a, double a0, double k, double density) {
-            if constexpr (venous) return q*q/a + vein::phi(a, a0, k, density);
+    const auto interior = [&]<bool venous, bool cuffed>() {
+        const auto momentum = [&](double q, double a, double a0, double k, double density) {
+            if constexpr (cuffed) return q*q/a + cuff.phi(a,a0,density);
+            else if constexpr (venous) return q*q/a + vein::phi(a, a0, k, density);
             else return q*q/a + arterialPhi(a, a0, k, density);
         };
 #if defined(_OPENMP) && defined(HREATS_HLL_SIMD) && !defined(USE_TRANSPORT)
@@ -1098,7 +1135,7 @@ void Artery::RHS(std::span<const double> Q,
             const double al = cellAr_hat[i - 1], ar = cellAl_hat[i];
             const double ql = cellQr_hat[i - 1], qr = cellQl_hat[i];
 #if defined(HREATS_HLL_ALGEBRA) && !defined(USE_TRANSPORT)
-            if constexpr (!venous) {
+            if constexpr (!venous && !cuffed) {
                 const auto flux = hll::evaluate(al, ql, ar, qr, A0Interface[i], betaInterface[i], rho);
                 fluxA[i] = flux.area;
                 fluxQ[i] = flux.momentum;
@@ -1108,11 +1145,11 @@ void Artery::RHS(std::span<const double> Q,
             const double a0 = A0Interface[i], b = betaInterface[i];
             const double ul = ql / al, ur = qr / ar;
             double sl, sr;
-            if constexpr (venous) {
+            if constexpr (venous || cuffed) {
                 // Two-sided HLL bounds. The arterial c-star estimate requires
                 // a monotone c(A), which does not hold for a collapsible tube.
-                const double cl = vein::speed(al, a0, b, rho);
-                const double cr = vein::speed(ar, a0, b, rho);
+                const double cl = cuffed ? cuff.speed(al,a0,rho) : vein::speed(al, a0, b, rho);
+                const double cr = cuffed ? cuff.speed(ar,a0,rho) : vein::speed(ar, a0, b, rho);
                 sl = std::min(ul-cl, ur-cr);
                 sr = std::max(ul+cl, ur+cr);
             } else {
@@ -1171,8 +1208,9 @@ void Artery::RHS(std::span<const double> Q,
 #endif
         }
     };
-    if (isVein()) interior.operator()<true>();
-    else interior.operator()<false>();
+    if (isCuff()) interior.operator()<false,true>();
+    else if (isVein()) interior.operator()<true,false>();
+    else interior.operator()<false,false>();
 
 
     //
@@ -1194,8 +1232,9 @@ void Artery::RHS(std::span<const double> Q,
     #endif
 
 
-    if (isVein() || wellBalancedArtery) {
+    if (isVein() || isCuff() || wellBalancedArtery) {
         const auto facePressure = [&](double a,int j) {
+            if (isCuff()) return cuffFacePressure(j)+cuff.pressure(a,A0Interface[j]);
             return isVein() ? vein::pressure(a,A0Interface[j],betaInterface[j])
                 : betaInterface[j]*(std::sqrt(a/A0Interface[j])-1.0);
         };
@@ -1203,12 +1242,14 @@ void Artery::RHS(std::span<const double> Q,
             const double am = 0.5*(cellAl_hat[i]+cellAr_hat[i]);
             const double qm = 0.5*(cellQl_hat[i]+cellQr_hat[i]);
             double geometry = 0.0;
-            if (A0Interface[i] != A0Interface[i+1] || betaInterface[i] != betaInterface[i+1]) {
+            if (A0Interface[i] != A0Interface[i+1] || betaInterface[i] != betaInterface[i+1] ||
+                (isCuff() && cuffFacePressure(i) != cuffFacePressure(i+1))) {
                 // Integrate dPhi/dx at constant mid-step pressure. This
                 // cancels the pressure flux at rest, including in tapers.
                 const double pm = 0.5*(facePressure(cellAl_hat[i],i)
                                      + facePressure(cellAr_hat[i],i+1));
                 const auto equilibrium = [&](int j) {
+                    if (isCuff()) return cuff.phi(cuff.area(pm-cuffFacePressure(j),A0Interface[j]),A0Interface[j],rho);
                     if (isVein()) {
                         const double a=A0Interface[j]*vein::ratioFromPressure(pm/betaInterface[j]);
                         return vein::phi(a,A0Interface[j],betaInterface[j],rho);

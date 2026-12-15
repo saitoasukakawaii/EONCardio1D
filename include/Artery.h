@@ -16,6 +16,7 @@
 #pragma once
 #include "NetworkStorage.h"
 #include "VeinLaw.h"
+#include "eoncardio1d/CuffLaw.hpp"
 #include "Workspace.h"
 #include "eoncardio1d/LocalTime.hpp"
 #include <yaml-cpp/yaml.h>
@@ -64,13 +65,22 @@ public:
     {
         OLUFSEN,
         VENOUS,
-        DEFAULT
+        DEFAULT, CUFF
     };
     StiffnessType EType;
     bool mcReconstruction=false; // opt-in symmetric slope, legacy is default
+    eon::cardio1d::CuffLaw cuff;
+    // Boundary solvers read the adjacent cell's Pext at either endpoint.
+    double cuffFacePressure(int face) const {
+        if (face == 0) return Pext.front();
+        if (face == M) return Pext.back();
+        return 0.5*(Pext[face-1]+Pext[face]);
+    }
+    bool isCuff() const { return EType == CUFF; }
     bool isVein() const { return EType == VENOUS; }
     // For a vein the beta fields hold K, in pascals.
     double characteristic(double area, int face) const {
+        if (isCuff()) return cuff.invariant(area, A0Interface[face], rho);
         if (isVein()) return vein::invariant(area, A0Interface[face], betaInterface[face], rho);
         return 4.0*(getWaveSpeed(area, A0Interface[face], betaInterface[face], rho) - c0Interface[face]);
     }
@@ -301,6 +311,7 @@ double thicknessDx(double R0i, double dR0dx){
  *   \param
  */
 double getWaveSpeed(double A, double A0, double beta, double rho) const {
+    if (isCuff()) return cuff.speed(A,A0,rho);
     if (isVein()) return vein::speed(A, A0, beta, rho);
     return arterialWaveSpeed(A, A0, beta, rho);
 }
@@ -308,12 +319,13 @@ static double arterialWaveSpeed(double A, double A0, double beta, double rho) {
     return sqrt(beta*sqrt(A/A0)/2./rho);
 }
 double getDcDA(double A, double A0, double beta, double rho){
+    if (isCuff()) return cuff.dcda(A,A0,rho);
     if (isVein()) return vein::dcda(A, A0, beta, rho);
     return 0.25*getWaveSpeed(A,A0,beta,rho)/A;
     // return 0.25*sqrt(beta/2/rho) * std::pow(A, -0.75);
 }
 double getAfromC(double C, double A0, double beta, double rho){
-    if (isVein()) throw std::logic_error("Venous wave speed does not uniquely determine area");
+    if (isCuff() || isVein()) throw std::logic_error("Collapsible wave speed does not uniquely determine area");
     return arterialAreaFromSpeed(C, A0, beta, rho);
 }
 static double arterialAreaFromSpeed(double C, double A0, double beta, double rho) {
@@ -344,6 +356,7 @@ double StiffnessDx(double E, double sigma, double A0, double h0, double dh0dx, d
     // return tmp1+tmp2;
 }
 double getPhi(double A, double A0, double beta, double rho){
+    if (isCuff()) return cuff.phi(A,A0,rho);
     if (isVein()) return vein::phi(A, A0, beta, rho);
     return arterialPhi(A, A0, beta, rho);
 }
@@ -356,16 +369,19 @@ double getFluxMomentum(double Q, double A, double A0, double beta, double rho){
     // return Q * Q / A + beta*std::pow(A,1.5) / 3 / rho;
 }
 double getPressure(double A, double A0, double beta, double Pext, double Pdiastole) const {
+    if (isCuff()) return Pext + cuff.pressure(A,A0);
     if (isVein()) return Pext + vein::pressure(A, A0, beta);
     return Pext + Pdiastole + beta * (sqrt(A/A0) - 1.0);
     // return Pext + beta * (sqrt(A) - sqrt(A0));
 }
 double getDPressureDA(double A, double A0, double beta){
+    if (isCuff()) return cuff.dpda(A,A0);
     if (isVein()) return vein::dpda(A, A0, beta);
     return beta / 2. / sqrt(A*A0);
     // return beta / 2. / sqrt(A);
 }
 double getAfromP(double P, double A0, double beta, double Pext, double Pdiastole){
+    if (isCuff()) return cuff.area(P-Pext,A0);
     if (isVein()) return A0 * vein::ratioFromPressure((P-Pext)/beta);
     return std::pow( (P-Pext-Pdiastole)/beta+1.0, 2) * A0;
     // return std::pow( (P-Pext-Pdiastole)/beta+std::sqrt(A0), 2);

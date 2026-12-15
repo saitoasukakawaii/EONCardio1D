@@ -1,0 +1,14 @@
+project_name: cuff_wrist
+outputDir: results_wrist
+write_results: [P, A, Q, U, C]
+blood: {rho: 1060, mu: 0.004}
+solver: {Ccfl: 0.4, Period: 1, cycles: 8, outputCycles: 0, OUTPUTNSTEP: 10}
+Cuff: {start_s: 1, inflate_s: 2, hold_s: 1, deflate_s: 3, peak_mmhg: 150, air_ml: 70}
+network:
+  - {label: brachial, sn: 1, tn: 2, L: 0.10, M: 20, R0: 0.002, E: 500000, hR: 0.1, Pd: 12665.59, Pinit: 12665.59, inlet: P, inlet file: pressure.txt}
+  - {label: radial_in, sn: 2, tn: 3, L: 0.125, M: 25, R0: 0.00125, E: 500000, hR: 0.1, Pd: 12665.59, Pinit: 12665.59}
+  - {label: ulnar_in, sn: 2, tn: 4, L: 0.125, M: 25, R0: 0.00115, E: 500000, hR: 0.1, Pd: 12665.59, Pinit: 12665.59}
+  - {label: radial, sn: 3, tn: 5, L: 0.06, M: 31, R0: 0.00076, vesselType: cuff, Pinit: 12665.59, a: 0.04, b: 0.02, transmission: 1, edge_fraction: 0.2, gamma_profile: 2}
+  - {label: ulnar, sn: 4, tn: 6, L: 0.06, M: 31, R0: 0.00070, vesselType: cuff, Pinit: 12665.59, a: 0.04, b: 0.02, transmission: 0.85, edge_fraction: 0.2, gamma_profile: 2}
+  - {label: radial_out, sn: 5, tn: 7, L: 0.05, M: 10, R0: 0.00125, E: 500000, hR: 0.1, Pd: 12665.59, Pinit: 12665.59, outletType: resistance, R1: 1.6e10, Pout: 666.61}
+  - {label: ulnar_out, sn: 6, tn: 8, L: 0.05, M: 10, R0: 0.00115, E: 500000, hR: 0.1, Pd: 12665.59, Pinit: 12665.59, outletType: resistance, R1: 2.0e10, Pout: 666.61}

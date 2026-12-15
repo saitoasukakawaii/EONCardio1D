@@ -1,0 +1,10 @@
+project_name: cuff_arm
+outputDir: results_arm
+write_results: [P, A, Q, U, C]
+blood: {rho: 1060, mu: 0.004}
+solver: {Ccfl: 0.45, Period: 1, cycles: 8, outputCycles: 0, OUTPUTNSTEP: 5}
+Cuff: {start_s: 1, inflate_s: 2, hold_s: 1, deflate_s: 3, peak_mmhg: 150, air_ml: 180}
+network:
+  - {label: proximal, sn: 1, tn: 2, L: 0.1, M: 20, R0: 0.00197, E: 500000, hR: 0.1, Pd: 12665.59, Pinit: 12665.59, inlet: P, inlet file: pressure.txt}
+  - {label: brachial, sn: 2, tn: 3, L: 0.10, M: 41, edge_fraction: 0.2, R0: 0.001197, vesselType: cuff, Pinit: 12665.59, a: 0.04, b: 0.02, transmission: 1, gamma_profile: 2}
+  - {label: distal, sn: 3, tn: 4, L: 0.1, M: 20, R0: 0.00197, E: 500000, hR: 0.1, Pd: 12665.59, Pinit: 12665.59, outletType: resistance, R1: 6.0e9, Pout: 666.61}
