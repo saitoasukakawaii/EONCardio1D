@@ -78,7 +78,7 @@ linear qualifications; their results are not nonlinear trajectory evidence.
 The one-cell limits above apply to the original transaction suite.
 The same target now also runs a three-vessel MC bifurcation with 3, 5
 and 8 cells per vessel. Initial pressures are 3900, 3860 and 3820 Pa
-in vessel order. The first Newton guess uses a small quadratic area
+in vessel order. The original PR #46 first Newton guess used a small quadratic area
 and cubic flow perturbation to avoid equal slopes. The committed initial
 state stays unchanged. Four 1 ms sparse junction Schur steps build one
 common accepted state per mesh. Each trajectory clones that state and
@@ -125,9 +125,8 @@ The selector smoothness flag remains false at ties. Physical residuals,
 line search and acceptance checks are unchanged. Rebuild C++ consumers
 of the direction structs together with the native library.
 
-The direct tests use the same initial guess perturbation as above without
-advancing the initial state. Flat unperturbed MC stencils must still be
-rejected. Each run ends at 4 ms and checks cumulative closed inventory.
+The PR #47 direct tests used the same initial guess perturbation as above without
+advancing the initial state. The strict JVP still rejects flat unperturbed MC stencils. Each run ends at 4 ms and checks cumulative closed inventory.
 
 | Cells per vessel | Step (ms) | Steps | Max scaled residual | Max drift (mL) |
 |---:|---:|---:|---:|---:|
@@ -137,3 +136,36 @@ rejected. Each run ends at 4 ms and checks cumulative closed inventory.
 
 The original 4–8 ms refinement comparison retains its shared start.
 General limiter switching and spatial convergence remain open.
+
+## Newton startup from the committed MC state
+
+Both the direct trajectories and the shared refinement startup now use
+the unmodified previous state. For an interior MC stencil with either
+adjacent difference exactly zero, MC returns zero. The Newton operator
+selects the zero slope derivative from the neighboring opposite-sign
+region. Selection is independent for the limited area (or pressure) and
+flow fields and depends only on the current primal iterate. The native
+residual, line search and acceptance checks retain the full limiter.
+
+MonolithicBE::solve uses newtonJvp for this fixed linear selection.
+The strict jvp still rejects a flat stencil. The low-level directional
+API defaults to its original behavior. In the selected mode a frozen
+reconstruction reports smooth=false and directional=false because its
+linear approximation can differ from the one-sided derivative. A second
+field with a nonzero limiter tie still prevents Krylov use. Legacy
+reconstruction is unchanged. Rebuild native clients with the updated
+evaluator signature and reconstruction result layout.
+
+Each grid checks the coupled operator on u - 1.7 v and compares its
+first converged state against the earlier seeded solve at the existing
+2e-8 state-scale tolerance. Only the unseeded candidate is published.
+
+| Cells | Steps | Max scaled residual | Max closed drift (mL) |
+|---:|---:|---:|---:|
+| 3 | 16 | 7.3140e-11 | 8.9616e-15 |
+| 5 | 8 | 9.1208e-11 | 5.6274e-15 |
+| 8 | 8 | 1.3788e-12 | 1.4259e-15 |
+
+These local tests start with uniform states within each vessel and
+distinct vessel pressures. They cover a specific bifurcation and leave
+general nonzero limiter switching and spatial convergence open.

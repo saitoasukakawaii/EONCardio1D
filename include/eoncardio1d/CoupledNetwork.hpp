@@ -67,7 +67,7 @@ struct CellSpatialDirection {
     std::vector<PortDirection> ports; // ordered as ports()
     SpatialMassBalance massDirection;
     bool smooth=true; // all reconstruction and wave selectors smooth
-    bool krylovLinear=true; // also permits fixed equal-area HLL wave bounds
+    bool krylovLinear=true; // permits fixed MC and HLL selections
 };
 struct VesselCfl { std::string label; std::size_t cells; double limit; };
 struct LocalLoadResult {
@@ -192,11 +192,12 @@ public:
     const std::vector<PortInfo>& ports() const noexcept;
     CellSpatialRhs evaluate(std::span<const double> state,
                             std::span<const PortCommand> commands);
+    // With freezeFlatMC, use a fixed zero MC slope derivative at zero differences.
     // Analytic active-branch spatial direction; same immutable geometry.
     // Throws on discontinuous branches or inconsistent native primal states.
     CellSpatialDirection evaluateDirection(std::span<const double> state,
         std::span<const PortCommand> commands,std::span<const double> direction,
-        std::span<const CellPortCommandDirection> commandDirections);
+        std::span<const CellPortCommandDirection> commandDirections,bool freezeFlatMC=false);
     // Exact-key cache is scoped to this nonreentrant evaluator.
     DirectionalBaseStats directionalBaseStats() const noexcept;
     // Local pressure-controlled port columns in ports() order, using the
