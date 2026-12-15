@@ -1,0 +1,14 @@
+blood: {rho: 1060, mu: 0.004, sigma: 0.5}
+solver: {Period: 0.8, Ccfl: 0.5, couplingParallel: false}
+network:
+  - {label: artery, sn: 1, tn: 2, L: 0.10, M: 10, R0: 0.002, E: 500000, h0: 0.0002, Pd: 800, inlet: external, outletType: external}
+  - {label: vein, sn: 3, tn: 4, L: 0.10, M: 10, R0: 0.002, E: 500000, h0: 0.0002, Pd: 0, vesselType: vein, Pext: 0, Pinit: 400, inlet: external, outletType: external}
+microcirculation:
+  dt: 0.0004
+  steps: 2000
+  beds:
+    - {type: pairedTree, artery: 2, vein: 3, root: 0.002, cutoff: 0.00005, expo: 2.76, asym: 0.41, Pa0: 800, Pv0: 400, arterialEhR: 26000, venousEhR: 26000}
+  # Ideal volume pump. Positive means out of the 1D domain.
+  drivers:
+    - {node: 1, control: outflow, mean: -3.7e-7, amplitude: -1.0e-7}
+    - {node: 4, control: outflow, mean:  3.7e-7, amplitude:  1.0e-7}

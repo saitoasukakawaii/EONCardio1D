@@ -863,22 +863,24 @@ void Artery::initialSST(const YAML::Node &node, int _tmstps, double _Period)
     }
 
     rmin = rmin*100;    // unit : m to cm
-    // double rho_cgs = rho/1000; // unit : kg m^{-3} to g cm^{-3}
-    // double mu_cgs = mu*10;      // Pa s^{-1} to g cm^{-1} s^{-2}
-    double rho_cgs = 1.055;
-    double mu_cgs = 0.049;
+    double rho_cgs = rho/1000.;
+    double mu_cgs = mu*10.;
     double r_root = Rd*100; // unit : m to cm
     double _Lr = Lr_cgs;
     double _Fr2 = Fr2_cgs;
     double _q = q_cgs;
     double _g = g_cgs;
     double _trmrst = node["trmrst"] ? node["trmrst"].as<double>() : 0; // resistance unit:
+#ifdef EON_NO_LEGACY_SST
+    throw std::runtime_error("Legacy SST requires EON_LEGACY_SST=ON");
+#else
     impedance_driver_(&tmstps, &Period_cgs,
                         &alphaST, &betaST,
                         &fa1_cgs, &fa2_cgs, &fa3_cgs,
                         &rho_cgs, &mu_cgs,
                         &r_root, &rmin,
                         tree->yy.data(), &_Lr, &_Fr2, &_q, &_g, &_trmrst);
+#endif
     Pout = node["Pout"].as<double>(0.);
 }
 void Artery::initialSTOutput()
