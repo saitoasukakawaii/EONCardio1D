@@ -9,6 +9,20 @@ bool close(double a, double b, double tol=1e-9) {
 int main() try {
     check(close(pressureToMmHg(pressureToSI(120.)),120.));
     check(close(flowToMlPerSecond(flowToSI(-42.)),-42.));
+    // A high resistance at a tiny outlet gives a pressure error above 1e-8 Pa
+    // even for the nearest representable area. Both laws must still close.
+    {
+        constexpr double area=1.e-8, z=1.e18;
+        const auto speed=[](double){return 6.;};
+        const auto invariant=[&](double x){return 6*std::log(x/area);};
+        const auto pressure=[&](double x){return 10000+1040*36*std::log(x/area);};
+        for(auto end:{End::outlet,End::inlet}) {
+            const auto r=solveImpedancePort(end,9900.,z,area,0.,1040.,invariant,speed,pressure);
+            check(r.outflow>0 && r.dPressureDOutflow<0);
+            check(std::abs(r.pressure-9900.-z*r.outflow)<1.1e-8);
+            check(std::abs(r.outflow/r.area+invariant(r.area))<3e-14);
+        }
+    }
     constexpr double rho=1060, a0=3e-5, b=50000, p0=10000;
     const auto c=[](double a){return std::sqrt(b*std::sqrt(a/a0)/(2*rho));};
     const auto I=[&](double a){return 4*(c(a)-c(a0));};
