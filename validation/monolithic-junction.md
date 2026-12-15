@@ -72,3 +72,35 @@ long-period convergence, time or mesh refinement, super-CFL stability,
 valve switching, stateful stenosis, viscoelasticity, physiological
 accuracy, or a speedup. The larger branching benchmarks remain frozen
 linear qualifications; their results are not nonlinear trajectory evidence.
+
+## Multi-cell time refinement on a bifurcation
+
+The one-cell limits above apply to the original transaction suite.
+The same target now also runs a three-vessel MC bifurcation with 3, 5
+and 8 cells per vessel. Initial pressures are 3900, 3860 and 3820 Pa
+in vessel order. The first Newton guess uses a small quadratic area
+and cubic flow perturbation to avoid equal slopes. The committed initial
+state stays unchanged. Four 1 ms sparse junction Schur steps build one
+common accepted state per mesh. Each trajectory clones that state and
+copies both storage states, then takes 8, 16, 32 or 64 steps to 8 ms.
+
+For each fixed mesh, D is the maximum absolute difference between
+successive final states divided componentwise by the existing state
+scales (1e-5 for area and flow, 10 for 0D). Differences must be positive
+and decrease. The finest log2(D32/D64) must be in [0.75, 1.25], a
+regression band selected after exploratory runs around BE order one.
+Each step rechecks the scaled residual (1e-10), closed external ledger
+(1e-12 mL) and cumulative volume drift from initial inventory (1e-7 mL).
+
+| Cells per vessel | D16 | D32 | D64 | Finest observed order |
+|---:|---:|---:|---:|---:|
+| 3 | 4.62284e-4 | 2.57275e-4 | 1.35489e-4 | 0.9251 |
+| 5 | 1.09431e-3 | 5.86825e-4 | 3.01166e-4 | 0.9624 |
+| 8 | 1.62073e-3 | 9.58682e-4 | 5.25373e-4 | 0.8677 |
+
+These local results measure temporal self-convergence over 4–8 ms.
+Spatial convergence and general cold starts remain open. In exploratory
+runs starting directly at 0 ms with the same perturbed guess, steps of
+0.25 ms on the 3-cell grid and 0.5 ms on the 5- and 8-cell grids
+encountered the nonsmooth 1D JVP guard. The shared warm-up isolates
+time refinement from those startup failures. The guard remains active.
