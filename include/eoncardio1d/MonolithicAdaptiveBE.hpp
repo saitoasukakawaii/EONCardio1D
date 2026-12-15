@@ -81,4 +81,60 @@ inline MonolithicAdaptiveResult advanceAdaptiveMonolithicBE(CoupledNetwork& netw
             retries,coarse.nonlinear.iterations,coarse.linearIterations},ratio,limiting,rejected};
     }
 }
+
+struct MonolithicRunResult {
+    double nextDt,peakErrorRatio=0.;
+    std::size_t steps=0,stopsReached=0,accuracyRetries=0,iterationRetries=0;
+};
+
+// Stream diagnostics after each joint commit. The last argument marks a
+// prescribed endpoint. Observers may read the committed domains for output.
+using MonolithicObserver=std::function<void(const MonolithicAdaptiveResult&,bool)>;
+
+inline MonolithicRunResult integrateAdaptiveMonolithicBE(CoupledNetwork& network,
+    MonolithicState& state,double initialDt,const Vector& stops,std::size_t maxSteps,
+    const MonolithicZeroD& zero,const std::vector<StoragePortBinding>& bindings,
+    const Vector& cellScale,const Vector& xScale,const MonolithicStepControl& control,
+    const MonolithicTolerances& tolerance,const KrylovOptions& options={},
+    MonolithicPreconditioner pc=MonolithicPreconditioner::cellJacobi,
+    const MonolithicObserver& observe={}){
+    MonolithicRunResult run{initialMonolithicDt(network,initialDt,control)};
+    if(!maxSteps||stops.empty()||state.time!=network.time())
+        throw std::invalid_argument("invalid monolithic integration interval");
+    double previous=state.time;
+    for(double stop:stops){
+        if(!std::isfinite(stop)||stop<=previous)
+            throw std::invalid_argument("monolithic stops must be finite and strictly increasing");
+        previous=stop;
+    }
+    while(run.stopsReached<stops.size()&&run.steps<maxSteps){
+        const double target=stops[run.stopsReached];
+        const double gap=target-state.time;
+        double h=std::min(run.nextDt,gap);
+        // Avoid creating a sub-minimum remainder when two regular
+        // steps fit. The solver may still shorten either step on retry.
+        if(h<gap&&gap-h<control.minDt&&.5*gap>=control.minDt)h=.5*gap;
+        // Subtraction followed by addition need not recover the same double.
+        // Split an inexact landing or a near-ULP tail before committing.
+        const double end=state.time+h;
+        if((h==gap&&end!=target)||end>target||
+           (end<target&&std::nextafter(end,target)==target))
+            h=std::min(h,.5*gap);
+        auto bounds=control;
+        // A short terminal remainder may cross the usual floor exactly once.
+        // It must still satisfy the full accuracy and conservation gates.
+        if(h==gap)bounds.minDt=std::min(control.minDt,gap);
+        const auto result=advanceAdaptiveMonolithicBE(network,state,h,zero,bindings,
+            cellScale,xScale,bounds,tolerance,options,pc);
+        ++run.steps;
+        run.nextDt=std::max(control.minDt,result.accepted.nextDt);
+        run.peakErrorRatio=std::max(run.peakErrorRatio,result.errorRatio);
+        run.accuracyRetries+=result.errorRejections;
+        run.iterationRetries+=result.accepted.retries-result.errorRejections;
+        const bool reached=state.time==target;
+        if(reached)++run.stopsReached;
+        if(observe)observe(result,reached);
+    }
+    return run;
+}
 } // namespace eon::cardio1d
