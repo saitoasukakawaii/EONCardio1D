@@ -409,6 +409,116 @@ void refineGrid(std::size_t cells, bool cold) {
               << " max_inventory_drift_ml=" << maxDefect << " PASS\n";
 }
 
+void adaptiveInterval() {
+    auto cfg = config(Topology::bifurcation);
+    for (std::size_t i = 0; i < 3; ++i) {
+        cfg["network"][i]["M"] = 3;
+        cfg["network"][i]["Pinit"] = 3900. - 40. * i;
+    }
+    CoupledNetwork net(cfg);
+    auto reference = net.cloneCommitted();
+    const auto zero = model();
+    const auto initial = zero.initial();
+    MonolithicState state{initial.time_s, initial.x}, original = state;
+    const auto before = net.checkpointCommitted();
+    const auto n = net.cellResidualLayout().size();
+    Vector cells(n, 1e-5), scales(n + state.x.size(), 10.);
+    std::fill_n(scales.begin(), n, 1e-5);
+    const auto adapter = residualNetworkAdapter(zero, [](double, const Vector&) { return true; });
+    const std::vector<StoragePortBinding> ports{
+        storagePort(zero, 1, "a"), storagePort(zero, 3, "b"), storagePort(zero, 4, "b")};
+    constexpr auto pc = MonolithicPreconditioner::junctionSparseSchur;
+    KrylovOptions options;
+    options.relativeLinearTolerance = 1e-8;
+    MonolithicTolerances tol{scales, Vector(scales.size(), 1e-6)};
+    for (auto& x : tol.absolute) x *= 1e-6;
+    const Vector stops{4.1e-5, 4.15e-5, 8.3e-5, 1.21e-4};
+    const MonolithicStepControl bounds{1e-6, 1e-3, 12};
+    const auto layout = net.cellResidualLayout();
+    const auto va = zero.dof("V_a"), vb = zero.dof("V_b"), ledger = zero.dof("external_net_ml");
+    auto inventory = [&](const CoupledNetwork& network, const MonolithicState& z) {
+        return inventoryMl(layout, network.committedCellState(), z.x, va, vb) - z.x[ledger];
+    };
+    const auto baseline = inventory(net, state);
+    auto run = [&](CoupledNetwork& network, MonolithicState& z, double h, const Vector& schedule,
+                   std::size_t budget, const MonolithicObserver& observer = {}) {
+        return integrateAdaptiveMonolithicBE(network, z, h, schedule, budget, adapter, ports,
+            cells, scales, bounds, tol, options, pc, observer);
+    };
+    for (const Vector& bad : {Vector{}, Vector{stops[0], stops[0]}, Vector{stops[0], 0.},
+                              Vector{stops[0], std::numeric_limits<double>::infinity()}}) {
+        bool invalid = false;
+        try { run(net, state, 1e-3, bad, 100); }
+        catch (const std::invalid_argument&) { invalid = true; }
+        require(invalid && net.checkpointCommitted() == before && state.x == initial.x &&
+            state.time == initial.time_s, "invalid schedule partially committed");
+    }
+    // A hard model error after the first stop must leave the last
+    // successful joint checkpoint available, including the 0D ledger.
+    auto interrupted = net.cloneCommitted();
+    auto partial = state;
+    auto guarded = adapter;
+    guarded.smooth = [&](double t, const Vector&) { return t <= stops.front(); };
+    std::string checkpoint;
+    MonolithicState saved;
+    bool failed = false;
+    try {
+        integrateAdaptiveMonolithicBE(*interrupted, partial, 1e-3, stops, 100, guarded, ports,
+            cells, scales, bounds, tol, options, pc, [&](const auto&, bool hit) {
+                if (hit) {
+                    checkpoint = interrupted->checkpointCommitted();
+                    saved = partial;
+                }
+            });
+    } catch (const std::runtime_error& e) {
+        failed = std::string(e.what()).find("not qualified smooth") != std::string::npos;
+    }
+    require(failed && !checkpoint.empty() && interrupted->checkpointCommitted() == checkpoint &&
+        !interrupted->hasTrial() && partial.x == saved.x && partial.time == stops.front(),
+        "model error changed last accepted endpoint");
+    Vector times, hits;
+    double last = state.time, peak = 0.;
+    long double drift = 0.;
+    std::size_t rejected = 0, iterations = 0;
+    const auto whole = run(net, state, 1e-3, stops, 100, [&](const auto& r, bool endpoint) {
+        const auto& step = r.accepted.step;
+        require(step.startTime == last && step.endTime == state.time && net.time() == state.time &&
+            last < state.time && !net.hasTrial() && state.time <= stops.at(hits.size()) &&
+            r.errorRatio <= 1., "invalid committed history");
+        times.push_back(state.time);
+        last = state.time;
+        if (endpoint) hits.push_back(last);
+        rejected += r.errorRejections;
+        iterations += r.accepted.retries - r.errorRejections;
+        peak = std::max(peak, r.errorRatio);
+        drift = std::max(drift, std::abs(inventory(net, state) - baseline));
+    });
+    require(hits == stops && whole.stopsReached == stops.size() && whole.steps == times.size() &&
+        whole.steps > stops.size() && whole.accuracyRetries == rejected && rejected > 0 &&
+        whole.iterationRetries == iterations && whole.peakErrorRatio == peak && drift < 1e-7L,
+        "continuous integration diagnostics or inventory");
+    // Pause inside an interval after the short second stop, then restart
+    // from the serialized network and the saved 0D state and controller.
+    const auto budget = std::size_t(std::find(times.begin(), times.end(), stops[1]) - times.begin()) + 2;
+    const auto prefix = run(*reference, original, 1e-3, stops, budget);
+    require(prefix.steps == budget && prefix.stopsReached == 2 && original.time == times.at(budget-1),
+        "step budget did not pause inside interval");
+    CoupledNetwork replay(cfg);
+    replay.restoreCommitted(reference->checkpointCommitted());
+    MonolithicState resumed = original;
+    const Vector remaining(stops.begin() + prefix.stopsReached, stops.end());
+    std::size_t index = budget;
+    const auto suffix = run(replay, resumed, prefix.nextDt, remaining, 100, [&](const auto&, bool) {
+        require(resumed.time == times.at(index++), "restart changed accepted times");
+    });
+    require(index == times.size() && suffix.nextDt == whole.nextDt &&
+        suffix.accuracyRetries + prefix.accuracyRetries == whole.accuracyRetries &&
+        resumed.x == state.x && resumed.time == stops.back() &&
+        replay.checkpointCommitted() == net.checkpointCommitted(), "restart changed joint solution");
+    std::cout << "interval steps=" << whole.steps << " stops=" << hits.size()
+        << " accuracy_retries=" << rejected << " peak=" << peak << " drift_ml=" << drift << '\n';
+}
+
 void adaptiveError() {
     auto cfg = config(Topology::bifurcation);
     for (std::size_t i = 0; i < 3; ++i) {
@@ -581,6 +691,7 @@ void refinement() {
 } // namespace
 
 int main() try {
+    adaptiveInterval();
     adaptiveError();
     stepRetry();
     refinement();

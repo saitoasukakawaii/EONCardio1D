@@ -247,3 +247,35 @@ separate fixed-step runs, checks exact checkpoint identity and measures
 local order on halving. It exercises a 0D storage-controlled step at
 nonzero time and checks that invalid tolerances, a retry limit and a
 minimum-step failure preserve the original state.
+
+## Continuous integration and scheduled stops
+
+Call `integrateAdaptiveMonolithicBE` with an increasing vector of future
+absolute times in seconds. Include the final time as the last entry.
+Merge output times, cycle boundaries and known waveform knots before
+calling. The driver validates the entire schedule before advancing.
+It does not discover events or resolve discontinuities automatically.
+
+The observer receives each accepted result and a flag for a scheduled
+endpoint. Read the live domains for output only. A thrown observer
+exception leaves that step committed. A solve failure leaves earlier
+steps committed. The driver keeps summaries rather than a full trajectory.
+The retry totals cover accepted steps and distinguish accuracy rejections
+from iteration exhaustion. The reported peak covers accepted ratios only.
+
+A scheduled remainder shorter than minDt can be attempted at its exact
+length with all accuracy and conservation checks enabled. No further
+shrinkage is allowed on that remainder. The next proposal returns to the
+ordinary bounds. Very close stops may fail the representable midpoint
+check or nonlinear solve. In a local stress run a 5 ns gap after 41 µs
+failed line search. The regression covers a 0.5 µs gap with a 1 µs
+nominal floor. No interpolation or time relabeling is used.
+
+When stopsReached is smaller than the schedule size, the accepted-step
+budget paused the run. Save the 1D checkpoint, 0D state and run.nextDt,
+then resume with the unconsumed suffix of the schedule and unchanged
+model and controls. The bifurcation regression pauses inside an interval,
+restores a fresh network and compares the remaining times, final checkpoint
+and 0D values exactly. It independently tracks total cell and storage
+volume minus the external ledger at every accepted step. It also injects
+a model failure after the first stop to verify joint state retention.
