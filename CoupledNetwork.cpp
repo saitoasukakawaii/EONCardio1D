@@ -52,7 +52,7 @@ void validateConfig(const YAML::Node& cfg) {
     const auto net=cfg["network"];
     if (!net.IsSequence() || net.size()==0 || net.size()>INT_MAX/2)
         throw std::invalid_argument("expected nonempty network");
-    if (!cfg["solver"].IsMap() || cfg["Pressurization"] || cfg["tuneWindKessel"] ||
+    if (!cfg["solver"].IsMap() || cfg["Cuff"] || cfg["Pressurization"] || cfg["tuneWindKessel"] ||
         cfg["testCase"].as<std::string>("default")!="default")
         throw std::invalid_argument("coupling requires an ordinary network and solver map");
     std::vector<std::array<int,2>> degree(2*net.size()+1);

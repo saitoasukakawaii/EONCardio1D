@@ -37,6 +37,7 @@
 #include <heartModel.h>
 #include <tuneWK.h>
 #include "VesselPlan.h"
+#include "eoncardio1d/CuffDriver.hpp"
 #include "ConfigValue.h"
 #include "RunOutput.h"
 #include <set>
@@ -216,6 +217,10 @@ int main(int argc, char *argv[]) try {
     VesselPlan plan(config);
     const auto& view = plan.view();
     auto** artery = plan.data();
+    eon::cardio1d::CuffDriver cuff(config,view);
+    if (cuff.enabled() && (option.parameterModel || option.useSST ||
+                           timeInfo.FinalTime < cuff.protocol().end()))
+        throw std::invalid_argument("Cuff needs an ordinary run through release without heart or ST boundaries");
     for (const auto& node : NetNodeLists) {
         if (node.boundaryType == NodeBase::STENOSIS &&
             (artery[node.fatherArteries[0]]->isVein() || artery[node.daughterArteries[0]]->isVein()))
@@ -236,6 +241,13 @@ int main(int argc, char *argv[]) try {
     std::filesystem::create_directories(results);
     for (auto* v : view) v->openAdios();
 #endif
+    std::ofstream cuffLog;
+    double maxCuffResidual = 0;
+    if (cuff.enabled()) {
+        cuffLog.exceptions(std::ios::badbit | std::ios::failbit);
+        cuffLog.open(results / "cuff.csv");
+        cuffLog << "time_s,command_mmhg,cuff_mmhg,displacement_ml,max_volume_residual_ml\n" << std::setprecision(17);
+    }
     std::vector<int> stOutlets;
     if (option.useSST) {
         initialSTOutputAll(artery, NetNodeLists);
@@ -259,7 +271,14 @@ int main(int argc, char *argv[]) try {
         if (option.Pressurization && timeInfo.tstart > pressurizationOption.Tpstart)
             pressurizationSolver(artery, lenNetWork, pressurizationOption, timeInfo.tstart);
 
-        if (ordinary) {
+        if (cuff.enabled()) {
+            cuff.apply(timeInfo.tstart - 0.5*timeInfo.dt);
+            plan.advanceOneStepChecked(timeInfo.dt, [&] {
+                solveNodesInTeam(artery,NetNodeLists,timeInfo,{},true);
+            });
+            plan.validateState(timeInfo);
+            maxCuffResidual = std::max(maxCuffResidual,cuff.recordBalance(timeInfo.dt));
+        } else if (ordinary) {
             plan.advanceOneStep(timeInfo, NetNodeLists);
         } else {
             plan.advanceOneStep(timeInfo.dt, [&] {
@@ -278,9 +297,13 @@ int main(int argc, char *argv[]) try {
             plan.validateState(timeInfo);
         }
 
+        const double cuffPressure = cuff.enabled() ? cuff.apply(timeInfo.tstart) : 0.;
         if (complete && timeInfo.cycle < timeInfo.cycles && view.front()->trackC0D)
             for (auto* v : view) v->updateC0D();
         if (timeInfo.cycle >= timeInfo.outputCycles && timeInfo.step % timeInfo.outputNstep == 0) {
+            if (cuff.enabled())
+                cuffLog << timeInfo.tstart << ',' << cuff.protocol().command(timeInfo.tstart)
+                        << ',' << cuffPressure << ',' << cuff.displacement() << ',' << maxCuffResidual << '\n';
 #ifndef USE_ADIOS2
             output.sample(view, timeInfo);
 #else
@@ -306,6 +329,7 @@ int main(int argc, char *argv[]) try {
 #ifndef USE_ADIOS2
     output.finish();
 #endif
+    if (cuff.enabled()) cuffLog.close();
     files.publish();
     std::cout << "Completed " << timeInfo.step << " steps at t=" << std::setprecision(17)
               << timeInfo.tstart << '\n';

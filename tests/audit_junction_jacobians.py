@@ -56,12 +56,16 @@ PREAMBLE = r'''
 #include <stdexcept>
 #include "eoncardio1d/JunctionRoot.hpp"
 #include "VeinLaw.h"
+#include "eoncardio1d/CuffLaw.hpp"
 using namespace eon::cardio1d::junction;
 using std::sqrt;
 '''
 FIXTURE = r'''
 struct Artery {
     int M=2;
+    eon::cardio1d::CuffLaw cuff{{0.03,0.06,0.9}};
+    bool compressed=false;
+    bool isCuff() const { return compressed; }
     bool venous=false;
     bool isVein() const { return venous; }
     double rho=1060., Pdiastole=8000., R_distal=0., R_proximal=0.;
@@ -146,6 +150,9 @@ def generate(root, names):
         parents, count = CASES[name]
         stenosis = name == 'solveStenosis'
         mask = '{0}' if stenosis else f'{{0,{(1<<count)-1}, {(sum(1<<i for i in range(0,count,2)))}}}'
+        # The next bit selects a cuff on the first parent with arterial daughters.
+        if not stenosis:
+            mask = mask[:-1] + f',{1 << count}}}'
         args = ','.join(f'v[{i}]' for i in range(count))
         if stenosis:
             args += ',node'
@@ -158,6 +165,7 @@ def generate(root, names):
         std::array<Artery,{count}> v;
         SmallVector x({2*count});
         for(int i=0;i<{count};++i){{
+            v[i].compressed = i == 0 && (mask & (1 << {count}));
             configure(v[i],i,(mask>>i)&1);
             const int face=i<{parents}?2:0;
             x(i+{count})=v[i].A0Interface[face]*(.68+.16*((state+i)%4));
