@@ -56,7 +56,7 @@ def run(src, exe, out):
     beds = {}
     sides = ["Pulmonary Arteries", "Pulmonary Veins"]
     compliance = {
-        g: dict(tubes=0.0, beds=0.0, table3=t) for g, t in zip(sides, [6.7, 15.8])
+        g: {"tubes": 0.0, "beds": 0.0, "table3": t} for g, t in zip(sides, [6.7, 15.8])
     }
     speed = {g: [] for g in sides}
     out.mkdir()
@@ -156,10 +156,10 @@ def run(src, exe, out):
             a, b = key, end
             if start.startswith("VB:"):
                 venous[start[3:]] = key
-        # Eq T2 at rest, cgs to mmHg. All pulmonary segments are cylindrical.
+        # Eq T2 at rest. Density cancels when converting acceleration to pressure gradient.
         if abs(A - B) > 1e-9:
             raise ValueError(key)
-        edges.append((key, a, b, 22 * np.pi * 1.06 * 0.035 * L / A**2 / (10 * MM)))
+        edges.append((key, a, b, 22 * np.pi * 0.035 * L / A**2 / (10 * MM)))
     if len(arterial) != 29 or arterial.keys() != venous.keys():
         raise ValueError("pulmonary bed mapping")
     for i in range(28, 57):
@@ -204,19 +204,19 @@ def run(src, exe, out):
         w.writerow(["key", "from", "to", "R_mmHg_s_ml", "flow_at_1mmHg_ml_s"])
         for e, flow in zip(edges, q):
             w.writerow([*e, flow])
-    result = dict(
-        compliance_ml_mmHg=compliance,
-        segments=len(segments),
-        expanded=sum(s[-1] for s in segments.values()),
-        numbered_beds=len(beds),
-        pulmonary_beds=len(arterial),
-        pulmonary_segments=m - len(arterial),
-        DC_mmHg_s_ml=1 / balance[0],
-        table6_PVR=0.06,
-        pressure_error_mmHg=err,
-        max_residual_ml_s=max(abs(balance[2:])),
-        scope="fixed reference beds, MPA to LA, no characteristic couplers or pulsatility",
-    )
+    result = {
+        "compliance_ml_mmHg": compliance,
+        "segments": len(segments),
+        "expanded": sum(s[-1] for s in segments.values()),
+        "numbered_beds": len(beds),
+        "pulmonary_beds": len(arterial),
+        "pulmonary_segments": m - len(arterial),
+        "DC_mmHg_s_ml": 1 / balance[0],
+        "table6_PVR": 0.06,
+        "pressure_error_mmHg": err,
+        "max_residual_ml_s": max(abs(balance[2:])),
+        "scope": "fixed reference beds, MPA to LA, no characteristic couplers or pulsatility",
+    }
     (out / "comparison.json").write_text(
         json.dumps(result, indent=2, allow_nan=False) + "\n"
     )
