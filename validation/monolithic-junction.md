@@ -214,3 +214,36 @@ to force retries from 1 ms. A separate fixed step at the accepted size
 must reproduce the serialized network and 0D state exactly. Checks also
 cover exhausted Newton and GMRES budgets, the lower bound, subsequent
 growth and the upper cap.
+
+## Componentwise local error control
+
+Include `eoncardio1d/MonolithicAdaptiveBE.hpp` and call
+`advanceAdaptiveMonolithicBE` with the same state, bindings and solver
+scales as the work controller. Supply one positive absolute tolerance
+(in each variable's own units) and one nonnegative relative tolerance per
+entry of `MonolithicBE::previous()`, including the 0D ledger. The first
+entries follow the cell layout, then the 0D model's unknown ordering.
+The time tolerances are separate from nonlinear residual scaling.
+
+On a smooth trajectory a full BE step has leading local error C h².
+Two half steps have combined leading error C h² / 2. The estimator for
+the full step is therefore twice the absolute difference. Each component
+is divided by atol + rtol × max(|start|, |full|). The maximum ratio must
+be at most one. The returned limiting index is zero-based. The suggested
+factor is 0.9 / sqrt(ratio), limited to [0.2, 2] with two for zero error.
+No immediate growth follows a retry. Iteration exhaustion and accuracy
+rejections share the retry budget. The bounds constrain the published
+step and allow smaller internal half steps.
+
+Both half steps run on a private copy. Only the full step publishes a
+joint state and port record through the existing acceptance gates.
+Iteration counts cover that full solve only. Allow for three solves per
+completed attempt. Use deterministic, side-effect-free model callbacks.
+The caller remains responsible for aligning steps to known events.
+The estimate assumes smooth data and does not bound global error.
+
+The native bifurcation test reconstructs the component ratios from
+separate fixed-step runs, checks exact checkpoint identity and measures
+local order on halving. It exercises a 0D storage-controlled step at
+nonzero time and checks that invalid tolerances, a retry limit and a
+minimum-step failure preserve the original state.
