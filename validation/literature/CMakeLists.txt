@@ -59,3 +59,10 @@ target_link_libraries(literature-transmission PRIVATE EON::Cardio1D)
 add_executable(literature-pmr-heart networks/pmr_heart.cpp)
 target_compile_features(literature-pmr-heart PRIVATE cxx_std_20)
 target_link_libraries(literature-pmr-heart PRIVATE EON::Cardio1D)
+
+# Independent staggered time-domain model for literature comparison.
+add_executable(literature-mynard396 networks/mynard_time.cpp)
+target_compile_features(literature-mynard396 PRIVATE cxx_std_20)
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(literature-mynard396 PRIVATE -fno-fast-math -ffp-contract=off)
+endif()
