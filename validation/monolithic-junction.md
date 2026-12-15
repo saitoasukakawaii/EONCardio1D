@@ -191,3 +191,26 @@ gates as the committed-state start. The coupled linearity probe checks
 J(u - 1.7 v) against Ju - 1.7 Jv for each guess. Only the original
 committed-state trajectory is published. These startup checks do not
 establish convergence through arbitrary sequences of limiter switches.
+
+## Optional single-step retry
+
+`advanceMonolithicBE` starts each attempt at the last committed joint
+state. It caps the requested step at maxDt and rejects requests below
+minDt so it cannot step past a shorter requested interval. Newton or
+GMRES iteration exhaustion halves the step down to minDt, with at most
+maxRetries additional solves. Line search failure, configuration errors
+and acceptance failures propagate directly. Every successful solve must
+still pass the existing residual and inventory gates before publication.
+
+The returned iteration counts describe the accepted solve. After at most
+two Newton iterations without retries the next suggestion doubles, and
+after six or more it halves. Otherwise the accepted size is retained.
+Both limits apply to the suggestion. The caller must schedule the rest
+of the interval and enforce accuracy restrictions. This work heuristic
+does not estimate local truncation error.
+
+The three-cell-per-vessel bifurcation uses a one-iteration Newton budget
+to force retries from 1 ms. A separate fixed step at the accepted size
+must reproduce the serialized network and 0D state exactly. Checks also
+cover exhausted Newton and GMRES budgets, the lower bound, subsequent
+growth and the upper cap.

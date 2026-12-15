@@ -69,6 +69,6 @@ AnalyticNewtonResult analyticNewtonKrylov(Vector x,const Vector& xScale,const Ve
         }
         if(!accepted)throw std::runtime_error("analytic Newton line search failed");
     }
-    throw std::runtime_error("analytic Newton iteration limit");
+    throw KrylovConvergenceError("analytic Newton iteration limit");
 }
 } // namespace eon::cardio1d

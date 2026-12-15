@@ -409,6 +409,75 @@ void refineGrid(std::size_t cells, bool cold) {
               << " max_inventory_drift_ml=" << maxDefect << " PASS\n";
 }
 
+void stepRetry() {
+    auto cfg = config(Topology::bifurcation);
+    for (std::size_t i = 0; i < 3; ++i) {
+        cfg["network"][i]["M"] = 3;
+        cfg["network"][i]["Pinit"] = 3900. - 40. * i;
+    }
+    CoupledNetwork net(cfg);
+    auto reference = net.cloneCommitted();
+    const auto zero = model();
+    const auto initial = zero.initial();
+    MonolithicState state{initial.time_s, initial.x}, original = state;
+    const auto before = net.checkpointCommitted();
+    const auto n = net.cellResidualLayout().size();
+    Vector cells(n, 1e-5), scales(n + state.x.size(), 10.);
+    std::fill_n(scales.begin(), n, 1e-5);
+    const auto adapter = residualNetworkAdapter(zero, [](double, const Vector&) { return true; });
+    const std::vector<StoragePortBinding> ports{
+        storagePort(zero, 1, "a"), storagePort(zero, 3, "b"), storagePort(zero, 4, "b")};
+    constexpr auto pc = MonolithicPreconditioner::junctionSparseSchur;
+    KrylovOptions options;
+    options.relativeLinearTolerance = 1e-8;
+    options.maxNewtonIterations = 1;
+    auto advance = [&](MonolithicStepControl control) {
+        return advanceMonolithicBE(net, state, 1e-3, adapter, ports, cells, scales, control, options, pc);
+    };
+    auto unchanged = [&] {
+        require(!net.hasTrial() && net.checkpointCommitted() == before &&
+            state.time == original.time && state.x == original.x, "failed retry changed accepted state");
+    };
+    for (auto control : {MonolithicStepControl{1e-8, 1e-3, 0}, MonolithicStepControl{9e-4, 1e-3, 20}}) {
+        bool failed = false;
+        try { advance(control); } catch (const KrylovConvergenceError&) { failed = true; }
+        require(failed, "iteration budget unexpectedly succeeded");
+        unchanged();
+    }
+    bool invalid = false;
+    try { advance({2e-3, 3e-3}); } catch (const std::invalid_argument&) { invalid = true; }
+    require(invalid, "requested step below minimum silently enlarged");
+    unchanged();
+    options.maxLinearIterations = 1;
+    options.maxNewtonIterations = 20;
+    bool exhausted = false;
+    try { advance({1e-8, 1e-3, 1}); }
+    catch (const KrylovConvergenceError& e) { exhausted = std::string(e.what()).starts_with("GMRES"); }
+    require(exhausted, "expected GMRES exhaustion");
+    unchanged();
+    options.maxLinearIterations = KrylovOptions{}.maxLinearIterations;
+    options.maxNewtonIterations = 1;
+    const auto result = advance({1e-8, 1e-3, 20});
+    require(result.retries && result.acceptedDt == std::ldexp(1e-3, -int(result.retries)) &&
+        result.nextDt == result.acceptedDt && result.newtonIterations == 1, "retry schedule");
+    MonolithicBE fixed(*reference, original, result.acceptedDt, adapter, ports, cells);
+    const auto root = fixed.solve(fixed.previous(), scales, residualTolerance, options, pc);
+    fixed.accept(*reference, original, root.nonlinear.x);
+    require(net.checkpointCommitted() == reference->checkpointCommitted() && !net.hasTrial() &&
+        state.time == original.time && state.x == original.x && result.step.endTime == state.time,
+        "retried step differs from direct fixed step");
+    const double cap = result.acceptedDt * 1.5;
+    options.maxNewtonIterations = 20;
+    const auto easy = advanceMonolithicBE(net, state, result.acceptedDt, adapter, ports, cells, scales,
+        {1e-8, cap}, options, pc);
+    require(!easy.retries && easy.nextDt == cap && easy.step.startTime == original.time &&
+        net.time() == state.time, "bounded step growth");
+    const auto capped = advance({1e-8, cap});
+    require(capped.acceptedDt == cap && capped.nextDt <= cap && net.time() == state.time,
+        "requested step exceeded maximum");
+    std::cout << "retry count=" << result.retries << " accepted_dt=" << result.acceptedDt << '\n';
+}
+
 void refinement() {
     for (std::size_t cells : {3, 5, 8}) {
         refineGrid(cells, true);
@@ -418,6 +487,7 @@ void refinement() {
 } // namespace
 
 int main() try {
+    stepRetry();
     refinement();
     Summary total;
     for (const auto& fixture : fixtures) for (bool reverse : {false, true}) {
