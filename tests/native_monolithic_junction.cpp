@@ -267,9 +267,94 @@ Summary run(const Fixture& fixture, bool reverseBindings) {
         << " Newton_total=" << summary.newtonIterations << " GMRES_total=" << summary.linearIterations << " PASS\n";
     return summary;
 }
+// Compare trajectories at a common physical time on a fixed spatial grid.
+void refineGrid(std::size_t cells) {
+    auto cfg = config(Topology::bifurcation);
+    for (std::size_t i = 0; i < 3; ++i) {
+        cfg["network"][i]["M"] = cells;
+        cfg["network"][i]["Pinit"] = 3900. - 40. * i;
+    }
+    CoupledNetwork net(cfg);
+    const auto zero = model();
+    const auto initial = zero.initial();
+    MonolithicState accepted{initial.time_s, initial.x};
+    const auto layout = net.cellResidualLayout();
+    const auto n = layout.size();
+
+    Vector scales(n + accepted.x.size(), 10.);
+    std::fill_n(scales.begin(), n, 1e-5);
+    KrylovOptions options;
+    options.relativeLinearTolerance = 1e-8;
+    double worst = 0.;
+    const auto va = zero.dof("V_a"), vb = zero.dof("V_b"), ledger = zero.dof("external_net_ml");
+    const auto initialVolume = inventoryMl(layout, net.committedCellState(), accepted.x, va, vb);
+    double maxDefect = 0.;
+    const auto advance = [&](CoupledNetwork& network, MonolithicState& state, double h, bool seed) {
+        MonolithicBE problem(network, state, h,
+            residualNetworkAdapter(zero, [](double, const Vector&) { return true; }),
+            {storagePort(zero, 1, "a"), storagePort(zero, 3, "b"), storagePort(zero, 4, "b")},
+            Vector(n, 1e-5));
+        auto guess = problem.previous();
+        if (seed) {
+            // Break initial slope ties only in Newton's guess.
+            for (const auto& b : layout.blocks()) for (std::size_t j = 0; j < cells; ++j) {
+                const double s = double(j + 1) / cells;
+                guess[b.areaOffset + j] *= 1. + 1e-5 * s * s;
+                guess[b.flowOffset + j] = 1e-8 * (1. + s * s * s);
+            }
+        }
+        const auto solved = problem.solve(guess, scales, residualTolerance, options,
+            MonolithicPreconditioner::junctionSparseSchur);
+        worst = std::max(worst, actualResidual(problem, solved.nonlinear.x));
+        problem.accept(network, state, solved.nonlinear.x);
+        const auto volume = inventoryMl(layout, network.committedCellState(), state.x, va, vb);
+        const double defect = std::abs(volume - initialVolume);
+        require(defect <= 1e-7 && std::abs(state.x[ledger] - initial.x[ledger]) <= 1e-12,
+            "multicell closed inventory drift");
+        maxDefect = std::max(maxDefect, defect);
+    };
+    for (int i = 0; i < 4; ++i) advance(net, accepted, 1e-3, i == 0);
+    Vector previous;
+    double lastGap = 0.;
+    for (int steps : {8, 16, 32, 64}) {
+        auto branch = net.cloneCommitted();
+        auto state = accepted;
+        const double h = 4e-3 / steps;
+        for (int i = 0; i < steps; ++i) advance(*branch, state, h, false);
+        require(branch->time() == state.time && std::abs(state.time - 8e-3) < 1e-15 &&
+            !branch->hasTrial(), "multicell endpoint time or publication");
+        auto x = branch->committedCellState();
+        x.insert(x.end(), state.x.begin(), state.x.end());
+        finiteVector(x, scales.size());
+        if (!previous.empty()) {
+            double delta = 0.;
+            for (std::size_t k = 0; k < x.size(); ++k)
+                delta = std::max(delta, std::abs(x[k] - previous[k]) / scales[k]);
+            require(std::isfinite(delta) && delta > 0., "invalid time refinement difference");
+            std::cout << std::setprecision(12) << "multicell M=" << cells << " steps=" << steps
+                      << " scaled_gap=" << delta;
+            if (lastGap > 0.) {
+                const double order = std::log2(lastGap / delta);
+                require(order > 0., "time refinement difference did not decrease");
+                if (steps == 64) require(order >= .75 && order <= 1.25, "BE finest time order");
+                std::cout << " observed_order=" << order;
+            }
+            std::cout << '\n';
+            lastGap = delta;
+        }
+        previous = std::move(x);
+    }
+    std::cout << "multicell M=" << cells << " max_scaled_residual=" << worst
+              << " max_inventory_drift_ml=" << maxDefect << " PASS\n";
+}
+
+void refinement() {
+    for (std::size_t cells : {3, 5, 8}) refineGrid(cells);
+}
 } // namespace
 
 int main() try {
+    refinement();
     Summary total;
     for (const auto& fixture : fixtures) for (bool reverse : {false, true}) {
         Summary s;
