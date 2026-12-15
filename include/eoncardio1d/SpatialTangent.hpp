@@ -14,6 +14,7 @@ struct FaceDirection { double area,flow,dArea,dFlow; };
 struct FluxDirection {
     double area,momentum,dArea,dMomentum;
     bool smooth; // false near a wave-bound selection change; not a linear JVP guarantee
+    bool frozenWaveSpeeds=false;
 };
 struct SourceDirection { double value,derivative; };
 namespace spatial_detail {
@@ -108,11 +109,23 @@ inline FluxDirection hllFaceDirection(FaceDirection left,FaceDirection right,Fac
     }
     if(!finite(sl)||!finite(sr)||!(sl.v<0.)||!(sr.v>0.))
         throw std::runtime_error("invalid subcritical HLL wave bounds");
+    // At identical states F_L=F_R and U_R-U_L=0. The HLL flux then
+    // equals F_L for every admissible pair of wave bounds. Its partials
+    // with respect to both speeds vanish, even at a selector tie.
+    // Freeze only their derivatives to keep the flux JVP linear.
+    // Also allow a roundoff-sized flow jump on the characteristic
+    // scale A*c. This is a fixed linear approximation, so preserve the
+    // original smoothness flag for directional diagnostics.
+    const double flowTolerance=64.*std::numeric_limits<double>::epsilon()*al.v*cl.v;
+    const bool freeze=!smooth && al.v==ar.v && std::abs(ql.v-qr.v)<=flowTolerance;
+    if(freeze){
+        sl.d=sr.d=0.;
+    }
     const Jet fl=ql*ul+l.phi,fr=qr*ur+r.phi;
     const Jet fa=(sr*ql-sl*qr+sl*sr*(ar-al))/(sr-sl);
     const Jet fq=(sr*fl-sl*fr+sl*sr*(qr-ql))/(sr-sl);
     if(!finite(fa)||!finite(fq))throw std::runtime_error("nonfinite HLL tangent");
-    return {fa.v,fq.v,fa.d,fq.d,smooth};
+    return {fa.v,fq.v,fa.d,fq.d,smooth,freeze};
 }
 // Native non-well-balanced arterial source at zero Hancock predictor dt.
 inline SourceDirection arterialSourceDirection(FaceDirection cell,double rho,double cf,

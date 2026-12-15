@@ -104,3 +104,36 @@ runs starting directly at 0 ms with the same perturbed guess, steps of
 0.25 ms on the 3-cell grid and 0.5 ms on the 5- and 8-cell grids
 encountered the nonsmooth 1D JVP guard. The shared warm-up isolates
 time refinement from those startup failures. The guard remains active.
+
+## Direct cold-start regression after the HLL tangent correction
+
+The startup failures above were reproduced on 195148a. At the first
+rejection, both reconstructed states agreed exactly at an interior HLL
+face on vessel index 1 (face 1 for M=3,5 and face 3 for M=8). Handling
+exact equality alone exposed subsequent ties with roundoff-sized flow
+jumps. At equal states HLL reduces to the physical flux for any valid
+wave bounds. Both partial derivatives with respect to the bounds vanish.
+
+When the wave selector reports a tie, the linearization holds wave
+bounds fixed only for exactly equal areas and |Q_R-Q_L| <= 64 epsilon A c.
+The latter is a local characteristic flow scale. For nonzero jumps this
+is an approximate Newton operator. Its selection depends only on the
+primal state. FluxDirection::frozenWaveSpeeds records that choice and
+CellSpatialDirection::krylovLinear requires every reconstruction to be
+smooth and each interior flux to be smooth or use this fixed rule.
+The selector smoothness flag remains false at ties. Physical residuals,
+line search and acceptance checks are unchanged. Rebuild C++ consumers
+of the direction structs together with the native library.
+
+The direct tests use the same initial guess perturbation as above without
+advancing the initial state. Flat unperturbed MC stencils must still be
+rejected. Each run ends at 4 ms and checks cumulative closed inventory.
+
+| Cells per vessel | Step (ms) | Steps | Max scaled residual | Max drift (mL) |
+|---:|---:|---:|---:|---:|
+| 3 | 0.25 | 16 | 7.31403e-11 | 9.99548e-15 |
+| 5 | 0.50 | 8 | 9.12105e-11 | 5.73847e-15 |
+| 8 | 0.50 | 8 | 1.38255e-12 | 1.31839e-15 |
+
+The original 4–8 ms refinement comparison retains its shared start.
+General limiter switching and spatial convergence remain open.

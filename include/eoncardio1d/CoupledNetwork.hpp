@@ -66,7 +66,8 @@ struct CellSpatialDirection {
     std::vector<double> rhsDirection;
     std::vector<PortDirection> ports; // ordered as ports()
     SpatialMassBalance massDirection;
-    bool smooth=true; // false: directional only, NOT a linear Krylov operator
+    bool smooth=true; // all reconstruction and wave selectors smooth
+    bool krylovLinear=true; // also permits fixed equal-area HLL wave bounds
 };
 struct VesselCfl { std::string label; std::size_t cells; double limit; };
 struct LocalLoadResult {
