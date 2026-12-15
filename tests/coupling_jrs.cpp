@@ -3,6 +3,8 @@
 #include <numbers>
 #include <vector>
 #include <string_view>
+#include <random>
+#include <map>
 using namespace eon::cardio1d::jrs;
 constexpr auto A=Law::artery,V=Law::vein;
 Ray ray(Law law,double diameter,double reference,double pe,double index,double ratio) {
@@ -106,7 +108,50 @@ void controls() {
     pair={l,r}; pair[0].velocity=30.; reject(pair);
 }
 
-int main() try {
+// Optional robustness sweep. Count rejections explicitly. The broader
+// envelope approaches the wall singularity and is not an acceptance gate.
+void sweep(int count,double width) {
+    std::mt19937_64 rng(193118);
+    auto sample=[&](){return std::uniform_real_distribution<>(0.,1.)(rng);};
+    std::map<std::string,int> rejected;
+    double worst=0.;
+    for(int k=0;k<count;++k) {
+        std::array<Ray,4> rays{};
+        const std::size_t n=2+k%3;
+        for(std::size_t j=0;j<n;++j) {
+            auto law=static_cast<Law>(rng()%3);
+            Tube t{law,(.5+sample())*1e-5,law==V?500.:60000.,1060.,
+                   law==Law::cuff?sample()*25000:10000.+sample()*6000,{{.04,.02,1.}}};
+            double a=t.a0*(law==V?.4+sample()*.75:law==Law::cuff?.01+2.9*sample():.8+sample()*.5);
+            rays[j]={t,a,(sample()*width-.5*width)*t.c(a),1e7*sample(),.3*sample()};
+        }
+        Solution s{};
+        try { s=solve({rays.data(),n}); }
+        catch(const std::runtime_error& e) { ++rejected[e.what()]; continue; }
+        catch(const std::domain_error& e) { ++rejected[e.what()]; continue; }
+        worst=std::max(worst,std::abs(s.imbalance));
+        require(s.dissipatedPower>=0 && s.constraintPower>=-1e-12,"negative subcritical work");
+    }
+    std::cout<<count<<" nodes, |SI| <= "<<width*.5<<", max accepted mass error "<<worst<<'\n';
+    for(const auto& [reason,n]:rejected) std::cout<<reason<<" "<<n<<'\n';
+    require(worst<1e-13 && (width>1. || rejected.empty()),"mixed tube stress test");
+}
+
+int main(int argc,char** argv) try {
+    if(argc==2 && std::string_view(argv[1])=="--stress") {
+        sweep(25000,.7);
+        sweep(10000,1.98);
+        return 0;
+    }
+    // Reproducer for a stiff cuff coupled to a vein. The final area
+    // cannot resolve a fixed absolute tolerance on total pressure.
+    const Ray stiff{{Law::cuff,1.25314747971804e-5,60000.,1060.,13749.15634139516,{{.04,.02,1.}}},
+        3.539069762001399e-5,-3.394762911901402,9500264.497228859,.2048342617829243};
+    const Ray vein{{V,5.453464877620398e-6,500.,1060.,13166.89744790489},
+        4.795102013457667e-6,-.05753437182934102,5953536.079618438,.1777741264146616};
+    const auto stiffResult=solve(std::array{stiff,vein});
+    near(stiffResult.face[0].head,stiffResult.face[1].head,1e-4);
+    near(stiffResult.imbalance,0.,1e-14);
     controls();
     replay("2V1","RS",{ray(A,25.231,299.07,0.0,-0.01,2.400),ray(A,22.568,346.41,0.0,0,1.125)});
     replay("2V2","SR",{ray(A,25.231,299.07,0.0,0,1.600),ray(A,22.568,346.41,0.0,0,1.500)});

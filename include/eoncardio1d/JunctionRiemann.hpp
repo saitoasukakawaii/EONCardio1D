@@ -164,9 +164,12 @@ public:
             if (f>0.) hi=a; else lo=a;
             const double next=v.slope>0. ? a*(1.-f/v.slope) : lo;
             const double candidate=(next>lo && next<hi) ? next : .5*(lo+hi);
-            if (candidate==a) {
-                if (std::abs(f)<1.e-7+1.e-12*std::abs(h)) return v;
-                break;
+            if (candidate==lo || candidate==hi) {
+                // At high pressure an area ULP can span several pressure
+                // ULPs. Use the nearest representable bracket endpoint to
+                // guide the outer solve. Audit the accepted head separately.
+                const auto left=at(lo),right=at(hi);
+                return std::abs(left.head-h)<std::abs(right.head-h)?left:right;
             }
             a=candidate;
         }
@@ -237,8 +240,14 @@ inline Solution solve(std::span<const Ray> rays) {
                     result.dissipatedPower+=drop*v.q;
                     if (v.wave==Wave::sonic || v.wave==Wave::incident)
                         result.constraintPower+=(h-v.head)*v.q;
-                    else if (std::abs(v.head-h)>1.e-7+1.e-12*std::abs(h))
-                        throw std::runtime_error("JRS: total pressure residual");
+                    else {
+                        // Pressure resolution is |dH/d(log A)| times relative
+                        // area resolution. Keep a hard cap even at the wall pole.
+                        const double ulp=2.*std::numeric_limits<double>::epsilon()*std::abs(v.slope);
+                        const double tolerance=1.e-7+1.e-12*std::abs(h)+std::min(ulp,1.e-9*std::abs(h));
+                        if (std::abs(v.head-h)>tolerance)
+                            throw std::runtime_error("JRS: total pressure residual");
+                    }
                 }
                 if (!std::isfinite(result.constraintPower) || !std::isfinite(result.dissipatedPower))
                     throw std::runtime_error("JRS: nonfinite junction work");
