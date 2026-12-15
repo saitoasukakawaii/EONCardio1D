@@ -896,7 +896,7 @@ DirectionalBaseStats CellResidualEvaluator::directionalBaseStats() const noexcep
 }
 CellSpatialDirection CellResidualEvaluator::evaluateDirection(std::span<const double> state,
     std::span<const PortCommand> commands,std::span<const double> direction,
-    std::span<const CellPortCommandDirection> commandDirections,bool freezeFlatMC) {
+    std::span<const CellPortCommandDirection> commandDirections,bool selectNewtonMC) {
     const auto& layout=impl->layout;layout.validateVector(direction);
     if(commandDirections.size()!=commands.size())throw std::invalid_argument("residual command direction shape");
     for(std::size_t j=0;j<commands.size();++j){
@@ -928,7 +928,7 @@ CellSpatialDirection CellResidualEvaluator::evaluateDirection(std::span<const do
         for(std::size_t j=0;j<=n;++j)d.faces[j]={v.A0Interface[j],v.betaInterface[j],v.rho,kind};
         reconstructCellDirections(d.cells,d.material,d.faces,v.dx,
             v.mcReconstruction?ReconstructionKind::mc:ReconstructionKind::legacy,
-            v.isVein()||v.wellBalancedArtery,d.rec,freezeFlatMC);
+            v.isVein()||v.wellBalancedArtery,d.rec,selectNewtonMC);
         for(std::size_t j=0;j<n;++j){
             auto& r=d.rec[j];
             if(!r.directional&&!r.krylovLinear)throw std::runtime_error("discontinuous reconstruction branch has no qualified direction");

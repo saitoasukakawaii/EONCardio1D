@@ -320,6 +320,28 @@ void refineGrid(std::size_t cells, bool cold) {
                     std::max({problem.residualScale()[j], std::abs(a[j]), std::abs(b[j])}),
                     "flat-stencil Newton operator is nonlinear");
 
+            // Exact binary differences (1,3) or (3,1) exercise both
+            // nonzero MC switches. Keep the area plateau and storage state.
+            for (double ratio : {1., 3.}) {
+                auto tied = guess;
+                for (const auto& block : layout.blocks()) {
+                    tied[block.flowOffset + 1] = ratio * 0x1p-27;
+                    tied[block.flowOffset + 2] = 0x1p-25;
+                }
+                const auto ju = problem.newtonJvp(tied, u);
+                const auto jv = problem.newtonJvp(tied, v);
+                const auto jw = problem.newtonJvp(tied, w);
+                for (std::size_t j = 0; j < scales.size(); ++j)
+                    require(std::abs(jw[j] - (ju[j] - 1.7 * jv[j])) <= 1e-11 *
+                        std::max({problem.residualScale()[j], std::abs(ju[j]), std::abs(jv[j])}),
+                        "nonzero MC tie changed Krylov linearity");
+                const auto alternate = problem.solve(tied, scales, residualTolerance, options,
+                    MonolithicPreconditioner::junctionSparseSchur);
+                actualResidual(problem, alternate.nonlinear.x);
+                for (std::size_t j = 0; j < scales.size(); ++j)
+                    require(std::abs(alternate.nonlinear.x[j] - solved.nonlinear.x[j]) <= rootTolerance * scales[j],
+                        "MC tie changed cold-start root");
+            }
             // Retain the previous seeded start solely as a root comparison.
             auto seeded = guess;
             for (const auto& block : layout.blocks()) for (std::size_t j = 0; j < cells; ++j) {

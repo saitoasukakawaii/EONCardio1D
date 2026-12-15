@@ -119,7 +119,7 @@ inline LimitedSlopeDirection limitedSlopeDirection(ScalarDirection dL,ScalarDire
 inline void reconstructCellDirections(std::span<const FaceDirection> cells,
     std::span<const FaceMaterial> material,std::span<const FaceMaterial> faces,
     double dx,ReconstructionKind kind,bool pressureBalanced,
-    std::span<ReconstructedCellDirection> output,bool freezeFlatMC=false){
+    std::span<ReconstructedCellDirection> output,bool selectNewtonMC=false){
     using namespace reconstruction_detail;
     const auto n=cells.size();
     if(!n||n==std::numeric_limits<std::size_t>::max()||material.size()!=n||faces.size()!=n+1||output.size()!=n||
@@ -143,10 +143,23 @@ inline void reconstructCellDirections(std::span<const FaceDirection> cells,
             // MC is zero if either difference vanishes. Select the
             // derivative from the opposite-sign region for every Krylov
             // vector at this base point. Preserve the primal slope.
-            if(freezeFlatMC&&kind==ReconstructionKind::mc&&!first&&!last&&
+            if(selectNewtonMC&&kind==ReconstructionKind::mc&&!first&&!last&&
                (l.v==0.||r.v==0.)){
                 frozen=true;
                 return LimitedSlopeDirection{};
+            }
+            // At a nonzero MC kink, choose the centered branch from
+            // either orientation. Match the native arithmetic exactly.
+            // Near ties and ties between inactive candidates stay guarded.
+            if(selectNewtonMC&&kind==ReconstructionKind::mc&&!first&&!last&&
+               ((l.v>0.&&r.v>0.)||(l.v<0.&&r.v<0.))){
+                const Jet center=.5*(l+r);
+                if((center.v==2.*l.v||center.v==2.*r.v)&&
+                   center.v==mcIncrement(l.v,r.v)&&std::isfinite(center.v)){
+                    frozen=true;
+                    const auto gradient=scalar(center/dx);
+                    return LimitedSlopeDirection{gradient,gradient,gradient};
+                }
             }
             return limitedSlopeDirection(scalar(l),scalar(r),dx,kind,first,last);
         };

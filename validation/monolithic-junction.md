@@ -151,8 +151,7 @@ MonolithicBE::solve uses newtonJvp for this fixed linear selection.
 The strict jvp still rejects a flat stencil. The low-level directional
 API defaults to its original behavior. In the selected mode a frozen
 reconstruction reports smooth=false and directional=false because its
-linear approximation can differ from the one-sided derivative. A second
-field with a nonzero limiter tie still prevents Krylov use. Legacy
+linear approximation can differ from the one-sided derivative. Each field must independently qualify for Krylov use. Legacy
 reconstruction is unchanged. Rebuild native clients with the updated
 evaluator signature and reconstruction result layout.
 
@@ -168,4 +167,27 @@ first converged state against the earlier seeded solve at the existing
 
 These local tests start with uniform states within each vessel and
 distinct vessel pressures. They cover a specific bifurcation and leave
-general nonzero limiter switching and spatial convergence open.
+general switching and spatial convergence open.
+
+## Nonzero MC switches in Newton
+
+For same-sign nonzero differences L and R, the centered candidate
+C = (L + R)/2 can tie an active one-sided bound at L:R = 1:3 or 3:1.
+When C equals both the native increment and either bound exactly in
+floating point, the Newton path takes the centered branch derivative
+(dL + dR)/(2 dx). This choice is symmetric under reflection and depends
+only on the base state. It is a generalized derivative. The strict
+directional path still follows the perturbation at the kink and the
+strict monolithic JVP rejects it. Near ties reported by the selector
+without exact equality remain guarded. The plateau rule is unchanged.
+
+The local check covers both signs, both orientations and opposite
+middle-cell perturbations, using the two outer cells as an independent
+gradient reference. It checks primal faces and nearby inexact ties.
+On the 3, 5 and 8 cell bifurcations, each first step also starts from
+two alternate flow guesses with exact binary differences. All six
+alternate solves must satisfy the same full residual and scaled root
+gates as the committed-state start. The coupled linearity probe checks
+J(u - 1.7 v) against Ju - 1.7 Jv for each guess. Only the original
+committed-state trajectory is published. These startup checks do not
+establish convergence through arbitrary sequences of limiter switches.
