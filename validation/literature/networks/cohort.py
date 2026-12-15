@@ -93,7 +93,18 @@ def run(src, configs, exe, out):
             co = par[4] * par[5] / 60
             scale = co / q[0]
             aorta = par[14] + scale
-            brachial = par[14] + scale * p[links[6]].mean()
+            # Left brachial at 75% of segment 21 (export_pwdb.m).
+            # The partial pressure drop is proportional to integral r(x)^-4 dx.
+            a, b = links[20]
+            u, v_end = r[20], s[20]
+            w = u + 0.75 * (v_end - u)
+            weight = (
+                0.75
+                * (u * u + u * w + w * w)
+                / (u * u + u * v_end + v_end * v_end)
+                * (v_end / w) ** 3
+            )
+            brachial = par[14] + scale * (p[a] + weight * (p[b] - p[a]))
             records.append(
                 [
                     i,
@@ -113,7 +124,17 @@ def run(src, configs, exe, out):
     with (out / "subjects.csv").open("w", newline="") as f:
         w = csv.writer(f)
         w.writerow(
-            ["id", "CO_ml_s", "root_mmHg", "root_ref", "root_delta", "brachial_mmHg", "brachial_ref", "brachial_delta", "max_balance_ml_s"]
+            [
+                "id",
+                "CO_ml_s",
+                "root_mmHg",
+                "root_ref",
+                "root_delta",
+                "brachial_mmHg",
+                "brachial_ref",
+                "brachial_delta",
+                "max_balance_ml_s",
+            ]
         )
         w.writerows(records)
     x = np.asarray(records)

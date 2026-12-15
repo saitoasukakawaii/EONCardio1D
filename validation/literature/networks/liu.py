@@ -10,7 +10,18 @@ import h5py
 import numpy as np
 from scipy.io import loadmat
 
-LABELS = ["RICA", "LICA", "RVA", "LVA", "RACA2", "LACA2", "RMCA2", "LMCA2", "RPCA2", "LPCA2"]
+LABELS = [
+    "RICA",
+    "LICA",
+    "RVA",
+    "LVA",
+    "RACA2",
+    "LACA2",
+    "RMCA2",
+    "LMCA2",
+    "RPCA2",
+    "LPCA2",
+]
 # initialize_model.m, published experimental means. Normalize sources and sinks separately.
 EXPERIMENT = [
     [36, 36, 14, 15, 11, 12, 21, 21, 8, 8],
@@ -26,6 +37,28 @@ HASHES = {
 def percentages(q):
     q = np.abs(np.array(q, dtype=float))
     return np.r_[100 * q[:4] / sum(q[:4]), 100 * q[4:] / sum(q[4:])]
+
+
+def without_cam(b, case, obs):
+    """Author's postprocessed split ratios; this is not a second PDE solve."""
+    q = b.copy()
+    if case == 1:
+
+        def share(name, other):
+            return b[name] / (b[name] + b[other])
+
+        q["RPCA2"] = 0.0
+        q["LPCA2"] = b["BA"] * share("LPCA2", "LPCOA")
+        q["RMCA2"] = b["RICA"] * share("RMCA2", "RACA1")
+        r_aca = b["RICA"] * share("RACA1", "RMCA2")
+        q["RACA2"] = r_aca * share("RACA2", "ACOA")
+        l_mca = b["LICA"] + b["BA"] * share("LPCOA", "LPCA2")
+        q["LMCA2"] = l_mca * share("LMCA2", "LACA1")
+        q["LACA2"] = l_mca * share("LACA1", "LMCA2") + r_aca * share("ACOA", "RACA2")
+    elif case == 2:
+        q["RACA1"] = 0.0
+        q["RMCA2"] = b["RMCA1"]
+    return percentages([q[name] for name in obs])
 
 
 def run(root, exe, out):
@@ -179,6 +212,19 @@ def run(root, exe, out):
             if c == 2:
                 obs[4:6] = [names.index("RACA1"), names.index("LACA1")]
             exp, sim = percentages(EXPERIMENT[c]), percentages(q[obs])
+            if c == 0:
+                baseline = {}
+                for name, value in zip(
+                    names, np.abs(q[:130]) * np.mean(np.abs(pin / inlet))
+                ):
+                    baseline.setdefault(name.upper(), value)
+            no_cam = (
+                without_cam(baseline, c, [names[j].upper() for j in obs]) if c else sim
+            )
+            saved = f[cal["Q_1D"][0, c]][:]
+            if saved.shape != (len(pin), 130) or not np.isfinite(saved).all():
+                raise ValueError("expected a 201 by 130 reference")
+            ref_share = percentages(saved[:, obs].mean(axis=0))
             np.savetxt(
                 out / (condition + ".csv"),
                 np.c_[pin * 0 + data["Pinlet"][::10, 0], np.outer(pin / inlet, q)],
@@ -192,6 +238,10 @@ def run(root, exe, out):
                     labels=[names[j] for j in obs],
                     iterations=iterations,
                     native_pct=sim.tolist(),
+                    without_cam_pct=no_cam.tolist(),
+                    without_cam_mae_pp=float(np.mean(abs(no_cam - exp))),
+                    archived_1d_pct=ref_share.tolist(),
+                    cam_vs_archived_1d_mae_pp=float(np.mean(abs(sim - ref_share))),
                     experiment_pct=exp.tolist(),
                     mae_pp=float(np.mean(abs(sim - exp))),
                     max_pressure_difference=err,

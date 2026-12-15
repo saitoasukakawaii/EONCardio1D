@@ -298,6 +298,10 @@ def generate(root, kind, output, b6, cycles, dx, subject=1, configs=None, waves=
             "rey_87",
         ]
     ]
+    if kind == "pwdb":
+        from pw import observation_sites
+
+        sites = observation_sites(vs)
     spec = dict(
         network_yaml="network.yaml",
         inlet_file="inflow.dat",
@@ -310,7 +314,9 @@ def generate(root, kind, output, b6, cycles, dx, subject=1, configs=None, waves=
     )
     if kind == "reymond":
         spec["reymond_reduced_lv"] = True
-        source = "LV reference constants, normalized double Hill approximation"
+        source = (
+            "Reymond Fig 1B approximate isovolumic trace, Eq 18-20 series resistance"
+        )
         q[:, 1] = 0.0
     output.mkdir(parents=True, exist_ok=False)
     np.savetxt(output / "inflow.dat", q, fmt="%.17g")

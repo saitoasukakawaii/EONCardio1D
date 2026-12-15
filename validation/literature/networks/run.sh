@@ -23,10 +23,10 @@ case "$task" in
     cmp=()
     if [ "$task" = pwdb ]; then
       options=(--configs "$conf" --waves "$pw" --subject "${SUBJECT:-1}")
-      cmp=(--waves "$pw")
+      cmp=(--waves "$pw" --onsets "$input/pwdb_onset_times.csv")
     fi
     scenario="$out/case"
-    python3 "$here/cases.py" "$data" "$task" "$scenario" "$b6" "${options[@]}"
+    python3 "$here/cases.py" "$data" "$task" "$scenario" "$b6" --cycles "${CYCLES:-12}" "${options[@]}"
     if [ "$task" = adan4041 ]; then
       python3 "$here/pulse.py" "$scenario" "$out/startup"
       scenario="$out/startup"
@@ -37,8 +37,24 @@ case "$task" in
     python3 "$here/cohort.py" "$data/PWDB" "$conf" "$build/literature-resistance" "$out" ;;
   liu)
     python3 "$here/liu.py" "$input" "$build/literature-resistance" "$out" ;;
-  closed)
-    python3 "$here/closed.py" "$data/ADAVN2023" "$build/literature-heart" "$out" --steps "${STEPS:-2400}" ;;
+  closed|devices)
+    opt=()
+    if [ "$task" = devices ]; then opt+=(--detailed); fi
+    if [ -n "${HEART_CONFIG:-}" ]; then opt+=(--heart-config "$HEART_CONFIG"); fi
+    python3 "$here/closed.py" "$data/ADAVN2023" "$build/literature-heart" "$out" --steps "${STEPS:-2400}" "${opt[@]}" ;;
+  periodic4041|periodic86|periodic86fix|periodic218)
+    mkdir "$out"
+    num=${task#periodic}
+    python3 "$here/cases.py" "$data" "adan${num%fix}" "$out/case" "$b6"
+    opt=()
+    if [ "$num" != 4041 ]; then
+      python3 -c 'import json,sys,pathlib; d=json.loads((pathlib.Path(sys.argv[1])/"stats.json").read_text()); sys.exit(bool(d["restored_lv"]) != (sys.argv[2]=="86fix"))' "${PMR_TRACE:?supply PMR_TRACE}" "$num"
+      opt+=(--pmr "${PMR_TRACE:?supply pmr86, pmr86fix or pmr218 output directory}")
+    fi
+    python3 "$here/periodic.py" "$data" "$out/case" "$build/literature-transmission" "$out/result" \
+      --divisions "${DIVISIONS:-8}" --harmonics "${HARMONICS:-40}" "${opt[@]}" ;;
+  selftest)
+    python3 "$here/check_extensions.py" "$build/literature-transmission" ;;
   pmr86|pmr218)
     python3 "$here/pmr.py" "$data/PMR" "${task#pmr}" "$out" ;;
   pmr86fix)

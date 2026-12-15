@@ -10,13 +10,13 @@
 python3 -m pip install "numpy>=2.0,<2.4" scipy pyyaml h5py lxml libcellml==0.7.2 scikit-sundae==1.2.0
 cmake -S validation/literature -B build-lit -DCMAKE_BUILD_TYPE=Release \
   -DEONCARDIO0D_SOURCE_DIR="$PWD/../EONCardio0D" -DEONCARDIO0D_NUMERIC_ONLY=ON
-cmake --build build-lit --target literature-published-network literature-heart literature-resistance --parallel 4
+cmake --build build-lit --target literature-published-network literature-heart literature-resistance literature-transmission --parallel 4
 N=validation/literature/networks
 mkdir -p author output
 unzip -q Arterial-Networks.zip -d data
 (cd data && sha256sum -c SHA256SUMS.txt)
 curl -fL https://ndownloader.figshare.com/files/2386684 -o author/Benchmark6_ADAN56.zip
-for f in pwdb_model_configs.csv PWs_csv.zip; do
+for f in pwdb_model_configs.csv pwdb_onset_times.csv PWs_csv.zip; do
   curl -fL "https://zenodo.org/records/3275625/files/$f?download=1" -o "author/$f"
 done
 for f in GeometryData.mat model_params.mat; do
@@ -35,8 +35,31 @@ B6 只需要作者单包，无需其他数据。其余转换使用配套的 Arte
 | closed | ADAVN 全部 4,402 段，每段一个线性 RLC 单元，稀疏后向欧拉与原生 0D 心脏交换血量。16 周期，STEPS=2400 或 4000。输出表 3 的九个指标。三条静脉回流汇合，取 4 m/s 静脉波速、0.01 mmHg·s/mL 回流阻力和总静脉顺应性 146 mL/mmHg。肺循环为初始切线，关闭房室平面项。未实现主动静脉瓣、Starling 电阻、心肌压迫、颅内压反馈、非线性黏弹壁及原文初始充盈量调整。|
 | adan86、adan218 | [PMR 4ac](https://models.physiomeproject.org/workspace/4ac) 的 103、235 个血管模块映射为弹性 1D，B6 统一激励。按 pp_BC_type 取近端 R_T、远端 4 R_T，alpha 为 1。与原始集总闭环配置分开报告。|
 | pmr86、pmr218、pmr86fix | 独立 CellML 参考回放。按 SED-ML 的时长和样本数，用 CVODE 与 SciPy BDF 积分同一生成方程。仅在临时副本中补齐导入组件的单位定义、合并封装和修复接口，记录量纲警告。原 86 模型 u_lv 固定为 0，fix 单独启用原文件注释中的左室压力式。|
-| reymond | [Reymond 2009](https://doi.org/10.1152/ajpheart.00037.2009) 表 2、4、5。采用图示重建拓扑、100 mmHg 参考扩张性、双 Hill 近似的 LV 和理想瓣膜，特征阻抗按中点计算并限制为总阻力的 5% 至 40%。未实现原 Womersley 摩阻、黏弹壁及时变冠脉。诊断表按右侧中点输出最大、最小、时间均值，压力另列脉压。|
-| pwdb、cohort | [PWDB](https://zenodo.org/records/3275625)。SUBJECT 默认为 1，可在 1–4374 中选择。以主动脉根部面积乘速度作入口，等相位闭合。中点等效 Eh 和线性弹性管壁，比较根部和右肱动脉中点与作者采样的压力。cohort 用 HR×SV 和积分锥管阻力在 0D 内核计算全人群稳态均压。|
-| liu | [WithCAM](https://github.com/jw-liu/cerebral-autoregulation-model/tree/67610c4eed0ebb626eac380e9b323df6490b5560)。三种解剖变异，按原程序读取预计算的一维面积，不重算一维流场。每轮阻力更新由原生 0D 计算线性单位响应。采样压力恢复时序后，按来源程序拆分入口与出口归一化，和 initialize_model.m 的实验均值比较。|
+| reymond | [Reymond 2009](https://doi.org/10.1152/ajpheart.00037.2009) 表 2、4、5。采用图示重建拓扑、100 mmHg 参考扩张性、图 1B 手工读取的近似等容弹性曲线、式 18–20 的内阻（κ=0.0005 s/mL）和理想瓣膜，特征阻抗按中点计算并限制为总阻力的 5% 至 40%。未实现原 Womersley 摩阻、黏弹壁及时变冠脉。诊断表按右侧中点输出最大、最小、时间均值，压力另列脉压。|
+| pwdb、cohort | [PWDB](https://zenodo.org/records/3275625)。SUBJECT 默认为 1，可在 1–4374 中选择。以主动脉根部面积乘速度作入口，等相位闭合。中点等效 Eh 和线性弹性管壁，按作者 export_pwdb.m 选择 13 个测点（左肱动脉第 21 段 75%），边界取最近的单元中心。按 500 Hz 及 pwdb_onset_times.csv 的起点偏移对齐压力、流量，不做波形拟合。cohort 用 HR×SV 和积分锥管阻力在 0D 内核计算全人群稳态均压。|
+| liu | [WithCAM](https://github.com/jw-liu/cerebral-autoregulation-model/tree/67610c4eed0ebb626eac380e9b323df6490b5560)。三种解剖变异，按原程序读取预计算的一维面积，不重算一维流场。每轮阻力更新由原生 0D 计算线性单位响应。采样压力恢复时序后，按来源程序拆分入口与出口归一化，和 initialize_model.m 的实验均值、Q_1D 流量分配比较。WithoutCAM 沿用作者的基线分流比例推算。|
 
 如需复核时间常数敏感性，复制 ADAVN2023/model.json，仅把 S1 中两项心室 tau2_over_T 的 3 改为 0.4525（EON 示例 0.362 秒除以周期 0.8 秒），用 closed.py 的 --heart-config 传入。这个变体只用于定位差异，不能替换原附表。
+
+
+## 全网扩展与交叉检查
+
+在上面的构建配置下执行。每次计算指定不存在的目录。周期解支持复用已完成的 PMR 回放。计算 PWDB 瞬态时，配置和波形压缩包外还需要上述起点表。
+
+```bash
+bash "$N/run.sh" selftest data author build-lit unused
+DIVISIONS=16 HARMONICS=64 bash "$N/run.sh" periodic4041 data author build-lit output/s4041
+bash "$N/run.sh" pmr218 data author build-lit output/pmr218
+PMR_TRACE=output/pmr218 bash "$N/run.sh" periodic218 data author build-lit output/s218
+STEPS=4000 bash "$N/run.sh" devices data author build-lit output/devices4000
+for i in 1 2 3 4 5 6; do
+  SUBJECT=$i bash "$N/run.sh" pwdb data author build-lit "output/pw$i"
+done
+```
+
+- periodic4041、periodic86、periodic86fix、periodic218 使用同一套线性频域 1D 算法。C++ 逐段组合传递矩阵，按 EON TerminalLoad 约定计算 RCR 导纳，Python 解稀疏节点方程。守恒检查包括每个频率的复流量残差和直流出入量差。selftest 用独立矩阵指数、锥管积分及瓣膜残差核对。该工具独立于非线性有限体积推进。
+- 4041 以式 3 在参考截面处的导数建模，含对面积前因子的求导和黏性项。采用分段线性端值及逐段血液黏度。输入为 Boileau B6 规定流量与独立 RCR。16 等分及 64 阶时平均入口压 95.06 mmHg。不得与原始 ADAVN 闭环表 3 直接验收。
+- 86 和 218 使用 PMR 最后 1 秒主动脉瓣流量作为规定入口，对照根部压力。PMR_TRACE 指向对应 pmr86、pmr86fix 或 pmr218 输出。原始 86 无射血，保留零激励结果，单独使用 periodic86fix 对照启用注释公式的参考。压力基准不作平移。
+- spectra.npz 数组为从直流到最高阶的单边傅里叶系数，第一维按谐波编号排列。压力以 Pa 计，流量以 m³/s 计，近端流量沿当前定向，节点号从 1 开始。重建 N 点时令 N 大于最高阶的两倍，用 np.fft.irfft(x, n=N, axis=0)*N。segments.csv 按相同段序列出均值。
+- devices 在 closed 的基础上拆分 S7/S8 的 83 个接头并增加 105 个静脉末端储血腔。式 19–23、40–42 的门控量按上一步压差精确推进，流量与全网压力隐式耦合。devices.csv 的列先按 S7 后按 S8，门控和流量各 83 列。肺循环式 24 每个宏步更新指数切线，黏性项用上一步末流量。静脉波速暂取 4 m/s，器件初始全开，面积下限取最大面积的百万分之一，颅内压固定为初始值。未实现全网非线性 1D、动态颅内压、心肌压迫或首 3 s 充盈量调节。HEART_CONFIG 用于指定独立的敏感性配置。
+- PWDB 用作者导出程序的 133.33 Pa/mmHg 还原压力，按各站的速度乘截面积求流量。稳态投影用锥管阻力的解析积分至第 21 段 75% 处。第 1–6 例是 25 至 75 岁六组基线。上一版取右侧中点且未使用各站起始时间的误差应作废。

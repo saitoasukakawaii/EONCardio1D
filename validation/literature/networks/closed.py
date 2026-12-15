@@ -28,7 +28,7 @@ TARGET = {
 }
 
 
-def circuit(src):
+def circuit(src, detailed=False):
     check(
         src / "adavn_vessels.csv",
         "23d14886d2cd4e98ed5be7c89152259910d7e606d48d19157a854c3a1333cbae",
@@ -44,6 +44,12 @@ def circuit(src):
     }
     nodes[3912] = nodes[3934] = nodes[3809]
     n = len(set(nodes.values()))
+    redirect, devices = {}, []
+    if detailed:
+        from venous import split
+
+        redirect, devices = split(src, veins, nodes, n)
+        n += len(devices)
     vessels = []
     cap = np.zeros(n + len(loads))
     deg = Counter(v[k] for v in veins for k in ("first_node", "second_node"))
@@ -51,6 +57,9 @@ def circuit(src):
     factor = 1e-6 / MM  # Pa.s/m3 -> mmHg.s/mL
     for i, v in enumerate(art + veins):
         a, b = [nodes[int(v[k])] for k in ("first_node", "second_node")]
+        if i >= len(art):
+            a = redirect.get((v["source_line"], int(v["first_node"])), a)
+            b = redirect.get((v["source_line"], int(v["second_node"])), b)
         l, r, s = [float(v[k]) for k in ("length_m", "r1_m", "r2_m")]
         rp = (r + s) / 2
         area = math.pi * rp**2
@@ -99,8 +108,31 @@ def circuit(src):
             weight = r**3 / sum(z**3 for _, z in dest)
             ven_weights[j] += cap[n + k] * weight
             vessels.append((n + k, j, 0.85 * R / weight, 0))
-    cap[:n] += remaining * ven_weights / sum(ven_weights)
-    if len(vessels) != 7552 or len(coronary) != 18 or np.min(cap) <= 0:
+    extra = remaining * ven_weights / sum(ven_weights)
+    if detailed:
+        # Section 2.4.5. Separate the 105 peripheral venous reservoirs
+        # from terminal veins by their characteristic impedances.
+        offset = len(cap)
+        venous = sorted(sinks.values())
+        if len({j for j, _ in venous}) != 105:
+            raise ValueError("venous reservoir inventory")
+        remap = {j: offset + i for i, (j, _) in enumerate(venous)}
+        cap = np.r_[cap, [extra[j] for j, _ in venous]]
+        for i in range(4402, len(vessels)):
+            a, b, r, l = vessels[i]
+            if a >= n:
+                vessels[i] = (a, remap[b], r, l)
+        for j, r in venous:
+            vessels.append((remap[j], j, 1040 * 4 / (math.pi * r**2) * factor, 0))
+        if abs(sum(cap[3704:n]) + sum(cap[offset:]) - 146) > 1e-9:
+            raise ValueError("venous compliance budget")
+    else:
+        cap[:n] += extra
+    if (
+        len(vessels) != (7657 if detailed else 7552)
+        or len(coronary) != 18
+        or np.min(cap) <= 0
+    ):
         raise ValueError("bad circuit")
     edges = np.asarray(vessels)
     B = coo_matrix(
@@ -112,25 +144,35 @@ def circuit(src):
     ).tocsr()
     p = np.full(len(cap), 75.0)
     p[3704:n] = 5.0
-    return B, edges[:, 2], edges[:, 3], cap, p, coronary, [nodes[778], nodes[3809]]
+    if detailed:
+        p[offset:] = 5.0
+    network = B, edges[:, 2], edges[:, 3], cap, p, coronary, [nodes[778], nodes[3809]]
+    return (*network, devices) if detailed else network
 
 
-def run(src, exe, out, beats, steps, heart_config=None):
+def run(src, exe, out, beats, steps, heart_config=None, detailed=False):
     if beats < 2 or steps < 400:
         raise ValueError("need at least two beats and 400 steps per beat")
-    B, R, L, C, p, cor, ports = circuit(src)
+    data = circuit(src, detailed)
+    B, R, L, C, p, cor, ports = data[:7]
     dt = 0.8 / steps
     z = 1 / (R + L / dt)
     carry = L / dt * z
     A = diags(C / dt) + B.T @ diags(z) @ B
     lu = splu(A.tocsc())
+    if detailed:
+        from venous import Devices
+
+        devices = Devices(data[7], lu, len(C), dt)
+        endings = []
     q = np.zeros(len(R))
     out.mkdir(parents=True, exist_ok=False)
     history = []
     initial = C @ p
     drift = 0.0
     with subprocess.Popen(
-        [str(exe.resolve()), str(heart_config or src / "model.json")],
+        [str(exe.resolve()), str(heart_config or src / "model.json")]
+        + (["--pulmonary"] if detailed else []),
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         text=True,
@@ -146,7 +188,10 @@ def run(src, exe, out, beats, steps, heart_config=None):
                 initial += prev
             rhs = C * p / dt - B.T @ (carry * q)
             rhs[ports] += [qa, -qv]
-            p = lu.solve(rhs)
+            free = lu.solve(rhs)
+            p = devices.step(p, free) if detailed else free
+            if detailed and i >= (beats - 1) * steps:
+                endings.append(np.r_[(i + 1) * dt, devices.g, devices.q])
             q = carry * q + z * (B @ p)
             if not np.isfinite(p).all():
                 raise RuntimeError("nonfinite pressure")
@@ -197,6 +242,18 @@ def run(src, exe, out, beats, steps, heart_config=None):
             for k, v in metrics.items()
         },
     )
+    if detailed:
+        report["devices"] = devices.report()
+        report["venous_reservoirs"] = 105
+        report["pulmonary"] = "Eq 24 exponential tangent and lagged viscous rate"
+        labels = [f"{x}_{j + 1}" for x in ["gate", "q_ml_s"] for j in range(83)]
+        np.savetxt(
+            out / "devices.csv",
+            endings,
+            delimiter=",",
+            header="time," + ",".join(labels),
+            comments="",
+        )
     (out / "comparison.json").write_text(
         json.dumps(report, indent=2, allow_nan=False) + "\n"
     )
@@ -212,4 +269,5 @@ if __name__ == "__main__":
     cli.add_argument("--beats", type=int, default=16)
     cli.add_argument("--heart-config", type=Path)
     cli.add_argument("--steps", type=int, default=2400)
+    cli.add_argument("--detailed", action="store_true")
     run(**vars(cli.parse_args()))

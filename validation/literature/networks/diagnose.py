@@ -44,7 +44,7 @@ def reymond(d):
     return result
 
 
-def audit(case, raw, waves=None):
+def audit(case, raw, waves=None, onsets=None):
     for name in ["case.yaml", "network.yaml", "inflow.dat"]:
         if (case / name).read_bytes() != (raw / name).read_bytes():
             raise ValueError("input mismatch " + name)
@@ -100,7 +100,11 @@ def audit(case, raw, waves=None):
             max(d["root_P"]) / MM,
         ]
     if meta["case"] == "pwdb" and waves:
-        record["wave_comparison"] = compare(waves, meta["subject"], d)
+        if onsets is None:
+            raise ValueError("PWDB comparison requires published onset times")
+        record["wave_comparison"] = compare(
+            waves, meta["subject"], d, onsets, spec["sites"]
+        )
     if spec.get("reymond_reduced_lv"):
         record["Reymond_tables4_5"] = reymond(d)
     return record
@@ -111,7 +115,8 @@ if __name__ == "__main__":
     for key in ("case", "raw", "report"):
         cli.add_argument(key, type=Path)
     cli.add_argument("--waves", type=Path)
+    cli.add_argument("--onsets", type=Path)
     args = cli.parse_args()
-    record = audit(args.case, args.raw, args.waves)
+    record = audit(args.case, args.raw, args.waves, args.onsets)
     args.report.write_text(json.dumps(record, indent=2, allow_nan=False) + "\n")
     print(record["case"], record["max_volume_error_m3"])

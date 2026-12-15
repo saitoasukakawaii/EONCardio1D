@@ -1,27 +1,35 @@
 #pragma once
 #include <eoncardio1d/LoadedNetwork.hpp>
+#include <array>
+#include <algorithm>
 
 namespace reymond_projection {
 using namespace eon::cardio1d;
-// Reymond 2009 reference parameters. The normalized Senzaki curve is
-// approximated with a double Hill profile with the peak fixed at 340 ms.
+// Reymond et al. (2009), Fig. 1B and Eqs. 18-20. Reduced ideal valves.
 // Units of this reduced LV are mmHg, mL and s. No phase fitting.
 struct LV {
     double volume=190.; // 15 + 14/0.08
-    static double hill(double t) {
-        const double x=std::pow(t/.7,1.9);
-        return x/((1+x)*(1+std::pow(t/1.17,21.9)));
-    }
+    static constexpr double kappa=0.0005; // s/mL
     static double elasticity(double time) {
-        static const double peak=[]{
-            double l=0.,r=2.;
-            for(int i=0;i<80;++i) {
-                const double x=(2*l+r)/3,y=(l+2*r)/3;
-                if(hill(x)<hill(y)) l=x; else r=y;
-            }
-            return (l+r)/2;
-        }();
-        return .08+2.52*hill(std::fmod(time,.8)*peak/.34)/hill(peak);
+        // Approximate trace of E*N on the 1460x509 Fig 1 raster. Abscissae
+        // relative to the 340 ms tick; ordinates relative to the diastolic
+        // plateau. Close the diastolic ends and map the span to [Emin,Emax].
+        struct Point { double x,y; };
+        static constexpr Point profile[]={
+            {800,413},{810,397},{816,391},{829,363},{840,342},{855,311},
+            {875,269},{890,237},{910,196},{930,154},{941,137},{953,122},
+            {964,110},{978,99},{991,91},{999,86},{1022,85},{1029,91},
+            {1035,100},{1042,115},{1050,141},{1060,183},{1070,229},
+            {1080,273},{1090,307},{1100,337},{1110,359},{1120,376},
+            {1130,389},{1140,397},{1150,403},{1160,407},{1180,412},{1200,413}
+        };
+        const double x=800.+222.*std::fmod(time,.8)/.34;
+        const auto p=std::upper_bound(std::begin(profile),std::end(profile),x,
+                         [](double a,Point b){return a<b.x;});
+        if(p==std::end(profile) || p==std::begin(profile))return .08;
+        const auto a=p[-1],b=*p;
+        const double y=std::lerp(a.y,b.y,(x-a.x)/(b.x-a.x));
+        return .08+2.52*(413.-y)/328.;
     }
     Trial advance(CoupledNetwork& net,std::vector<Outlet>& loads,double h) {
         const double e=elasticity(net.time()+h*.5);
@@ -47,7 +55,9 @@ struct LV {
                 // in the pressure impedance to avoid time-lagged ejection.
                 commands[inlet].control=Control::impedance;
                 commands[inlet].value=pressureToSI(lv);
-                commands[inlet].impedance=pressureToSI(.5*h*e)*1e6;
+                // P* is frozen at the beginning-of-step volume for Rint.
+                // Outward flow is negative for ventricular ejection.
+                commands[inlet].impedance=pressureToSI(.5*h*e+kappa*lv)*1e6;
                 r.step=net.trialStep(h,commands);
                 ++r.networkTrials;
             }

@@ -66,8 +66,24 @@ Config model(const YAML::Node& doc) {
     return cfg;
 }
 int main(int argc,char** argv) try {
-    if(argc!=2) throw std::invalid_argument("usage: literature-heart model.json");
-    auto cfg=model(YAML::LoadFile(argv[1]));
+    const bool pulmonary=argc==3 && std::string(argv[2])=="--pulmonary";
+    if(argc!=2 && !pulmonary)
+        throw std::invalid_argument("usage: literature-heart model.json [--pulmonary]");
+    const auto doc=YAML::LoadFile(argv[1]);
+    auto cfg=model(doc);
+    const auto lung=doc["S4_pulmonary_cgs"];
+    double equilibrium[3], reference[3], damping[3];
+    for(int i=0;i<3;++i) {
+        const auto val=[&](const char* key){return lung[key][i].as<double>();};
+        reference[i]=val("V0_cm3");
+        equilibrium[i]=val("E0_dyn_per_cm5")*reference[i]/mm;
+        damping[i]=val("Omega_g_per_s_cm4")/mm;
+        if(pulmonary) {
+            // Eq. 24, initialize at the S4 pressure with zero volume rate.
+            auto& node=cfg.nodes[4+i];
+            node.vinit=reference[i]*std::log(val("p_initial_dyn_per_cm2")/mm/equilibrium[i]);
+        }
+    }
     std::cout<<std::setprecision(17);
     double pa,pv;
     int count;
@@ -79,6 +95,18 @@ int main(int argc,char** argv) try {
     long long index=0;
     while(std::cin>>pa>>pv) {
         cfg.nodes.at(7).pext=pa;cfg.nodes.at(8).pext=pv;
+        if(pulmonary) {
+            // Update the exponential tangent every macro step. Viscous
+            // pressure uses the accepted end flows of the previous step.
+            for(int i=0;i<3;++i) {
+                auto& node=cfg.nodes[4+i];
+                const double v=index?s.v[4+i]:node.vinit;
+                const double rate=index?s.q[i==0?1:3+i]-s.q[4+i]:0.;
+                node.ep=equilibrium[i]*std::exp(v/reference[i])/reference[i];
+                node.v0=v;
+                node.pext=node.ep*reference[i]+damping[i]*rate;
+            }
+        }
         Network net(cfg);
         if(!index) s=net.initial();
         double qa=0.,qv=0.;
