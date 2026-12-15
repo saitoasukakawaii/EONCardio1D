@@ -262,15 +262,19 @@ struct MonolithicStepResult {
     double acceptedDt,nextDt;
     std::size_t retries,newtonIterations,linearIterations;
 };
-inline MonolithicStepResult advanceMonolithicBE(CoupledNetwork& network,MonolithicState& state,
-    double requestedDt,const MonolithicZeroD& zero,const std::vector<StoragePortBinding>& bindings,
-    const Vector& cellScale,const Vector& xScale,const MonolithicStepControl& control,
-    const KrylovOptions& options={},MonolithicPreconditioner pc=MonolithicPreconditioner::cellJacobi){
+inline double initialMonolithicDt(const CoupledNetwork& network,double requestedDt,
+    const MonolithicStepControl& control){
     if(!std::isfinite(requestedDt)||!std::isfinite(control.minDt)||!std::isfinite(control.maxDt)||
        control.minDt<=0.||control.maxDt<control.minDt||requestedDt<control.minDt)
         throw std::invalid_argument("invalid monolithic step bounds");
     if(network.hasTrial())throw std::logic_error("pending trial before monolithic advance");
-    double h=std::min(requestedDt,control.maxDt);
+    return std::min(requestedDt,control.maxDt);
+}
+inline MonolithicStepResult advanceMonolithicBE(CoupledNetwork& network,MonolithicState& state,
+    double requestedDt,const MonolithicZeroD& zero,const std::vector<StoragePortBinding>& bindings,
+    const Vector& cellScale,const Vector& xScale,const MonolithicStepControl& control,
+    const KrylovOptions& options={},MonolithicPreconditioner pc=MonolithicPreconditioner::cellJacobi){
+    double h=initialMonolithicDt(network,requestedDt,control);
     for(std::size_t retries=0;;++retries){
         MonolithicBE problem(network,state,h,zero,bindings,cellScale);
         AnalyticNewtonResult solved;

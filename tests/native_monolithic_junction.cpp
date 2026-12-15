@@ -1,4 +1,4 @@
-#include "eoncardio1d/MonolithicBE.hpp"
+#include "eoncardio1d/MonolithicAdaptiveBE.hpp"
 #include <eoncardio0d/experimental/residual_network.hpp>
 #include <yaml-cpp/yaml.h>
 #include <array>
@@ -409,6 +409,100 @@ void refineGrid(std::size_t cells, bool cold) {
               << " max_inventory_drift_ml=" << maxDefect << " PASS\n";
 }
 
+void adaptiveError() {
+    auto cfg = config(Topology::bifurcation);
+    for (std::size_t i = 0; i < 3; ++i) {
+        cfg["network"][i]["M"] = 3;
+        cfg["network"][i]["Pinit"] = 3900. - 40. * i;
+    }
+    CoupledNetwork net(cfg);
+    auto reference = net.cloneCommitted();
+    const auto zero = model();
+    const auto initial = zero.initial();
+    MonolithicState state{initial.time_s, initial.x}, original = state;
+    const auto before = net.checkpointCommitted();
+    const auto n = net.cellResidualLayout().size();
+    Vector cells(n, 1e-5), scales(n + state.x.size(), 10.);
+    std::fill_n(scales.begin(), n, 1e-5);
+    const auto adapter = residualNetworkAdapter(zero, [](double, const Vector&) { return true; });
+    const std::vector<StoragePortBinding> ports{
+        storagePort(zero, 1, "a"), storagePort(zero, 3, "b"), storagePort(zero, 4, "b")};
+    constexpr auto pc = MonolithicPreconditioner::junctionSparseSchur;
+    KrylovOptions options;
+    options.relativeLinearTolerance = 1e-8;
+    MonolithicTolerances tol{scales, Vector(scales.size(), 1e-6)};
+    for (auto& x : tol.absolute) x *= 1e-6;
+    auto advance = [&](MonolithicStepControl bounds) {
+        return advanceAdaptiveMonolithicBE(net, state, 1e-3, adapter, ports, cells, scales,
+            bounds, tol, options, pc);
+    };
+    auto unchanged = [&] {
+        require(net.checkpointCommitted() == before && !net.hasTrial() && state.time == original.time &&
+            state.x == original.x, "estimator leaked scratch state");
+    };
+    tol.absolute.back() = 0.;
+    bool invalid = false;
+    try { advance({1e-8, 1e-3}); } catch (const std::invalid_argument&) { invalid = true; }
+    require(invalid, "zero absolute tolerance");
+    unchanged();
+    tol.absolute.back() = scales.back() * 1e-6;
+    for (const auto bounds : {MonolithicStepControl{1e-8, 1e-3, 0}, MonolithicStepControl{1e-3, 1e-3}}) {
+        bool rejected = false;
+        try { advance(bounds); } catch (const MonolithicAccuracyError&) { rejected = true; }
+        require(rejected, "inaccurate step accepted");
+        unchanged();
+    }
+    auto smaller = net.cloneCommitted();
+    auto smallState = state;
+    const auto result = advance({1e-8, 1e-3, 12});
+    const auto& step = result.accepted;
+    require(result.errorRejections > 0 && step.retries == result.errorRejections &&
+        step.nextDt <= step.acceptedDt && result.errorRatio <= 1., "adaptive control");
+    auto halves = reference->cloneCommitted();
+    auto z = original;
+    auto fixed = [&](CoupledNetwork& network, MonolithicState& current, double h) {
+        MonolithicBE problem(network, current, h, adapter, ports, cells);
+        const auto root = problem.solve(problem.previous(), scales, residualTolerance, options, pc);
+        problem.accept(network, current, root.nonlinear.x);
+    };
+    auto pack = [](const CoupledNetwork& network, const MonolithicState& current) {
+        auto x = network.committedCellState();
+        x.insert(x.end(), current.x.begin(), current.x.end());
+        return x;
+    };
+    const auto start = pack(*reference, original);
+    fixed(*reference, original, step.acceptedDt);
+    fixed(*halves, z, step.acceptedDt / 2);
+    fixed(*halves, z, step.acceptedDt / 2);
+    require(net.checkpointCommitted() == reference->checkpointCommitted() && !net.hasTrial() &&
+        state.x == original.x && state.time == z.time && step.step.endTime == state.time,
+        "adaptive step did not publish the full BE solution");
+    const auto full = pack(net, state), fine = pack(*halves, z);
+    Vector ratios;
+    for (std::size_t k = 0; k < full.size(); ++k)
+        ratios.push_back(std::abs(full[k] - fine[k]) /
+            (0.5e-6 * (scales[k] + std::max(std::abs(start[k]), std::abs(full[k])))));
+    const auto worst = std::max_element(ratios.begin(), ratios.end());
+    require(*worst > 0. && std::abs(*worst - result.errorRatio) < 1e-12 &&
+        std::size_t(worst - ratios.begin()) == result.limitingComponent, "error ratio mismatch");
+    const auto reduced = advanceAdaptiveMonolithicBE(*smaller, smallState, step.acceptedDt / 2,
+        adapter, ports, cells, scales, {1e-8, 1e-3}, tol, options, pc);
+    const double order = std::log2(result.errorRatio / reduced.errorRatio);
+    require(!reduced.accepted.retries && order > 1.8 && order < 2.2, "BE local error order");
+    // Make a single 0D storage volume control the next step at nonzero time.
+    const auto volume = n + zero.dof("V_a");
+    tol.absolute.assign(scales.size(), 1.);
+    tol.relative.assign(scales.size(), 0.);
+    tol.absolute[volume] = 1e-4;
+    const auto storage = advance({1e-8, 1e-3, 12});
+    require(storage.limitingComponent == volume && storage.errorRatio > 0. &&
+        storage.accepted.step.startTime == original.time && net.time() == state.time,
+        "0D storage tolerance did not control step");
+    std::cout << "adaptive order=" << order << " volume_ratio=" << storage.errorRatio << '\n';
+    std::cout << "adaptive retries=" << step.retries << " dt=" << step.acceptedDt
+        << " ratio=" << result.errorRatio << " component=" << result.limitingComponent << '\n';
+}
+
 void stepRetry() {
     auto cfg = config(Topology::bifurcation);
     for (std::size_t i = 0; i < 3; ++i) {
@@ -487,6 +581,7 @@ void refinement() {
 } // namespace
 
 int main() try {
+    adaptiveError();
     stepRetry();
     refinement();
     Summary total;
