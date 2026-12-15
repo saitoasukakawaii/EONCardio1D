@@ -57,8 +57,9 @@ bool checkVessels(const YAML::Node &config, const std::vector<NetNode> &NetNodeL
 
         int InletNodeNum=0, OutletNodeNum=0;
         int BifNodeSize=0, ConjunctionNodeNum=0;
-        int TrifNodeSize=0, MergeNodeNum=0;
+        int TrifNodeSize=0, MergeNodeNum=0, confluences=0;
         for(size_t i=0;i<NetNodeLists.size();++i){
+            if(NetNodeLists[i].nodeType==NodeBase::CONFLUENCE) ++confluences;
             if(NetNodeLists[i].nodeType==NodeBase::INLET) InletNodeNum++;
             if(NetNodeLists[i].nodeType==NodeBase::OUTLET) OutletNodeNum++;
             if(NetNodeLists[i].nodeType==NodeBase::BIFURCATIONS) BifNodeSize++;
@@ -69,6 +70,7 @@ bool checkVessels(const YAML::Node &config, const std::vector<NetNode> &NetNodeL
         vesselFile << "Inlet node number: " << InletNodeNum << "\n";
         vesselFile << "Outlet node number: " << OutletNodeNum << "\n";
         vesselFile << "Bifurcation node number: " << BifNodeSize << "\n";
+        if(confluences) vesselFile << "Four-vessel confluences: " << confluences << "\n";
         vesselFile << "Merge node number: " << MergeNodeNum << "\n";
         vesselFile << "Conjunction node number: " << ConjunctionNodeNum << "\n";
         vesselFile << "Trifurcation node number: " << TrifNodeSize << "\n\n";

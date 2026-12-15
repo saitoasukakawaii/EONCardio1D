@@ -1,6 +1,6 @@
 # EONCardio1D（原 HEART-TFBLAB 1D 血流动力学求解程序）
 
-[上臂与腕部袖带加压](docs/cuff.md)支持局部外压、连续充放气、共享气囊及受压段血量守恒检查。
+[上臂与腕部袖带加压](docs/cuff.md)支持局部外压、连续充放气、共享气囊及受压段血量守恒检查。参见[节点黎曼求解与 0D–1D 闭环](docs/junction-riemann.md)。
 
 新增独立 C++ 链接库 `EON::Cardio1D` 和外部压力/流量端口；原命令行 `HREATS-TFBLAB` 及原算例继续保留。详见 [耦合接口](docs/coupling.md) 与 [本次验证状态](docs/coupling-validation.md)。耦合 v2 已增加全网络响应、宏步事务、历史变量和可选 0D 适配器。详见 [COUPLE1D-06～15 开发与验收状态](docs/coupling-v2.md)。独立测试已通过，完整网络与联合计算待依赖齐备后验证。v4 已通过真实 EONCardio0D 后向欧拉双端口解析桥接测试及新版事务驱动 GitHub CI，详见 [v4 验收记录](docs/coupling-v4.md)。
 ## 依赖
