@@ -1,6 +1,7 @@
 #pragma once
 #include "Artery.h"
 #include "ConfigValue.h"
+#include "CuffWindow.hpp"
 #include <numeric>
 
 namespace eon::cardio1d {
@@ -10,6 +11,7 @@ namespace eon::cardio1d {
 class CuffDriver {
     struct Segment {
         Artery* vessel;
+        std::size_t id;
         std::vector<double> transfer;
         double reference_ml;
         double initial_ml = 0, net_ml = 0;
@@ -23,11 +25,16 @@ class CuffDriver {
     };
     std::vector<Segment> segments_;
     cuff::Protocol protocol_{};
+    bool monitor_=false;
 
 public:
     CuffDriver(const YAML::Node& cfg, const std::vector<Artery*>& vessels) {
         const auto p = cfg["Cuff"];
-        if (!p) return;
+        monitor_=configValue(cfg["solver"],"cuffMonitor",false,"solver");
+        if (!p) {
+            if (monitor_) throw std::invalid_argument("solver.cuffMonitor requires Cuff");
+            return;
+        }
         if (!p.IsMap()) throw std::invalid_argument("Cuff must be a map");
         const std::set<std::string> keys{"start_s","inflate_s","hold_s","deflate_s","peak_mmhg","air_ml"};
         for (const auto& it : p)
@@ -44,7 +51,7 @@ public:
             const double edge = configValue(cfg["network"][i],"edge_fraction",0.,v->name);
             if (!(edge >= 0 && edge <= 0.5) || (edge > 0 && (v->M-1)*edge < 2))
                 throw std::invalid_argument("Cuff edge must span at least two cell intervals and at most half the segment");
-            Segment s{v,{},0.};
+            Segment s{v,i+1,{},0.};
             for (int j=0; j<v->M; ++j) {
                 const double distance = std::min(j,v->M-1-j);
                 const double x = edge == 0 ? 1. : std::min(1.,distance/((v->M-1)*edge));
@@ -59,6 +66,24 @@ public:
 
     bool enabled() const { return !segments_.empty(); }
     const cuff::Protocol& protocol() const { return protocol_; }
+    bool monitored() const { return monitor_; }
+    void beginWindow(CuffWindow& window) const {
+        window.nodes.clear();
+        window.segments.clear();
+        for (const auto& s : segments_) {
+            const auto& v=*s.vessel;
+            const auto k=std::size_t(v.M/2);
+            window.segments.push_back({s.id,k,v.Aold[k]});
+        }
+    }
+    void sampleWindow(CuffWindow& window,double end,double dt) const {
+        for (std::size_t j=0;j<segments_.size();++j) {
+            const auto& v=*segments_[j].vessel;
+            auto& sample=window.segments.at(j);
+            const auto k=sample.cell;
+            sample.sample(end,dt,v.Aold[k],v.A0[k],v.cuff.wall.pressure(v.Aold[k]/v.A0[k]),v.Qold[k]);
+        }
+    }
     double displacement() const {
         double ml = 0;
         for (const auto& s : segments_)

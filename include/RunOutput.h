@@ -4,6 +4,8 @@
 #include <string_view>
 #include <vector>
 #include "Artery.h"
+#include "eoncardio1d/CuffWindow.hpp"
+#include <fstream>
 
 // Stage in each destination filesystem so individual renames stay local.
 class RunFiles {
@@ -38,3 +40,12 @@ public:
     void finish();
 };
 #endif
+
+class CuffOutput {
+    std::ofstream nodes, segments;
+    double start=0.;
+public:
+    void open(const std::filesystem::path& directory);
+    void write(const eon::cardio1d::CuffWindow& window,double end,double pressureMmHg);
+    void finish();
+};

@@ -608,6 +608,8 @@ StepResult CoupledNetwork::trialImpl(double dt, std::span<const PortCommand> com
         result.ports.resize(i.ports.size());
         result.valves.resize(i.valves.size());
         result.stenoses.resize(i.stenoses.size());
+        auto* monitor=i.cuff->monitored()?&result.cuffWindow:nullptr;
+        if (monitor) i.cuff->beginWindow(*monitor);
         double limit=i.acceptedDt;
         while (i.trial->next.tstart<target) {
             auto& next=i.trial->next;
@@ -638,7 +640,7 @@ StepResult CoupledNetwork::trialImpl(double dt, std::span<const PortCommand> com
                     }
                 }
                 solveNodesInTeam(i.plan->data(),i.nodes,next,{},true,i.legacyActive);
-                i.junctions->advance(h,result.junctions);
+                i.junctions->advance(h,result.junctions,end-.5*h,monitor);
                 if(i.conservativeJunctions)refineInternalNodes(*i.plan,i.nodes);
                 auditInternalNodes(*i.plan,i.nodes,h,i.clock.CFL);
                 for(std::size_t k=0;k<i.stenoses.size();++k) {
@@ -704,6 +706,7 @@ StepResult CoupledNetwork::trialImpl(double dt, std::span<const PortCommand> com
             if (i.cuff->enabled()) {
                 result.cuffPressureMmHg=i.cuff->apply(end);
                 result.cuffDisplacementMl=i.cuff->displacement();
+                if (monitor) i.cuff->sampleWindow(*monitor,end,h);
             }
             limit=i.limit(); ++result.substeps;
         }

@@ -246,6 +246,13 @@ int main(int argc, char *argv[]) try {
     std::filesystem::create_directories(results);
     for (auto* v : view) v->openAdios();
 #endif
+    CuffOutput cuffOutput;
+    eon::cardio1d::CuffWindow cuffWindow;
+    auto* monitor=cuff.monitored()?&cuffWindow:nullptr;
+    if (monitor) {
+        cuffOutput.open(results);
+        cuff.beginWindow(*monitor);
+    }
     std::ofstream cuffLog;
     double maxCuffResidual = 0;
     if (cuff.enabled()) {
@@ -280,7 +287,7 @@ int main(int argc, char *argv[]) try {
             if (cuff.enabled()) cuff.apply(timeInfo.tstart - 0.5*timeInfo.dt);
             plan.advanceOneStepChecked(timeInfo.dt, [&] {
                 solveNodesInTeam(artery,NetNodeLists,timeInfo,{},true);
-                junctions.advance(timeInfo.dt,jrs);
+                junctions.advance(timeInfo.dt,jrs,timeInfo.tstart-.5*timeInfo.dt,monitor);
             });
             plan.validateState(timeInfo);
             if (cuff.enabled()) maxCuffResidual = std::max(maxCuffResidual,cuff.recordBalance(timeInfo.dt));
@@ -304,6 +311,14 @@ int main(int argc, char *argv[]) try {
         }
 
         const double cuffPressure = cuff.enabled() ? cuff.apply(timeInfo.tstart) : 0.;
+        if (monitor) {
+            cuff.sampleWindow(*monitor,timeInfo.tstart,timeInfo.dt);
+            // Cover the entire transient, including any incomplete final interval.
+            if (timeInfo.step%timeInfo.outputNstep==0 || timeInfo.cycle==timeInfo.cycles) {
+                cuffOutput.write(*monitor,timeInfo.tstart,cuffPressure);
+                cuff.beginWindow(*monitor);
+            }
+        }
         if (complete && timeInfo.cycle < timeInfo.cycles && view.front()->trackC0D)
             for (auto* v : view) v->updateC0D();
         if (timeInfo.cycle >= timeInfo.outputCycles && timeInfo.step % timeInfo.outputNstep == 0) {
@@ -336,6 +351,7 @@ int main(int argc, char *argv[]) try {
     output.finish();
 #endif
     if (cuff.enabled()) cuffLog.close();
+    if (monitor) cuffOutput.finish();
     if (junctions.enabled()) {
         std::ofstream report;
         report.exceptions(std::ios::badbit | std::ios::failbit);

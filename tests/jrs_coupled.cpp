@@ -23,6 +23,7 @@ void multiway(int parents,int daughters) {
     auto trial=network.trialWindow(.03,commands,.7);
     require(trial.junctions.solves==trial.substeps && trial.junctions.shocks>0 &&
             trial.junctions.maxImbalance<1e-13 && std::abs(trial.volumeResidual)<1e-15,"multiway imbalance");
+    require(trial.cuffWindow.nodes.empty() && trial.cuffWindow.segments.empty(),"monitor enabled by default");
     network.rollback();
 }
 
@@ -37,6 +38,7 @@ int main(int argc,char** argv) try {
     net[1]["edge_fraction"]=0.;
     for(auto v:net) v["M"]=8;
     cfg["Cuff"]=YAML::Load("{start_s: 0, inflate_s: 0.25, hold_s: 0.05, deflate_s: 0.25, peak_mmhg: 150, air_ml: 180}");
+    cfg["solver"]["cuffMonitor"]=true;
     CoupledNetwork one(cfg);
     require(!one.supportsCellResidual() && !one.supportsLocalTime(),"unsupported JRS algorithm exposed");
 
@@ -56,6 +58,15 @@ int main(int argc,char** argv) try {
         q=s.nonlinear.x;
         const auto& a=s.distributed;
         require(a.junctions.solves==2*a.substeps && a.junctions.maxImbalance<1e-13,"inactive JRS or imbalance");
+        const auto& monitor=a.cuffWindow;
+        require(monitor.nodes.size()==2 && monitor.segments.size()==1,"missing trial monitor");
+        for(const auto& node:monitor.nodes)
+            require(node.stats.solves==a.substeps && node.lastMidpoint>=a.startTime &&
+                    node.lastMidpoint<=a.endTime,"monitor leaked from another trial");
+        const auto& segment=monitor.segments.front();
+        require(segment.cell==4 && segment.vessel==2 && segment.compressedSeconds>=0 &&
+                segment.compressedSeconds<=.001+1e-14,"bad cuff window");
+        if(step==274) require(segment.ptmMmHg<0 && segment.compressedSeconds>.00099,"missing compression");
         require(one.time()==zero.time(),"time mismatch");
         peak=std::max(peak,a.cuffPressureMmHg);
         moved=std::max(moved,std::abs(a.cuffDisplacementMl));
@@ -73,7 +84,10 @@ int main(int argc,char** argv) try {
             for(auto* v:{clone.get(),&restart,&one}) {
                 auto repeat=v->trialWindow(.001,flows,.7);
                 require(repeat.cuffPressureMmHg==test.cuffPressureMmHg && repeat.volumeAfter==test.volumeAfter &&
-                        repeat.ports[0].meanPressure==test.ports[0].meanPressure,"inflated restart divergence");
+                        repeat.ports[0].meanPressure==test.ports[0].meanPressure &&
+                        repeat.cuffWindow.nodes.at(0).peakPa==test.cuffWindow.nodes.at(0).peakPa &&
+                        repeat.cuffWindow.segments.at(0).peakRadialVelocity==
+                            test.cuffWindow.segments.at(0).peakRadialVelocity,"inflated restart divergence");
                 v->rollback();
             }
         }
