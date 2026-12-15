@@ -192,12 +192,12 @@ public:
     const std::vector<PortInfo>& ports() const noexcept;
     CellSpatialRhs evaluate(std::span<const double> state,
                             std::span<const PortCommand> commands);
-    // With freezeFlatMC, use a fixed zero MC slope derivative at zero differences.
+    // With selectNewtonMC, select fixed derivatives at zero differences and exact active MC ties.
     // Analytic active-branch spatial direction; same immutable geometry.
     // Throws on discontinuous branches or inconsistent native primal states.
     CellSpatialDirection evaluateDirection(std::span<const double> state,
         std::span<const PortCommand> commands,std::span<const double> direction,
-        std::span<const CellPortCommandDirection> commandDirections,bool freezeFlatMC=false);
+        std::span<const CellPortCommandDirection> commandDirections,bool selectNewtonMC=false);
     // Exact-key cache is scoped to this nonreentrant evaluator.
     DirectionalBaseStats directionalBaseStats() const noexcept;
     // Local pressure-controlled port columns in ports() order, using the

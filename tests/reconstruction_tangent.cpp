@@ -152,9 +152,29 @@ void flatMC(){
           fixed.left.dArea==cells[1].dArea&&fixed.right.dFlow==cells[1].dFlow,"flat MC selection");
     cells[2].flow=1e-7;
     check(middle(true).krylovLinear&&middle(true).flowGradient.derivative==0.,"one-sided plateau");
-    // Exact binary increments give a nonzero 2L=(L+R)/2 tie in flow.
-    cells[1].flow=0x1p-24;cells[2].flow=0x1p-22;
-    check(!middle(true).krylovLinear,"flat area masked nonzero flow tie");
+    // Check the centered derivative against an independent difference
+    // of the two outer probes. The middle probe must cancel.
+    for (double sign : {-1.,1.}) for (double ratio : {1.,3.}) {
+        cells[1].flow=sign*ratio*0x1p-24;
+        cells[2].flow=sign*0x1p-22;
+        for (double d : {-1.,1.}) {
+            cells[0].dFlow=-0x1p-28;
+            cells[1].dFlow=d*0x1p-23;
+            cells[2].dFlow=0x1p-26;
+            const auto raw=middle(false),selected=middle(true);
+            check(!raw.smooth&&raw.directional&&!raw.krylovLinear,"strict MC tie");
+            check(!selected.smooth&&!selected.directional&&selected.krylovLinear,
+                  "Newton MC tie classification");
+            check(selected.flowGradient.value==sign*0x1p-23&&
+                  selected.flowGradient.derivative==.5*(cells[2].dFlow-cells[0].dFlow),
+                  "centered MC gradient");
+            check(selected.left.flow==raw.left.flow&&selected.right.flow==raw.right.flow,
+                  "MC selection changed primal faces");
+        }
+        const double saved=cells[2].flow;
+        cells[2].flow=saved*(1.+4.*std::numeric_limits<double>::epsilon());
+        check(!middle(true).krylovLinear,"near tie silently accepted");
+    }
 }
 int main()try{
     flatMC();
