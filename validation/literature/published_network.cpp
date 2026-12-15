@@ -1,6 +1,7 @@
 // LITVAL-02–08/11: generic open-loop elastic 1D/RCR benchmark driver.
 // The input must be authored from audited published data. No inferred mapping.
 #include <eoncardio1d/LoadedNetwork.hpp>
+#include "networks/ventricle.hpp"
 #include <yaml-cpp/yaml.h>
 #include <algorithm>
 #include <cmath>
@@ -21,6 +22,9 @@ int main(int argc,char** argv) try {
     const int cycles=spec["cycles"].as<int>(),samples=spec["samples_per_cycle"].as<int>();
     const double cfl=spec["cfl_fraction"].as<double>();
     const bool absorbing=spec["boundary"].as<std::string>()=="absorbing";
+    const bool lv=spec["reymond_reduced_lv"].as<bool>(false);
+    if(lv && (absorbing || std::abs(period-.8)>1e-12))throw std::invalid_argument("reduced LV requires 0.8s and RCR");
+    reymond_projection::LV heart;
     if(!std::isfinite(period)||period<=0||cycles<1||cycles>200||samples<20||samples>100000||
        !std::isfinite(cfl)||cfl<=0||cfl>1||(!absorbing&&spec["boundary"].as<std::string>()!="rcr")||
        (absorbing&&cycles!=1))throw std::invalid_argument("invalid benchmark controls");
@@ -120,7 +124,7 @@ int main(int argc,char** argv) try {
                         if(ports[i].end==End::inlet)vin-=s.ports[i].outwardVolume;else vout+=s.ports[i].outwardVolume;
                     net.commit();
                 }else{
-                    const auto s=advanceLoadedNetworkDirect(net,loads,h,input);
+                    const auto s=lv?heart.advance(net,loads,h):advanceLoadedNetworkDirect(net,loads,h,input);
                     std::size_t k=0;
                     for(std::size_t i=0;i<ports.size();++i)
                         if(ports[i].end==End::inlet)vin-=s.step.ports[i].outwardVolume;

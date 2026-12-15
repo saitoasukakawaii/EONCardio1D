@@ -14,7 +14,7 @@ ADAN=[('AorticArchI','aortic_arch_I'),('ThoAortaIII','thoracic_aorta_III'),('Abd
 
 def sha(b):return hashlib.sha256(b).hexdigest()
 class Archive:
-    def __init__(self,path):
+    def __init__(self,path,*,adan56_only=False):
         self.path=path;self.files={};self.hash=sha(path.read_bytes())
         with zipfile.ZipFile(path) as z:
             if sum(i.file_size for i in z.infolist())>512*1024**2:raise ValueError('archive exceeds size limit')
@@ -29,7 +29,10 @@ class Archive:
                 i,m=match[0];key=(int(m[1]),'/'.join(parts[i+1:]))
                 if key in self.files:raise ValueError('duplicate benchmark member')
                 self.files[key]=(info.filename,z.read(info))
-        if set(b for b,_ in self.files)!=set(range(1,7)):raise ValueError('expected all six benchmark folders')
+        if adan56_only:
+            if hashlib.md5(path.read_bytes()).hexdigest()!='efc12fc1e155c781f32b6fc12aed9769' or {b for b,_ in self.files}!={6}:
+                raise ValueError('expected Figshare 2386684, ADAN56 v1')
+        elif set(b for b,_ in self.files)!=set(range(1,7)):raise ValueError('expected all six benchmark folders')
     def raw(self,b,n):return self.files[b,n][1]
     def arr(self,b,n,cols,*,reference_dg=False):
         a=np.loadtxt(io.BytesIO(self.raw(b,n)),ndmin=2)

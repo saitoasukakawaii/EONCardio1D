@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <limits>
 #include <stdexcept>
 
 namespace eon::cardio1d {
@@ -129,7 +130,23 @@ PortSample solveImpedancePort(End end,double intercept,double impedance,double i
                 if(std::abs(b.f)<std::abs(a.f)){a=b;accepted=true;break;}
             } catch(const std::runtime_error&) {}
         }
-        if(!accepted)throw std::runtime_error("impedance Newton line search failed");
+        if(!accepted) {
+            // High distal impedance amplifies the last bit lost in w-I(A).
+            // At a representable root recover Q from the affine load instead.
+            // Require BOTH pressure and characteristic closure, without relaxing
+            // the pressure tolerance or accepting a different subcritical branch.
+            if(impedance>0.) {
+                const double q=(a.p-intercept)/impedance, u=q/a.a;
+                const double roundoff=16*std::numeric_limits<double>::epsilon()*
+                    std::max({a.c,std::abs(w),std::abs(invariant(a.a))});
+                const double tangent=-rho*a.c*a.c/(a.a*(a.c-u));
+                if(std::isfinite(q) && std::abs(u)<a.c && std::isfinite(tangent) &&
+                   std::isfinite(roundoff) && std::abs(u-a.u)<=roundoff &&
+                   std::abs(a.p-intercept-impedance*q)<=tolerance)
+                    return {a.a,a.p,q,a.c,tangent};
+            }
+            throw std::runtime_error("impedance Newton line search failed");
+        }
     }
     throw std::runtime_error("impedance Newton iteration limit");
 }
