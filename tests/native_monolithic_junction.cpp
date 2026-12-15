@@ -409,7 +409,7 @@ void refineGrid(std::size_t cells, bool cold) {
               << " max_inventory_drift_ml=" << maxDefect << " PASS\n";
 }
 
-void adaptiveInterval() {
+void adaptiveInterval(bool tiny) {
     auto cfg = config(Topology::bifurcation);
     for (std::size_t i = 0; i < 3; ++i) {
         cfg["network"][i]["M"] = 3;
@@ -432,8 +432,8 @@ void adaptiveInterval() {
     options.relativeLinearTolerance = 1e-8;
     MonolithicTolerances tol{scales, Vector(scales.size(), 1e-6)};
     for (auto& x : tol.absolute) x *= 1e-6;
-    const Vector stops{4.1e-5, 4.15e-5, 8.3e-5, 1.21e-4};
-    const MonolithicStepControl bounds{1e-6, 1e-3, 12};
+    const Vector stops{4.1e-5, tiny ? 4.1005e-5 : 4.15e-5, 8.3e-5, 1.21e-4};
+    const MonolithicStepControl bounds{tiny ? 1e-8 : 1e-6, 1e-3, 12};
     const auto layout = net.cellResidualLayout();
     const auto va = zero.dof("V_a"), vb = zero.dof("V_b"), ledger = zero.dof("external_net_ml");
     auto inventory = [&](const CoupledNetwork& network, const MonolithicState& z) {
@@ -476,6 +476,38 @@ void adaptiveInterval() {
     require(failed && !checkpoint.empty() && interrupted->checkpointCommitted() == checkpoint &&
         !interrupted->hasTrial() && partial.x == saved.x && partial.time == stops.front(),
         "model error changed last accepted endpoint");
+    if (tiny) {
+        CoupledNetwork restart(cfg);
+        restart.restoreCommitted(checkpoint);
+        const double h = stops[1] - stops[0];
+        MonolithicBE shifted(restart, saved, h, adapter, ports, cells,
+            ZeroDCoordinates::differentialIncrements);
+        const auto root = shifted.solve(shifted.previous(), scales, residualTolerance, options, pc);
+        const auto& candidate = root.nonlinear.x;
+        const auto physical = shifted.physicalState(candidate);
+        const double residual = actualResidual(shifted, candidate);
+        auto corrupt = candidate;
+        const double ulp = std::nextafter(physical[n + va], INFINITY) - physical[n + va];
+        corrupt[n + va] += .25 * ulp;
+        if (shifted.physicalState(corrupt) != physical) corrupt[n + va] = candidate[n + va] - .25 * ulp;
+        require(shifted.physicalState(corrupt) == physical, "sub-ulp perturbation changed rounded volume");
+        bool rejectedIncrement = false;
+        try { shifted.accept(restart, saved, corrupt); }
+        catch (const std::runtime_error& e) {
+            rejectedIncrement = std::string(e.what()) == "monolithic residual gate failed";
+        }
+        require(rejectedIncrement && !restart.hasTrial() && restart.checkpointCommitted() == checkpoint &&
+            saved.x == partial.x && saved.time == partial.time, "sub-ulp storage error escaped residual gate");
+        const auto recovered = advanceAdaptiveMonolithicBE(restart, saved, h, adapter, ports,
+            cells, scales, {h, h, 0}, tol, options, pc);
+        require(recovered.usedIncrements && !recovered.accepted.retries && saved.time == stops[1] &&
+            restart.time() == saved.time && !restart.hasTrial() &&
+            saved.x == Vector(physical.begin() + n, physical.end()) &&
+            restart.committedCellState() == Vector(physical.begin(), physical.begin() + n),
+            "roundoff recovery changed the step or published solver coordinates");
+        std::cout << "tiny gap=" << h << " residual=" << residual << " ratio=" << recovered.errorRatio
+            << " rejected_sub_ulp=" << rejectedIncrement << '\n';
+    }
     Vector times, hits;
     double last = state.time, peak = 0.;
     long double drift = 0.;
@@ -691,7 +723,8 @@ void refinement() {
 } // namespace
 
 int main() try {
-    adaptiveInterval();
+    adaptiveInterval(false);
+    adaptiveInterval(true);
     adaptiveError();
     stepRetry();
     refinement();

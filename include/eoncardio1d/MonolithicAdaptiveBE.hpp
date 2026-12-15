@@ -21,6 +21,7 @@ struct MonolithicAdaptiveResult {
     MonolithicStepResult accepted;
     double errorRatio;
     std::size_t limitingComponent,errorRejections;
+    bool usedIncrements=false;
 };
 struct MonolithicAccuracyError : std::runtime_error { using std::runtime_error::runtime_error; };
 
@@ -34,35 +35,50 @@ inline MonolithicAdaptiveResult advanceAdaptiveMonolithicBE(CoupledNetwork& netw
     double h=initialMonolithicDt(network,requestedDt,control);
     tolerance.validate(network.cellResidualLayout().size()+state.x.size());
     std::size_t rejected=0;
-    for(std::size_t retries=0;;++retries){
+    auto mode=ZeroDCoordinates::absolute;
+    std::size_t retries=0;
+    for(;;){
         const double mid=state.time+.5*h,end=state.time+h;
         if(!(state.time<mid&&mid<end&&std::isfinite(end)))
             throw std::invalid_argument("unrepresentable monolithic half step");
-        MonolithicBE full(network,state,h,zero,bindings,cellScale);
+        MonolithicBE full(network,state,h,zero,bindings,cellScale,mode);
         const auto start=full.previous();
         AnalyticNewtonResult coarse,fine;
         try{
             coarse=full.solve(start,xScale,1e-10,options,pc);
             auto scratch=network.cloneCommitted();
             auto z=state;
-            MonolithicBE first(*scratch,z,mid-state.time,zero,bindings,cellScale);
+            MonolithicBE first(*scratch,z,mid-state.time,zero,bindings,cellScale,mode);
             auto half=first.solve(start,xScale,1e-10,options,pc);
             first.accept(*scratch,z,half.nonlinear.x);
-            MonolithicBE second(*scratch,z,end-mid,zero,bindings,cellScale);
+            MonolithicBE second(*scratch,z,end-mid,zero,bindings,cellScale,mode);
             fine=second.solve(second.previous(),xScale,1e-10,options,pc);
             second.accept(*scratch,z,fine.nonlinear.x);
+            if(mode==ZeroDCoordinates::differentialIncrements)
+                fine.nonlinear.x=second.physicalState(std::move(fine.nonlinear.x));
             if(z.time!=end)throw std::runtime_error("monolithic endpoints differ");
+        }catch(const NewtonRoundoffStall& stall){
+            // Retry once at the SAME h, without spending a step reduction.
+            const auto n=cellScale.size();
+            if(mode!=ZeroDCoordinates::absolute||stall.component<n||
+               stall.component-n>=zero.differential.size()||!zero.differential[stall.component-n])throw;
+            mode=ZeroDCoordinates::differentialIncrements;
+            continue;
         }catch(const KrylovConvergenceError&){
             if(retries==control.maxRetries||h<=control.minDt)throw;
+            ++retries;
             h=std::max(control.minDt,.5*h);
             continue;
         }
+        const bool shifted=mode==ZeroDCoordinates::differentialIncrements;
+        const auto initial=shifted?full.physicalState(start):Vector{};
+        const auto endpoint=shifted?full.physicalState(coarse.nonlinear.x):Vector{};
         double ratio=0.;
         std::size_t limiting=0;
         for(std::size_t k=0;k<start.size();++k){
-            const double x=coarse.nonlinear.x[k];
+            const double x=shifted?endpoint[k]:coarse.nonlinear.x[k];
             const double scale=tolerance.absolute[k]+tolerance.relative[k]*
-                std::max(std::abs(start[k]),std::abs(x));
+                std::max(std::abs(shifted?initial[k]:start[k]),std::abs(x));
             const double error=2.*std::abs(x-fine.nonlinear.x[k])/scale;
             if(!std::isfinite(scale)||!std::isfinite(error))
                 throw std::runtime_error("nonfinite monolithic time error");
@@ -73,12 +89,13 @@ inline MonolithicAdaptiveResult advanceAdaptiveMonolithicBE(CoupledNetwork& netw
         if(ratio>1.){
             if(retries==control.maxRetries||next>=h)
                 throw MonolithicAccuracyError("monolithic time error above tolerance");
+            ++retries;
             ++rejected;
             h=next;
             continue;
         }
         return {{full.accept(network,state,coarse.nonlinear.x),h,retries?std::min(h,next):next,
-            retries,coarse.nonlinear.iterations,coarse.linearIterations},ratio,limiting,rejected};
+            retries,coarse.nonlinear.iterations,coarse.linearIterations},ratio,limiting,rejected,shifted};
     }
 }
 
