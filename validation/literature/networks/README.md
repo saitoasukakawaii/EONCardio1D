@@ -61,5 +61,31 @@ done
 - 4041 以式 3 在参考截面处的导数建模，含对面积前因子的求导和黏性项。采用分段线性端值及逐段血液黏度。输入为 Boileau B6 规定流量与独立 RCR。16 等分及 64 阶时平均入口压 95.06 mmHg。不得与原始 ADAVN 闭环表 3 直接验收。
 - 86 和 218 使用 PMR 最后 1 秒主动脉瓣流量作为规定入口，对照根部压力。PMR_TRACE 指向对应 pmr86、pmr86fix 或 pmr218 输出。原始 86 无射血，保留零激励结果，单独使用 periodic86fix 对照启用注释公式的参考。压力基准不作平移。
 - spectra.npz 数组为从直流到最高阶的单边傅里叶系数，第一维按谐波编号排列。压力以 Pa 计，流量以 m³/s 计，近端流量沿当前定向，节点号从 1 开始。重建 N 点时令 N 大于最高阶的两倍，用 np.fft.irfft(x, n=N, axis=0)*N。segments.csv 按相同段序列出均值。
-- devices 在 closed 的基础上拆分 S7/S8 的 83 个接头并增加 105 个静脉末端储血腔。式 19–23、40–42 的门控量按上一步压差精确推进，流量与全网压力隐式耦合。devices.csv 的列先按 S7 后按 S8，门控和流量各 83 列。肺循环式 24 每个宏步更新指数切线，黏性项用上一步末流量。静脉波速暂取 4 m/s，器件初始全开，面积下限取最大面积的百万分之一，颅内压固定为初始值。未实现全网非线性 1D、动态颅内压、心肌压迫或首 3 s 充盈量调节。HEART_CONFIG 用于指定独立的敏感性配置。
+- devices 在 closed 的基础上拆分 S7/S8 的 83 个接头并增加 105 个静脉末端储血腔。式 19–23、40–42 的门控量按上一步压差精确推进，流量与全网压力隐式耦合。devices.csv 的列先按 S7 后按 S8，门控和流量各 83 列。肺循环式 24 每个宏步更新指数切线，黏性项用上一步末流量。静脉波速暂取 4 m/s，器件初始全开，面积下限取最大面积的百万分之一，颅内压固定为初始值。未实现全网非线性 1D、动态颅内压或心肌压迫，默认关闭首 3 s 充盈量调节。HEART_CONFIG 用于指定独立的敏感性配置。
 - PWDB 用作者导出程序的 133.33 Pa/mmHg 还原压力，按各站的速度乘截面积求流量。稳态投影用锥管阻力的解析积分至第 21 段 75% 处。第 1–6 例是 25 至 75 岁六组基线。上一版取右侧中点且未使用各站起始时间的误差应作废。
+
+## 作者补充资料复核
+
+另需 PyMuPDF 1.26.6 和 openpyxl。将 tbme-Blanco-2364522-mm.zip、10439_2015_1313_MOESM1_ESM.xlsx 和 10439_2015_1313_MOESM2_ESM.xlsx 放入 author。每个输入按 SHA256 校验，保留原件。
+
+```bash
+bash "$N/run.sh" blanco15 data author build-lit output/b15
+bash "$N/run.sh" blanco23 data author build-lit output/b23
+DIVISIONS=8 bash "$N/run.sh" blanco15 data author build-lit output/b8
+HARMONICS=96 bash "$N/run.sh" blanco15 data author build-lit output/b96
+bash "$N/run.sh" mynard396 data author build-lit output/mynard
+
+for name in timing combined; do
+  python3 "$N/chamber_variants.py" data/ADAVN2023/model.json "$name" "output/$name.json"
+done
+FILL=1 STEPS=1600 BEATS=28 bash "$N/run.sh" devices data author build-lit output/s1
+for name in timing combined; do
+  HEART_CONFIG="output/$name.json" FILL=1 STEPS=1600 BEATS=28 bash "$N/run.sh" devices data author build-lit "output/$name"
+done
+HEART_CONFIG=output/combined.json STEPS=1600 BEATS=28 bash "$N/run.sh" devices data author build-lit output/nofill
+HEART_CONFIG=output/combined.json FILL=1 STEPS=3200 BEATS=40 bash "$N/run.sh" devices data author build-lit output/fine
+```
+
+- [Blanco 2015](https://doi.org/10.1109/TBME.2014.2364522) 的两个实验均采用补充图 1 的冠脉末端压、图 2 的流量（按文献均值 112.116 mL/s 归一），以及 2023 网络的解剖、参考状态、总阻力及顺应性。新入口取代生成 case 时的占位流量。blanco15 使用 2015 表 I–III 的材料切线和式 6 的 20% 近端阻力分配。blanco23 保留原投影。黏度按 2023 穿支标记取值。图 3 的八个测点采用同名近端，双侧取右侧，吻合处取最宽的起始端。图线采样不作相位平移。输出 waves.csv 中 P 为 mmHg，Q 为 mL/s，ref 后缀代表数字化曲线。2015 表 IV 的 1436 条供血动脉与投影的 1471 个出口没有逐条配对。此计算用于跨版本诊断。
+- [Mynard 2015](https://doi.org/10.1007/s10439-015-1313-8) 两张表按编号解析。式 3 和表 2 生成参考波速及 Eh，头颈和门静脉沿用对应体循环参数。平行数另列。肺血管顺应性按参考状态计算并加上相应血管床。主肺动脉至左房采用式 T2 的稳态黏性损失和 29 个固定参考阻力，以单位压差送入 EONCardio0D，并用独立节点矩阵核对。肺动脉瓣、右室流出道、特征阻抗耦合和 T16 变阻未包含在此直流测试中。其余分区仅导入，保留表中原始连接文本。
+- [Müller 2023](https://doi.org/10.3389/fphys.2023.1162391) 2.4.4 节的目标为 2273.643 mL。FILL=1 以管网 C·p 加四心腔和三个肺腔的容积估算初值，在首 3 秒按顺应性比例向 105 个静脉储血腔均匀补充差额。此体积口径和分配方式属于降阶模型假设。timing 取 Mynard 表 4 的心室 τ₂=0.362 s，combined 再取 [2016 勘误](https://doi.org/10.1007/s10439-016-1564-z) 的左右心房 μAV=0.033、0.05（CGS）。这些跨论文敏感性设置并未修改 Müller 原表。未启用勘误时，降阶模型关闭房室平面耦合。

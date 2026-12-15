@@ -37,11 +37,22 @@ case "$task" in
     python3 "$here/cohort.py" "$data/PWDB" "$conf" "$build/literature-resistance" "$out" ;;
   liu)
     python3 "$here/liu.py" "$input" "$build/literature-resistance" "$out" ;;
+  mynard396)
+    python3 "$here/mynard_tables.py" "$input" "$build/literature-resistance" "$out" ;;
+  blanco15|blanco23)
+    mkdir "$out"
+    python3 "$here/cases.py" "$data" adan4041 "$out/case" "$b6"
+    opt=()
+    if [ "$task" = blanco15 ]; then opt+=(--legacy); fi
+    python3 "$here/blanco.py" "$data" "$out/case" "$build/literature-transmission" \
+      "$input/tbme-Blanco-2364522-mm.zip" "$out/result" --divisions "${DIVISIONS:-16}" \
+      --harmonics "${HARMONICS:-64}" "${opt[@]}" ;;
   closed|devices)
     opt=()
     if [ "$task" = devices ]; then opt+=(--detailed); fi
+    if [ "${FILL:-0}" = 1 ]; then opt+=(--fill); fi
     if [ -n "${HEART_CONFIG:-}" ]; then opt+=(--heart-config "$HEART_CONFIG"); fi
-    python3 "$here/closed.py" "$data/ADAVN2023" "$build/literature-heart" "$out" --steps "${STEPS:-2400}" "${opt[@]}" ;;
+    python3 "$here/closed.py" "$data/ADAVN2023" "$build/literature-heart" "$out" --steps "${STEPS:-2400}" --beats "${BEATS:-16}" "${opt[@]}" ;;
   periodic4041|periodic86|periodic86fix|periodic218)
     mkdir "$out"
     num=${task#periodic}

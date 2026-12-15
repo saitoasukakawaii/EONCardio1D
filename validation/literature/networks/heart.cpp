@@ -28,8 +28,11 @@ Config model(const YAML::Node& doc) {
         u.tau1=T*val("tau1_over_T"); u.tau2=T*val("tau2_over_T");
         u.m1=val("m1"); u.m2=val("m2");
         u.ks=val("KS_s_per_cm3"); u.kappa=val("KC");
-        // EON's AV-plane term is atrial only. Do not alter the original S1 file.
-        u.mu_av=0.; // Uncoupled AV plane for the reduced diagnostic.
+        // Optional CGS atrial coefficients from the separate 2016 erratum.
+        // S1 dimensionless coefficients cannot be copied into this field.
+        u.mu_av=0.;
+        if(doc["mynard2016_atrial_cgs"] && (i==0 || i==2))
+            u.mu_av=doc["mynard2016_atrial_cgs"][u.name].as<double>();
         cfg.nodes.push_back(u);
     }
     cfg.hearts.push_back({"heart","LA","LV","RA","RV",b["Kpc_dyn_per_cm2"].as<double>()/mm,

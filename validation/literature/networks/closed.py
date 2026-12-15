@@ -150,9 +150,11 @@ def circuit(src, detailed=False):
     return (*network, devices) if detailed else network
 
 
-def run(src, exe, out, beats, steps, heart_config=None, detailed=False):
+def run(src, exe, out, beats, steps, heart_config=None, detailed=False, fill=False):
     if beats < 2 or steps < 400:
         raise ValueError("need at least two beats and 400 steps per beat")
+    if fill and (not detailed or beats * 0.8 < 3):
+        raise ValueError("volume protocol requires devices and at least 3 seconds")
     data = circuit(src, detailed)
     B, R, L, C, p, cor, ports = data[:7]
     dt = 0.8 / steps
@@ -169,6 +171,11 @@ def run(src, exe, out, beats, steps, heart_config=None, detailed=False):
     out.mkdir(parents=True, exist_ok=False)
     history = []
     initial = C @ p
+    # Reduced-volume convention: capacitive C*p plus all seven native
+    # chamber/lung volumes in mL. This is a sensitivity experiment only.
+    adjustment = applied = 0.0
+    if fill:
+        distribution = C[-105:] / sum(C[-105:])
     drift = 0.0
     with subprocess.Popen(
         [str(exe.resolve()), str(heart_config or src / "model.json")]
@@ -186,8 +193,14 @@ def run(src, exe, out, beats, steps, heart_config=None, detailed=False):
             qa, qv, ra, lv, pa, vlv, total, prev = row
             if i == 0:
                 initial += prev
+                if fill:
+                    adjustment = 2273.643 - initial
             rhs = C * p / dt - B.T @ (carry * q)
             rhs[ports] += [qa, -qv]
+            if fill and i * dt < 3:
+                target = adjustment * min(1.0, (i + 1) * dt / 3)
+                rhs[-105:] += distribution * ((target - applied) / dt)
+                applied = target
             free = lu.solve(rhs)
             p = devices.step(p, free) if detailed else free
             if detailed and i >= (beats - 1) * steps:
@@ -195,7 +208,7 @@ def run(src, exe, out, beats, steps, heart_config=None, detailed=False):
             q = carry * q + z * (B @ p)
             if not np.isfinite(p).all():
                 raise RuntimeError("nonfinite pressure")
-            drift = max(drift, abs(C @ p + total - initial))
+            drift = max(drift, abs(C @ p + total - initial - applied))
             history.append(
                 [(i + 1) * dt, *p[ports], ra, lv, pa, vlv, qa, qv, sum(q[cor])]
             )
@@ -242,6 +255,15 @@ def run(src, exe, out, beats, steps, heart_config=None, detailed=False):
             for k, v in metrics.items()
         },
     )
+    if fill:
+        report["volume_protocol"] = dict(
+            initial_ml=initial,
+            applied_ml=applied,
+            final_ml=float(C @ p + total),
+            seconds=3,
+            target_ml=2273.643,
+            convention="C*p plus heart and pulmonary volumes; venous reservoir delivery",
+        )
     if detailed:
         report["devices"] = devices.report()
         report["venous_reservoirs"] = 105
@@ -270,4 +292,5 @@ if __name__ == "__main__":
     cli.add_argument("--heart-config", type=Path)
     cli.add_argument("--steps", type=int, default=2400)
     cli.add_argument("--detailed", action="store_true")
+    cli.add_argument("--fill", action="store_true")
     run(**vars(cli.parse_args()))
