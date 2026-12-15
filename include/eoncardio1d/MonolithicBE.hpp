@@ -115,12 +115,20 @@ public:
         r.insert(r.end(),f.begin(),f.end());finiteVector(r,n1()+n0());return r;
     }
     Vector jvp(const Vector& x,const Vector& v){
+        return linearize(x,v,false);
+    }
+    // Fixed generalized derivative for Newton, including flat MC stencils.
+    Vector newtonJvp(const Vector& x,const Vector& v){
+        return linearize(x,v,true);
+    }
+private:
+    Vector linearize(const Vector& x,const Vector& v,bool freezeFlatMC){
         if(!admissible(x))throw std::runtime_error("inadmissible monolithic linearization");
         finiteVector(v,n1()+n0());const auto z=zpart(x),dz=zpart(v);const auto cmd=commands(z);
         std::vector<CellPortCommandDirection> dc;dc.reserve(bindings_.size());
         for(const auto& b:bindings_)dc.push_back({pressureToSI(dz[b.pressure]),0.});
         const auto cells=std::span<const double>(x).first(n1()),d=std::span<const double>(v).first(n1());
-        const auto l=evaluator_->evaluateDirection(cells,cmd,d,dc);
+        const auto l=evaluator_->evaluateDirection(cells,cmd,d,dc,freezeFlatMC);
         if(!l.krylovLinear)throw std::runtime_error("nonsmooth 1D branch is not a linear Krylov JVP");
         auto r=backwardEulerCellDirection(evaluator_->layout(),d,l.rhsDirection,dt_);
         const auto J=zeroJacobian(z);Vector f(n0(),0.);
@@ -128,6 +136,7 @@ public:
         for(std::size_t j=0;j<bindings_.size();++j)f[bindings_[j].volume]-=flowToMlPerSecond(l.ports[j].dOutflow);
         r.insert(r.end(),f.begin(),f.end());finiteVector(r,n1()+n0());return r;
     }
+public:
     PhysicalInverse freezeBlockJacobi(const Vector& x)const{
         if(!admissible(x))throw std::runtime_error("inadmissible block Jacobi state");
         auto cells=evaluator_->cellBlockJacobi(std::span<const double>(x).first(n1()),dt_);
@@ -195,7 +204,7 @@ public:
             throw std::invalid_argument("unknown monolithic preconditioner");
         return analyticNewtonKrylov(std::move(guess),xScale,scale_,
             [&](const Vector& x){return residual(x);},
-            [&](const Vector& x,const Vector& d){return jvp(x,d);},
+            [&](const Vector& x,const Vector& d){return newtonJvp(x,d);},
             [&](const Vector& x){
                 if(pc==MonolithicPreconditioner::cellJacobi)return freezeBlockJacobi(x);
                 if(pc==MonolithicPreconditioner::vesselTridiagonal)return freezeVesselTridiagonal(x);

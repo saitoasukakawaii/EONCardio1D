@@ -289,31 +289,51 @@ void refineGrid(std::size_t cells, bool cold) {
     const auto va = zero.dof("V_a"), vb = zero.dof("V_b"), ledger = zero.dof("external_net_ml");
     const auto initialVolume = inventoryMl(layout, net.committedCellState(), accepted.x, va, vb);
     double maxDefect = 0.;
-    const auto advance = [&](CoupledNetwork& network, MonolithicState& state, double h, bool seed) {
+    const auto advance = [&](CoupledNetwork& network, MonolithicState& state, double h, bool firstStep) {
         MonolithicBE problem(network, state, h,
             residualNetworkAdapter(zero, [](double, const Vector&) { return true; }),
             {storagePort(zero, 1, "a"), storagePort(zero, 3, "b"), storagePort(zero, 4, "b")},
             Vector(n, 1e-5));
-        auto guess = problem.previous();
-        if (seed) {
-            if (cold) {
-                // A constant MC stencil still has no unique linear slope.
-                bool guarded = false;
-                try { (void)problem.jvp(guess, scales); }
-                catch (const std::runtime_error& e) {
-                    guarded = std::string(e.what()) == "nonsmooth 1D branch is not a linear Krylov JVP";
-                }
-                require(guarded, "flat MC stencil unexpectedly allowed");
-            }
-            // Break initial slope ties only in Newton's guess.
-            for (const auto& b : layout.blocks()) for (std::size_t j = 0; j < cells; ++j) {
-                const double s = double(j + 1) / cells;
-                guess[b.areaOffset + j] *= 1. + 1e-5 * s * s;
-                guess[b.flowOffset + j] = 1e-8 * (1. + s * s * s);
-            }
-        }
+        const auto guess = problem.previous();
         const auto solved = problem.solve(guess, scales, residualTolerance, options,
             MonolithicPreconditioner::junctionSparseSchur);
+        if (firstStep && cold) {
+            // Strict JVP still reports the kink. The Newton selection is
+            // fixed across directions, including non-monotone probes.
+            bool guarded = false;
+            try { (void)problem.jvp(guess, scales); }
+            catch (const std::runtime_error& e) {
+                guarded = std::string(e.what()) == "nonsmooth 1D branch is not a linear Krylov JVP";
+            }
+            require(guarded, "flat MC stencil unexpectedly allowed by strict JVP");
+            Vector u(scales), v(scales), w(scales);
+            for (std::size_t j = 0; j < scales.size(); ++j) {
+                u[j] *= std::sin(.64 * j);
+                v[j] *= std::cos(.45 * j);
+                w[j] = u[j] - 1.7 * v[j];
+            }
+            const auto a = problem.newtonJvp(guess, u);
+            const auto b = problem.newtonJvp(guess, v);
+            const auto c = problem.newtonJvp(guess, w);
+            for (std::size_t j = 0; j < scales.size(); ++j)
+                require(std::abs(c[j] - (a[j] - 1.7 * b[j])) <= 1e-11 *
+                    std::max({problem.residualScale()[j], std::abs(a[j]), std::abs(b[j])}),
+                    "flat-stencil Newton operator is nonlinear");
+
+            // Retain the previous seeded start solely as a root comparison.
+            auto seeded = guess;
+            for (const auto& block : layout.blocks()) for (std::size_t j = 0; j < cells; ++j) {
+                const double s = double(j + 1) / cells;
+                seeded[block.areaOffset + j] *= 1. + 1e-5 * s * s;
+                seeded[block.flowOffset + j] = 1e-8 * (1. + s * s * s);
+            }
+            const auto reference = problem.solve(seeded, scales, residualTolerance, options,
+                MonolithicPreconditioner::junctionSparseSchur);
+            actualResidual(problem, reference.nonlinear.x);
+            for (std::size_t j = 0; j < scales.size(); ++j)
+                require(std::abs(reference.nonlinear.x[j] - solved.nonlinear.x[j]) <= rootTolerance * scales[j],
+                    "initial guess changed cold-start root");
+        }
         worst = std::max(worst, actualResidual(problem, solved.nonlinear.x));
         problem.accept(network, state, solved.nonlinear.x);
         const auto volume = inventoryMl(layout, network.committedCellState(), state.x, va, vb);
@@ -323,8 +343,7 @@ void refineGrid(std::size_t cells, bool cold) {
         maxDefect = std::max(maxDefect, defect);
     };
     if (cold) {
-        // Direct startup from the original committed state, with the
-        // same first-guess perturbation as the refinement trajectories.
+        // Direct startup with the unmodified committed state.
         const int steps = cells == 3 ? 16 : 8;
         for (int i = 0; i < steps; ++i) advance(net, accepted, 4e-3 / steps, i == 0);
         require(net.time() == accepted.time && std::abs(accepted.time - 4e-3) < 1e-15 &&

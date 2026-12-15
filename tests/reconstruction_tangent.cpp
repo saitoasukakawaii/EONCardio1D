@@ -135,7 +135,29 @@ void invalid(Stats& stats){
     reject([&]{auto bad=faces;bad[1].rho=1020.;reconstructCellDirections(cells,mat,bad,1.,ReconstructionKind::mc,false,out);});
 }
 }
+void flatMC(){
+    const FaceMaterial m{3e-5,6e4,1060.};
+    std::array<FaceMaterial,3> mat{m,m,m};
+    std::array<FaceMaterial,4> faces{m,m,m,m};
+    std::array<FaceDirection,3> cells{{{m.a0,0.,0.,0.},{m.a0,0.,1e-7,1e-8},{m.a0,0.,2e-7,2e-8}}};
+    std::array<ReconstructedCellDirection,3> out{};
+    const auto middle=[&](bool freeze){
+        reconstructCellDirections(cells,mat,faces,1.,ReconstructionKind::mc,false,out,freeze);
+        return out[1];
+    };
+    const auto strict=middle(false),fixed=middle(true);
+    check(!strict.smooth&&strict.directional&&!strict.krylovLinear&&strict.flowGradient.derivative>0.,
+          "MC directional slope lost");
+    check(!fixed.smooth&&!fixed.directional&&fixed.krylovLinear&&fixed.flowGradient.derivative==0.&&
+          fixed.left.dArea==cells[1].dArea&&fixed.right.dFlow==cells[1].dFlow,"flat MC selection");
+    cells[2].flow=1e-7;
+    check(middle(true).krylovLinear&&middle(true).flowGradient.derivative==0.,"one-sided plateau");
+    // Exact binary increments give a nonzero 2L=(L+R)/2 tie in flow.
+    cells[1].flow=0x1p-24;cells[2].flow=0x1p-22;
+    check(!middle(true).krylovLinear,"flat area masked nonzero flow tie");
+}
 int main()try{
+    flatMC();
     Stats s;limiters(s);vessels(s);invalid(s);
     check(s.smooth==84&&s.ties==24&&s.guards==5&&s.networks==36&&s.invalid==8,"test coverage");
     std::cout<<std::setprecision(12)<<"limiter smooth="<<s.smooth<<" ties="<<s.ties<<" guards="<<s.guards

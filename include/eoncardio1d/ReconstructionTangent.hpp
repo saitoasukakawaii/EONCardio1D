@@ -17,6 +17,7 @@ struct ReconstructedCellDirection {
     FaceDirection left,right;
     ScalarDirection limitedGradient,flowGradient;
     bool smooth=true,directional=true;
+    bool krylovLinear=true;
 };
 namespace reconstruction_detail {
 using spatial_detail::Jet;
@@ -118,7 +119,7 @@ inline LimitedSlopeDirection limitedSlopeDirection(ScalarDirection dL,ScalarDire
 inline void reconstructCellDirections(std::span<const FaceDirection> cells,
     std::span<const FaceMaterial> material,std::span<const FaceMaterial> faces,
     double dx,ReconstructionKind kind,bool pressureBalanced,
-    std::span<ReconstructedCellDirection> output){
+    std::span<ReconstructedCellDirection> output,bool freezeFlatMC=false){
     using namespace reconstruction_detail;
     const auto n=cells.size();
     if(!n||n==std::numeric_limits<std::size_t>::max()||material.size()!=n||faces.size()!=n+1||output.size()!=n||
@@ -136,11 +137,24 @@ inline void reconstructCellDirections(std::span<const FaceDirection> cells,
     for(std::size_t j=0;j<n;++j){
         const bool first=j==0,last=j+1==n;
         const Jet a=field(j),q=flow(j);
-        const auto slope=[&](auto get,Jet x){return limitedSlopeDirection(scalar(first?Jet{}:x-get(j-1)),scalar(last?Jet{}:get(j+1)-x),dx,kind,first,last);};
+        bool frozen=false;
+        const auto slope=[&](auto get,Jet x){
+            const Jet l=first?Jet{}:x-get(j-1),r=last?Jet{}:get(j+1)-x;
+            // MC is zero if either difference vanishes. Select the
+            // derivative from the opposite-sign region for every Krylov
+            // vector at this base point. Preserve the primal slope.
+            if(freezeFlatMC&&kind==ReconstructionKind::mc&&!first&&!last&&
+               (l.v==0.||r.v==0.)){
+                frozen=true;
+                return LimitedSlopeDirection{};
+            }
+            return limitedSlopeDirection(scalar(l),scalar(r),dx,kind,first,last);
+        };
         const auto sa=slope(field,a),sq=slope(flow,q);
         output[j]={face(areaFromLimited(a-.5*dx*jet(sa.left),faces[j],pressureBalanced),q-.5*dx*jet(sq.left),faces[j]),
                    face(areaFromLimited(a+.5*dx*jet(sa.right),faces[j+1],pressureBalanced),q+.5*dx*jet(sq.right),faces[j+1]),
-                   sa.center,sq.center,sa.smooth&&sq.smooth,sa.directional&&sq.directional};
+                   sa.center,sq.center,!frozen&&sa.smooth&&sq.smooth,
+                   !frozen&&sa.directional&&sq.directional,sa.smooth&&sq.smooth};
     }
 }
 } // namespace eon::cardio1d
