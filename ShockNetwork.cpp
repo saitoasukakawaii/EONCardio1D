@@ -2,14 +2,66 @@
 #include <set>
 
 namespace eon::cardio1d::shockfv {
+// All ray velocities point away from the node. A single supercritical
+// inflow fixes both traces on that ray. Distribute its flux by reference
+// area and its total pressure without loss. A backward wave in ANY daughter
+// invalidates this closure, so solve the original coupled JRS instead.
+std::optional<jrs::Solution> causalSplit(std::span<const jrs::Ray> rays) {
+    if (rays.size() < 3 || rays.size() > 4)
+        return {};
+    std::size_t parent = rays.size();
+    double area = 0.;
+    for (std::size_t i = 0; i < rays.size(); ++i) {
+        const auto &r = rays[i];
+        if (r.tube.law == jrs::Law::cuff || r.tube.rho != rays[0].tube.rho || r.loss != 0. ||
+            r.inflowLoss != 0. || r.resistance != 0.)
+            return {};
+        if (r.velocity < -r.tube.c(r.area)) {
+            if (parent != rays.size())
+                return {};
+            parent = i;
+        } else
+            area += r.tube.a0;
+    }
+    if (parent == rays.size())
+        return {};
+    const auto &p = rays[parent];
+    jrs::Solution out;
+    out.head = p.tube.pressure(p.area) + .5 * p.tube.rho * p.velocity * p.velocity;
+    const double q = p.area * p.velocity;
+    out.imbalance = q;
+    out.face[parent] = {p.area, p.velocity, p.tube.c(p.area), out.head, q, 0., 0., jrs::Wave::incident};
+    for (std::size_t j = 0; j < rays.size(); ++j)
+        if (j != parent) {
+            const auto &r = rays[j];
+            const auto &t = r.tube;
+            Law m{t.a0, t.beta, t.offset, t.rho, t.law == jrs::Law::vein};
+            try {
+                auto z = equilibrium(m, -q * t.a0 / area, out.head / t.rho, true);
+                double edge = 0.;
+                homogeneous(z, {r.area, r.velocity * r.area}, m, &edge);
+                if (!(edge > 0. && z.u() > m.c(z.a)))
+                    return {};
+                out.face[j] = {z.a, z.u(), m.c(z.a), t.rho * m.head(z),
+                               z.q, 0.,    edge,     jrs::Wave::transmitted};
+                out.imbalance += z.q;
+            } catch (const std::domain_error &) {
+                return {};
+            }
+        }
+    return out;
+}
+
 std::optional<Options> options(const YAML::Node &cfg) {
     const auto s = cfg["solver"];
     const auto name = s["scheme"].as<std::string>("legacy");
     if (name == "legacy") {
-        if (s["shockSpace"] || s["shockTime"] || s["materialInterface"] || s["shockTracer"])
+        if (s["shockSpace"] || s["shockTime"] || s["materialInterface"] || s["shockTracer"] ||
+            s["shockJunction"])
             throw std::invalid_argument("shock controls require an explicit solver.scheme");
         for (const auto &v : cfg["network"])
-            if (v["shockRegions"] || v["shockInitial"])
+            if (v["shockRegions"] || v["shockInitial"] || v["frictionEquilibrium"] ||
+                v["outletType"].as<std::string>("") == "wk3_implicit")
                 throw std::invalid_argument("shock initial data require an explicit solver.scheme");
         return {};
     }
@@ -17,13 +69,19 @@ std::optional<Options> options(const YAML::Node &cfg) {
     throw std::invalid_argument("shock schemes require USE_TRANSPORT=OFF and USE_ADIOS2=OFF");
 #endif
     Options o;
+    const auto junction = s["shockJunction"].as<std::string>("jrs");
+    if (junction != "jrs" && junction != "causal_split")
+        throw std::invalid_argument("unknown shockJunction");
+    o.causalSplit = junction == "causal_split";
+    o.entropyBlend = name == "entropy_fct";
+    o.frictionBalance = name == "friction_ghr";
     if (name == "godunov_piecewise")
         o.flux = Flux::godunov;
-    else if (name == "ghr_hll")
+    else if (name == "ghr_hll" || o.frictionBalance)
         o.flux = Flux::ghrHll;
     else if (name == "dot")
         o.flux = Flux::dot;
-    else if (name == "entropy_llf" || name == "muscl_llf")
+    else if (name == "entropy_llf" || name == "muscl_llf" || o.entropyBlend)
         o.flux = Flux::entropy;
     else
         throw std::invalid_argument("unknown solver.scheme: " + name);
@@ -35,9 +93,9 @@ std::optional<Options> options(const YAML::Node &cfg) {
         o.ader = true;
     else if (time != "ssprk2")
         throw std::invalid_argument("invalid shockTime");
-    const auto space = s["shockSpace"].as<std::string>(name == "entropy_llf" ? "constant"
-                                                       : o.ader              ? "weno5"
-                                                                             : "characteristic");
+    const auto space = s["shockSpace"].as<std::string>(name == "entropy_llf" || o.frictionBalance ? "constant"
+                                                       : o.ader || o.entropyBlend                 ? "weno5"
+                                                                                  : "characteristic");
     if (space == "constant")
         o.space = Space::constant;
     else if (space == "weno5")
@@ -54,6 +112,10 @@ std::optional<Options> options(const YAML::Node &cfg) {
         throw std::invalid_argument("entropy_llf requires constant + ssprk2");
     if (name == "muscl_llf" && (o.space != Space::characteristic || o.ader))
         throw std::invalid_argument("muscl_llf requires characteristic + ssprk2");
+    if (o.entropyBlend && (o.space == Space::constant || o.ader))
+        throw std::invalid_argument("entropy_fct needs high order space and ssprk2");
+    if (o.frictionBalance && (o.space != Space::constant || o.ader))
+        throw std::invalid_argument("friction_ghr needs constant + ssprk2");
     if (s["materialInterface"] &&
         (o.flux != Flux::godunov || s["materialInterface"].as<std::string>() != "lossless_subcritical"))
         throw std::invalid_argument("unsupported materialInterface");
@@ -113,6 +175,7 @@ U initial(const YAML::Node &r, const Law &m, U base) {
     return {a, r["u"] ? a * r["u"].as<double>() : q};
 }
 struct Work {
+    EntropyGuard guard;
     std::vector<U> start, mid, out;
     std::vector<Law> m;
     std::vector<Pair> faces;
@@ -129,6 +192,10 @@ void initialize(const YAML::Node &cfg, const std::vector<Artery *> &vessels, Net
         using Cell = NetworkStorage::Cell;
         using Face = NetworkStorage::Face;
         const auto regions = node["shockRegions"], init = node["shockInitial"];
+        const auto steady = node["frictionEquilibrium"];
+        if (steady && (!opt.frictionBalance || !steady.IsMap() || init ||
+                       cfg["testCase"].as<std::string>("default") != "default"))
+            throw std::invalid_argument("frictionEquilibrium needs friction_ghr and material-only regions");
         if ((regions && (!regions.IsSequence() || !regions.size())) || (init && !init.IsMap()) ||
             (init && regions))
             throw std::invalid_argument("use one shockInitial map or a nonempty shockRegions list");
@@ -147,6 +214,8 @@ void initialize(const YAML::Node &cfg, const std::vector<Artery *> &vessels, Net
                 throw std::invalid_argument("expected initial state map");
             for (auto it : r) {
                 const auto key = it.first.as<std::string>();
+                if (steady && key != "from" && key != "A0" && key != "Pext" && key != "beta")
+                    throw std::invalid_argument("frictionEquilibrium needs material-only regions");
                 static const std::set<std::string> allowed{
                     "from", "A0", "beta",   "Pext",  "Pinit",         "A",
                     "Q",    "u",  "headPa", "ratio", "supercritical", "phi"};
@@ -171,8 +240,22 @@ void initialize(const YAML::Node &cfg, const std::vector<Artery *> &vessels, Net
                 values[i] = initial(r, m, r["A0"] || r["beta"] || r["Pext"] ? U{m.a0, 0} : values[i]);
             }
         }
+        if (steady) {
+            const double q = steady["Q"].as<double>();
+            double h = steady["headPa"].as<double>() / v.rho;
+            if (!std::isfinite(q + h))
+                throw std::invalid_argument("invalid friction equilibrium");
+            for (int i = 0; i < v.M; ++i) {
+                auto law = material(v, i);
+                auto l = equilibrium(law, q, h);
+                values[i] = frictionTrace(l, law, .5 * v.dx * v.Cf);
+                h = law.head(frictionTrace(values[i], law, .5 * v.dx * v.Cf));
+            }
+        }
         for (int i = 0; i < v.M; ++i) {
             require(values[i], material(v, i));
+            if (opt.frictionBalance && std::abs(values[i].u()) >= material(v, i).c(values[i].a))
+                throw std::invalid_argument("friction_ghr requires subcritical data");
             if (opt.flux == Flux::entropy && material(v, i) != material(v, 0))
                 throw std::invalid_argument(
                     "LLF needs homogeneous vessels; split the vessel at material jumps");
@@ -283,17 +366,82 @@ double tracerStage(const Tracer &tr, const std::vector<Artery *> &vessels, std::
     return net;
 }
 } // namespace
+void EntropyGuard::apply(int stage, const Law &m, std::span<const U> start, std::span<U> high,
+                         const Pair &left, const Pair &right, double dt, double dx, double cfl,
+                         EntropyAudit &audit) {
+    const std::span<const U> v = stage ? std::span<const U>(mid) : start;
+    std::vector<U> low(v.size());
+    U prev = left.r;
+    double speed = std::max(left.speed, right.speed);
+    for (std::size_t i = 0; i < v.size(); ++i) {
+        const auto f = i + 1 == v.size() ? right : entropyLF(v[i], v[i + 1], m);
+        speed = std::max({speed, f.speed, m.radius(v[i])});
+        low[i] = v[i] + (dt / dx) * (prev - f.l);
+        prev = f.r;
+    }
+    // At a terminal choose bar states giving exactly the imposed flux.
+    // Their entropy increment is the discrete boundary supply. It vanishes
+    // for matching traces apart from the usual physical entropy flux.
+    U l = v.front(), r = v.back(), dl = left.r - m.flux(l), dr = m.flux(r) - right.l;
+    speed = std::max({speed, -2. * dl.a / l.a, -2. * dr.a / r.a});
+    const double cap = cfl * dx / speed;
+    if (dt > cap * (1. + 1.e-12))
+        throw Retry("LLF reference CFL", cap);
+    auto bl = l + (1. / speed) * dl, br = r + (1. / speed) * dr;
+    if (!valid(bl) || !valid(br))
+        throw std::domain_error("invalid boundary bar");
+    supply += .5 * dt *
+              (entropyFlux(l, m) - entropyFlux(r, m) +
+               speed * ((energy(bl, m) - energy(l, m)) + (energy(br, m) - energy(r, m))));
+    if (!std::isfinite(supply))
+        throw std::domain_error("invalid entropy supply");
+    double t;
+    if (!stage) {
+        t = areaWeight(low, high);
+    } else {
+        long double e0 = 0., eLow = 0.;
+        for (std::size_t i = 0; i < v.size(); ++i) {
+            if (!valid(low[i]))
+                throw std::domain_error("invalid reference stage");
+            low[i] = .5 * (low[i] + start[i]);
+            e0 += energy(start[i], m);
+            eLow += energy(low[i], m);
+        }
+        const long double bound = e0 + supply / dx;
+        const double tol = 512. * std::numeric_limits<double>::epsilon() *
+                           (e0 + std::abs(supply / dx) + v.size() * m.a0 * m.k / m.rho);
+        // Only absorb roundoff if the low-order reference itself needs it.
+        if (!std::isfinite(bound) || !std::isfinite(eLow) || eLow > bound + tol)
+            throw std::domain_error("invalid LLF entropy reference");
+        t = weight(low, high, m, std::max(bound,eLow));
+        long double e1 = 0.;
+        for (std::size_t i = 0; i < v.size(); ++i)
+            e1 += energy(blend(low[i], high[i], t), m);
+        audit.maxDefect = std::max(audit.maxDefect, double(dx * (e1 - bound)));
+        audit.supply += supply;
+    }
+    for (std::size_t i = 0; i < high.size(); ++i)
+        high[i] = blend(low[i], high[i], t);
+    if (!stage)
+        mid.swap(low);
+    audit.minTheta = std::min(audit.minTheta, t);
+    audit.limited += t < 1.;
+}
+
 void advance(const std::vector<Artery *> &vessels, const Options &opt, double dt,
-             const Boundaries &boundaries, Tracer *tracer) {
+             const Boundaries &boundaries, Tracer *tracer, EntropyAudit *audit) {
     if (!(dt > 0 && std::isfinite(dt)))
         throw std::invalid_argument("invalid shock dt");
     std::vector<Work> w;
+    EntropyAudit stepAudit;
     w.reserve(vessels.size());
     for (auto *v : vessels) {
         auto &z = w.emplace_back(v->M);
         for (int i = 0; i < v->M; ++i) {
             z.m[i] = material(*v, i);
-            z.start[i] = {v->Aold[i], v->Qold[i] * std::exp(.5 * dt * v->Cf / v->Aold[i])};
+            z.start[i] = {v->Aold[i], opt.frictionBalance
+                                          ? v->Qold[i]
+                                          : v->Qold[i] * std::exp(.5 * dt * v->Cf / v->Aold[i])};
             require(z.start[i], z.m[i]);
         }
     }
@@ -308,6 +456,8 @@ void advance(const std::vector<Artery *> &vessels, const Options &opt, double dt
             const auto &u = stage && !opt.ader ? z.mid : z.start;
             for (int i = 0; i < v.M; ++i) {
                 auto trace = [&](int sign) {
+                    if (opt.frictionBalance)
+                        return frictionTrace(u[i], z.m[i], sign * .5 * v.dx * v.Cf);
                     auto j = reconstruct(u, z.m, i, sign, opt.space);
                     U f = predict(j, z.m[i], opt.ader ? tau * dt / v.dx : 0.);
                     require(f, z.m[i]);
@@ -350,6 +500,19 @@ void advance(const std::vector<Artery *> &vessels, const Options &opt, double dt
                 throw Retry(v.name + ": shock face CFL", limit);
             for (int i = 0; i < v.M; ++i) {
                 U diff = (dt / v.dx) * (f[i].r - f[i + 1].l);
+                if (opt.frictionBalance) {
+                    U l{v.cellAl_hat[i], v.cellQl_hat[i]}, r{v.cellAr_hat[i], v.cellQr_hat[i]};
+                    // Flux differences from the local steady state include
+                    // the friction integral. Do not split Cf a second time.
+                    diff = (dt / v.dx) * ((f[i].r - z.m[i].flux(l)) - (f[i + 1].l - z.m[i].flux(r)));
+                }
+                if (opt.entropyBlend) {
+                    if (stage)
+                        z.out[i] = .5 * (z.start[i] + (u[i] + diff));
+                    else
+                        z.mid[i] = u[i] + diff;
+                    continue;
+                }
                 if (stage == 0) {
                     z.mid[i] = opt.ader ? diff : u[i] + diff;
                     if (!opt.ader)
@@ -363,8 +526,20 @@ void advance(const std::vector<Artery *> &vessels, const Options &opt, double dt
                         z.out[i] = .5 * z.start[i] + .5 * candidate;
                     }
                     require(z.out[i], z.m[i]);
-                    z.out[i].q *= std::exp(.5 * dt * v.Cf / z.out[i].a);
+                    if (!opt.frictionBalance)
+                        z.out[i].q *= std::exp(.5 * dt * v.Cf / z.out[i].a);
                     require(z.out[i], z.m[i]);
+                }
+            }
+            if (opt.entropyBlend) {
+                auto &dest = stage ? z.out : z.mid;
+                z.guard.apply(stage, z.m.front(), z.start, dest, f.front(), f.back(), dt, v.dx, opt.cfl,
+                              stepAudit);
+                for (auto &cell : dest) {
+                    require(cell, z.m.front());
+                    if (stage)
+                        cell.q *= std::exp(.5 * dt * v.Cf / cell.a);
+                    require(cell, z.m.front());
                 }
             }
         }
@@ -378,5 +553,11 @@ void advance(const std::vector<Artery *> &vessels, const Options &opt, double dt
     }
     if (tracer)
         tracer->outward += tracerExchange;
+    if (audit) {
+        audit->supply += stepAudit.supply;
+        audit->maxDefect = std::max(audit->maxDefect, stepAudit.maxDefect);
+        audit->minTheta = std::min(audit->minTheta, stepAudit.minTheta);
+        audit->limited += stepAudit.limited;
+    }
 }
 } // namespace eon::cardio1d::shockfv

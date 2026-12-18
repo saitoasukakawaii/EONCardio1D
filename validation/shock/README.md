@@ -1,6 +1,25 @@
 # P0–P2 激波验证
 
-[算法说明和最小运行命令](../../docs/shock-schemes.md) · [九个 YAML 算例](../../input/shock) · [219 组基准数据](bench_metrics.csv) · [CLI 专项检查输出](shock-cli.txt) · [与原版比较](compatibility.txt)
+[算法选择](../../docs/shock-schemes.md) · [13 个 YAML 算例](../../input/shock) · [234 组单管基准](bench_metrics.csv) · [CLI 专项检查](shock-cli.txt) · [与原版比较](compatibility.txt)
+
+## 新增四项验证
+
+[配置、方程和限制](../../docs/shock-advanced.md) · [独立测试程序](../../tests/shock_advanced.py) · [逐项实测数据](advanced-checks.txt)
+
+![四项验证的数值解与参考量](advanced.png)
+
+Windows x64，GCC 12.2，Release，严格浮点，OpenMP，纯 C++ 文本输出。本轮 66 项 CTest 全部通过，原版 3 个单周期算例的 21 个默认文本文件逐字节一致。下列测试独立于单管基准计数。
+
+| 检查 | 结果 |
+| --- | --- |
+| 全离散熵与保正 | 面积比 10∶1 和 100∶1 的最小面积分别为 10⁻⁴ 和 10⁻⁵ m²。两次总机械能均下降。平滑膨胀波试验触发 9 次限制，最小混合系数 0.997718 |
+| 破波前简单波 | 50、100、200、400 格的归一化面积误差依次为 2.523×10⁻⁴、6.032×10⁻⁵、1.492×10⁻⁵ 和 3.721×10⁻⁶。末两档观测阶 2.003 |
+| 有摩擦非零恒流 | 锥管在 0.1 m 处外压、刚度突变。正流、反流、静止三组与独立 RK4 参考比较，最大总压误差 2.93×10⁻¹⁰ Pa，最大流量误差 2.90×10⁻¹⁸ m³/s。另加入口扰动，确认稳态可以被打破 |
+| 激波穿过分叉 | 每支 50、100、200 格时，40 ms 处的最大波前位置误差依次为 0.512、0.265、0.153 mm。两支管前沿重合，节点流量不平衡低于 10⁻¹⁵ m³/s |
+| 刚性 0D 负载 | Cc 取 10⁻¹¹、10⁻¹³、10⁻¹⁵ m³/Pa，均为 344 步。最大半步与 R2 Cc 之比约 9497。按输出的压力、流量和电容状态独立复算，最大半步体积误差低于 2.7×10⁻²⁴ m³，功与储能、耗散之差低于 7×10⁻¹⁷ J |
+| 联合试验 | 高阶熵限制、分叉、两个隐式 WK3 同时启用。1D 体积残差 2.88×10⁻¹⁹ m³，电容体积残差 2.61×10⁻²² m³ |
+
+额外 15 组 `fct` 对照使用 5 个均质动静脉算例和 3 档网格。原 219 组逐字段复核一致。全部 234 组最大相对体积残差 8.64×10⁻¹⁵ 以内，整步退回一阶的次数为零。
 
 ![动脉和静脉的波前位置与网格误差](shock-results.png)
 
@@ -12,8 +31,10 @@
 exe=./build-shock/HREATS-TFBLAB
 ctest --test-dir build-shock -R shock --output-on-failure
 python tests/shock_cli.py "$exe"
-python tests/shock_benchmark.py "$exe" build-shock/bench --full --extended
+python -B tests/shock_advanced.py "$exe"
+python tests/shock_benchmark.py "$exe" build-shock/bench --full --advanced
 python validation/shock/plot.py build-shock
+python -B validation/shock/plot_advanced.py "$exe" build-shock/advanced.png
 ```
 
 - [基准程序](../../tests/shock_benchmark.py)生成九组初值和 100、200、400 三档网格。A1、A2、V6、COL 和 EXT 是均匀材料，额外测试熵稳定 LLF。WB、T1early、J2 和 J3 包含材料跃变。J3 的 N 仅计前 0.2 m，全域采用 1.5N 个单元。
@@ -22,6 +43,8 @@ python validation/shock/plot.py build-shock
 - `python validation/shock/compatibility.py ORIGINAL NEW .` 接受原仓库与新版本的两个可执行文件路径，逐字节比较默认路径在 vein、ibif、cca 各一周期的文本输出。再逐一运行三种新方法。推荐用相同编译器及严格浮点选项构建两份程序。
 
 ## 扩展验证
+
+使用 `--full --extended` 复现 219 组，使用 `--full --advanced` 复现 234 组。
 
 省略 `--extended` 可复现初版 150 组的算法组合。扩展版增加 54 组混合重构和 15 组 MUSCL-LLF。`hybrid2` 和 `hybrid3` 分别搭配 SSPRK2 和 ADER3，均用 Godunov 通量。表中 J3 过冲按左行激波跳幅归一化。测量窗口限于波前两侧各 10 格以内，并按解析波速避开邻近膨胀扇。初版在 100 格 EXT 上把邻近的膨胀波计入了过冲，现测量前会检查参考值是否处于跳跃两状态之间。
 

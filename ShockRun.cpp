@@ -1,4 +1,5 @@
 #include "eoncardio1d/ShockNetwork.hpp"
+#include "eoncardio1d/ShockWindkessel.hpp"
 #include "eoncardio1d/JunctionDriver.hpp"
 #include "eoncardio1d/Port.hpp"
 #include "RunOutput.h"
@@ -17,6 +18,7 @@ struct Terminal {
     Law law;
     double value = 0, pc = 0, r1 = 0, r2 = 0, cc = 0, distal = 0;
     double first = 0, change = 0, net = 0, drained = 0;
+    std::array<WKStep, 2> wk{};
     NetNode *node;
     Terminal(Artery *vessel, bool inlet, const YAML::Node &def, NetNode *n, double period)
         : v(vessel), start(inlet), kind(def[start ? "inlet" : "outletType"].as<std::string>("transmissive")),
@@ -24,7 +26,7 @@ struct Terminal {
         int j = start ? 0 : v->M - 1;
         initial = {v->Aold[j], v->Qold[j]};
         law = {v->A0[j], v->beta[j], v->Pext[j] + v->Pdiastole, v->rho, v->isVein()};
-        if (kind == "wk3" && !start) {
+        if ((kind == "wk3" || kind == "wk3_implicit") && !start) {
             r1 = def["R1"].as<double>();
             r2 = def["R2"].as<double>();
             cc = def["Cc"].as<double>();
@@ -115,6 +117,11 @@ struct Terminal {
             z = {a, a * .5 * (1 - value) * w};
             if (std::abs(z.u()) >= c(z.a))
                 throw std::domain_error("supercritical reflected trace");
+        } else if (kind == "wk3_implicit") {
+            wk[stage] = implicitWK(z, law, .5 * dt, r1, r2, cc, distal, stage ? wk[0].pc : pc);
+            change = wk[stage].pc - pc;
+            drained += .5 * dt * wk[stage].distalFlow;
+            z = wk[stage].trace;
         } else if (kind == "wk3") {
             const double pressure = pc + (stage ? dt * first : 0);
             auto f = solveImpedancePort(end, pressure, r1, z.a, z.q, law.rho, inv, c, p);
@@ -185,13 +192,24 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
             auto &b = terminals.emplace_back(vessels[k], start,
                                              test ? YAML::Load("{inlet: fixed, outletType: fixed}") : v, &n,
                                              clock.Period);
-            if (b.kind == "wk3" && opt.ader)
+            if ((b.kind == "wk3" || b.kind == "wk3_implicit") && opt.ader)
                 throw std::invalid_argument("dynamic WK3 requires shockTime: ssprk2");
         }
     }
     RunFiles files;
     const auto dir = files.stage(config["outputDir"].as<std::string>("results/"));
     VesselOutput output(config, vessels, dir);
+    const bool implicit = std::any_of(terminals.begin(), terminals.end(),
+                                      [](const Terminal &x) { return x.kind == "wk3_implicit"; });
+    std::ofstream wkLog;
+    if (implicit) {
+        wkLog.exceptions(std::ios::failbit | std::ios::badbit);
+        wkLog.open(dir / "shock_wk.csv");
+        wkLog << std::setprecision(17) << "time,terminal,stage,h,p,q,pc0,pc,outflow,work,loss,dE,dp\n";
+    }
+    std::size_t splits = 0;
+    double firstSplit = -1., maxWorkResidual = 0.;
+    EntropyAudit entropy;
     const bool fixed = s["nsteps"] || s["dt"];
     const double requested = clock.dt;
     const double initial = volume(vessels);
@@ -219,15 +237,22 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
                 if (!(dt > 0 && std::isfinite(dt) && clock.tstart + dt > clock.tstart))
                     throw std::runtime_error("unrepresentable shock step");
                 auto pending = stats;
+                auto pendingSplits = splits;
+                double splitTime = firstSplit;
                 try {
                     advance(
                         vessels, method, dt,
                         [&](int stage, double fraction, double weight) {
-                            junctions.advance(weight, pending, clock.tstart + dt * fraction);
+                            junctions.advance(weight, pending, clock.tstart + dt * fraction, nullptr,
+                                              opt.causalSplit ? causalSplit : nullptr, &pendingSplits);
+                            if (pendingSplits && splitTime < 0.)
+                                splitTime = clock.tstart + dt * fraction;
                             for (auto &b : terminals)
                                 b.solve(stage, fraction, dt, clock.tstart, clock.Period);
                         },
-                        tracer ? &*tracer : nullptr);
+                        tracer ? &*tracer : nullptr, &entropy);
+                    splits = pendingSplits;
+                    firstSplit = splitTime;
                     stats = pending;
                     if (method.space != opt.space)
                         ++firstOrder;
@@ -250,9 +275,22 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
             }
             for (auto &b : terminals) {
                 outward += b.net;
-                if (b.kind == "wk3") {
+                if (b.kind == "wk3" || b.kind == "wk3_implicit") {
                     double old = b.pc;
-                    b.pc += b.change;
+                    if (b.kind == "wk3_implicit") {
+                        b.pc = b.wk.back().pc;
+                        for (int j = 0; j < 2; ++j) {
+                            const auto &x = b.wk[j];
+                            maxWorkResidual =
+                                std::max(maxWorkResidual, std::abs(x.work - x.dissipation - x.energyChange));
+                            wkLog << clock.tstart + (j + 1) * .5 * dt << ',' << (&b - terminals.data()) << ','
+                                  << j << ',' << .5 * dt << ',' << x.pressure << ',' << x.trace.q << ','
+                                  << x.oldPc << ',' << x.pc << ',' << x.distalFlow << ',' << x.work << ','
+                                  << x.dissipation << ',' << x.energyChange << ',' << x.pressureResidual
+                                  << '\n';
+                        }
+                    } else
+                        b.pc += b.change;
                     maxWK = std::max(maxWK, std::abs(b.cc * (b.pc - old) - b.net + b.drained));
                 }
             }
@@ -270,6 +308,19 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
         }
     }
     output.finish();
+    if (implicit)
+        wkLog.close();
+    if (implicit || opt.causalSplit || opt.entropyBlend || opt.frictionBalance) {
+        std::ofstream extra(dir / "shock_advanced.csv");
+        extra.exceptions(std::ios::failbit | std::ios::badbit);
+        extra << std::setprecision(17)
+              << "min_theta,limited,entropy_supply,max_entropy_defect,causal_splits,first_split,shocks,fans,"
+                 "max_index,max_wk_energy_residual\n"
+              << entropy.minTheta << ',' << entropy.limited << ',' << entropy.supply << ','
+              << entropy.maxDefect << ',' << splits << ',' << firstSplit << ',' << stats.shocks << ','
+              << stats.fans << ',' << stats.maxIndex << ',' << maxWorkResidual << '\n';
+        extra.close();
+    }
     std::ofstream cells(dir / "shock_cells.csv"), info(dir / "shock_summary.csv");
     for (auto *file : {&cells, &info}) {
         file->exceptions(std::ios::failbit | std::ios::badbit);

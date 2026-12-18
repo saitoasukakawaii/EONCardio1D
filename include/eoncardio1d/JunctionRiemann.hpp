@@ -13,7 +13,7 @@
 // reversed velocity, and admissible waves move to the right on every ray.
 namespace eon::cardio1d::jrs {
 enum class Law { artery, vein, cuff };
-enum class Wave { unchanged, rarefaction, shock, sonic, incident };
+enum class Wave { unchanged, rarefaction, shock, sonic, incident, transmitted };
 struct Tube {
     Law law;
     double a0, beta, rho, offset; // m^2, Pa, kg/m^3, Pa (incl. reference pressure)
@@ -144,6 +144,7 @@ public:
     }
     double head() const {return initial.head;}
     double minimum() const {return floor.head;}
+    Trace limitingTrace() const {return floor;}
     bool incoming() const { return r.velocity < -ci; }
     Trace trace(double h,bool freeze=false) const {
         if (h<=floor.head || (freeze && incoming())) {

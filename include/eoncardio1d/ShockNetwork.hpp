@@ -1,10 +1,12 @@
 #pragma once
 #include "ShockPredictor.hpp"
+#include "ShockBalance.hpp"
 #include "Artery.h"
 #include <functional>
 #include <optional>
 namespace eon::cardio1d::shockfv {
 std::optional<Options> options(const YAML::Node &config);
+std::optional<jrs::Solution> causalSplit(std::span<const jrs::Ray> rays);
 void initialize(const YAML::Node &config, const std::vector<Artery *> &vessels, NetworkStorage &storage,
                 const Options &opt);
 struct Retry : std::runtime_error {
@@ -27,6 +29,6 @@ struct Tracer {
     double inventory(const std::vector<Artery *> &vessels) const;
 };
 void advance(const std::vector<Artery *> &vessels, const Options &opt, double dt,
-             const Boundaries &boundaries, Tracer *tracer = nullptr);
+             const Boundaries &boundaries, Tracer *tracer = nullptr, EntropyAudit *audit = nullptr);
 int run(const YAML::Node &config, TimeInfo clock, const Options &opt);
 } // namespace eon::cardio1d::shockfv

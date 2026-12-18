@@ -138,7 +138,7 @@ network:
         t,x,p=peaks['muscl_llf']
         check(abs(p-.03)<.001 and abs(p-.03)<abs(peaks['entropy_llf'][2]-.03),'pulse peak')
         check(abs(t-.05-x/math.sqrt((100/3)*11.5/1050))<.002,'pulse arrival')
-def smooth(space='weno5'):
+def smooth(space='weno5', entropy=False):
     # Exact right simple wave, u=4(c-1), c_t+(5c-4)c_x=0, pre-breaking.
     # Quadrature of true cell means prevents point/average comparisons.
     a0=math.pi*.01**2
@@ -159,10 +159,13 @@ def smooth(space='weno5'):
         for j in range(n):
             a,q=average(j,n,0.)
             lines.append(f'    - {{from: {j}, A: {a}, Q: {q}}}')
-        s,y=launch('\n'.join(lines).replace('shockSpace: weno5','shockSpace: '+space))
+        text='\n'.join(lines).replace('shockSpace: weno5','shockSpace: '+space)
+        if entropy:
+            text=text.replace('godunov_piecewise','entropy_fct').replace('ader3','ssprk2')
+        s,y=launch(text)
         errors.append(sum(abs(v['A']-average(j,n,.12)[0])for j,v in enumerate(y))/(n*a0))
-    print('ADER smooth errors',space,errors,'orders',[math.log2(a/b) for a,b in zip(errors,errors[1:])])
-    check(errors[-2]/errors[-1]>5,'smooth convergence')
+    print('entropy_fct' if entropy else 'ADER', 'smooth errors',space,errors,'orders',[math.log2(a/b) for a,b in zip(errors,errors[1:])])
+    check(errors[-2]/errors[-1]>(3.2 if entropy else 5),'smooth convergence')
     return errors
 if __name__=='__main__':
     steady()

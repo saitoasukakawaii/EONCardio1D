@@ -1,0 +1,21 @@
+# Inlet face total pressure in Pa. The taper uses cellwise constant materials.
+blood: {rho: 1050, mu: 0.004}
+solver: {scheme: friction_ghr, Ccfl: 0.4, Period: 0.02, cycles: 1}
+outputDir: results-friction
+network:
+  - label: taper
+    sn: 1
+    tn: 2
+    L: 0.2
+    M: 80
+    Rp: 0.004
+    Rd: 0.003
+    E: 500000
+    h0: 0.0004
+    gamma_profile: 2
+    inlet: transmissive
+    outletType: transmissive
+    frictionEquilibrium: {headPa: 11000, Q: 0.00001}
+    shockRegions:
+      - {from: 0, Pext: 1250}
+      - {from: 40, Pext: 1000, beta: 72000}

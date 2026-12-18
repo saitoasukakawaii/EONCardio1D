@@ -51,7 +51,9 @@ public:
         }
     }
     bool enabled() const {return !jobs.empty();}
-    void advance(double dt,Diagnostics& stats,double midpoint=0.,CuffWindow* window=nullptr) const {
+    using Split = std::optional<Solution> (*)(std::span<const Ray>);
+    void advance(double dt,Diagnostics& stats,double midpoint=0.,CuffWindow* window=nullptr,
+                 Split split=nullptr,std::size_t* transmitted=nullptr) const {
         if (window) window->nodes.resize(jobs.size());
         for (std::size_t i=0;i<jobs.size();++i) {
           const auto& job=jobs[i];
@@ -73,7 +75,10 @@ public:
                 const int small=rays[0].area<rays[1].area?0:1;
                 rays[small].inflowLoss=job.expansion*std::pow(1.-rays[small].area/rays[1-small].area,2);
             }
-            const auto result=solve({rays.data(),n});
+            const std::span<const Ray> input{rays.data(),n};
+            const auto candidate=split ? split(input) : std::nullopt;
+            const auto result=candidate ? *candidate : solve(input);
+            if(candidate && transmitted) ++*transmitted;
             auto* node=window?&window->nodes[i]:nullptr;
             if (node) {
                 node->id=job.id; node->degree=n;

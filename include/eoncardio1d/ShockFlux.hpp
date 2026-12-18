@@ -14,6 +14,7 @@ struct Options {
     bool ader = false;
     double cfl = .45;
     bool subcriticalInterface = false;
+    bool entropyBlend = false, frictionBalance = false, causalSplit = false;
 };
 inline double inverse(const Law &m, double p) {
     const double z = (p - m.pe) / m.k;

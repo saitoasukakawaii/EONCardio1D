@@ -1,0 +1,23 @@
+# A finite shock reaches a stiff RCR load. R2*Cc = 1 microsecond.
+blood: {rho: 1000, mu: 0}
+solver: {scheme: godunov_piecewise, Ccfl: 0.35, Period: 0.065, cycles: 1}
+outputDir: results-stiff-wk
+network:
+  - label: tube
+    sn: 1
+    tn: 2
+    L: 0.1
+    M: 100
+    R0: 0.01
+    E: 15000
+    hR: 0.1
+    inlet: fixed
+    outletType: wk3_implicit
+    R1: 5000000
+    R2: 10000000
+    Cc: 1.0e-13
+    Pout: 0
+    PcInit: 0
+    shockRegions:
+      - {from: 0, A0: 0.0001, beta: 2000, ratio: 1.8, u: 0.6474916652001294}
+      - {from: 40, A0: 0.0001, beta: 2000, ratio: 1}

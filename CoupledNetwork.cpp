@@ -645,7 +645,8 @@ StepResult CoupledNetwork::trialImpl(double dt, std::span<const PortCommand> com
                     auto pending = result.ports;
                     auto stats = result.junctions;
                     auto stages = [&](int, double tau, double weight) {
-                        i.junctions->advance(weight, stats, end - h + tau * h);
+                        i.junctions->advance(weight, stats, end - h + tau * h, nullptr,
+                                             i.shockMethod->causalSplit ? shockfv::causalSplit : nullptr);
                         for (std::size_t k = 0; k < i.ports.size(); ++k) {
                             const auto &port = i.ports[k];
                             auto command = *ordered[k];

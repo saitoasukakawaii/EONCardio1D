@@ -1,18 +1,70 @@
 #include <eoncardio1d/ShockPredictor.hpp>
+#include <eoncardio1d/ShockNetwork.hpp>
+#include <eoncardio1d/ShockWindkessel.hpp>
 #include <eoncardio1d/CoupledNetwork.hpp>
 #include <yaml-cpp/yaml.h>
 #include <random>
 #include <iostream>
+#include <source_location>
 using namespace eon::cardio1d::shockfv;
-void check(bool ok) {
+void check(bool ok, std::source_location site = std::source_location::current()) {
     if (!ok)
-        throw std::runtime_error("shock regression failed");
+        throw std::runtime_error("shock regression failed at line " + std::to_string(site.line()));
 }
-void closeEnough(double x, double y, double t = 1.e-11) {
-    check(std::isfinite(x) && std::abs(x - y) < t);
+void closeEnough(double x, double y, double t = 1.e-11, std::source_location site = std::source_location::current()) {
+    if(!(std::isfinite(x) && std::abs(x-y)<t))
+        std::cerr << "actual " << x << " expected " << y << " tolerance " << t << '\n';
+    check(std::isfinite(x) && std::abs(x - y) < t,site);
 }
 int main() try {
     Law a{.000314, 20005., 0., 1000.}, v{.000314, 333., 0., 1000., true};
+    for (const auto &m : {a, v}) {
+        // Two conservative candidates. Force energy and area bounds separately.
+        const double q = m.a0 * m.c(m.a0);
+        const std::array<U, 2> low{{{m.a0, 0.}, {m.a0, 0.}}}, high{{{m.a0, q}, {m.a0, -q}}};
+        const auto bound = .25 * (energy(high[0], m) + energy(high[1], m));
+        const auto t = EntropyGuard::weight(low, high, m, bound);
+        closeEnough(t, .5, 1.e-12);
+        std::array<U, 2> negative{{{-m.a0, 0.}, {3. * m.a0, 0.}}};
+        const double k = EntropyGuard::areaWeight(low, negative);
+        closeEnough(k, .495);
+        auto l = EntropyGuard::blend(low[0], negative[0], k), r = EntropyGuard::blend(low[1], negative[1], k);
+        check(valid(l) && valid(r));
+        closeEnough(l.a + r.a, 2. * m.a0, 1.e-18);
+        for (double sign : {1., -1.}) {
+            U init{m.a0, .05 * q * sign};
+            auto right = frictionTrace(init, m, -1.e-7);
+            check((m.head(right) - m.head(init)) * init.q < 0.);
+            closeEnough(frictionTrace(right, m, 1.e-7).a, init.a, 1.e-16);
+        }
+        for (double h : {1.e-8, 1.e-5, 1.e-2}) {
+            for (double pc : {-5., 5.}) {
+                auto wk = implicitWK({m.a0, 0.}, m, h, 1.e7, 2.e7, 1.e-12, 0., pc);
+                check(wk.trace.q * pc < 0. && wk.dissipation > 0.);
+                closeEnough(wk.work, wk.dissipation + wk.energyChange, 1.e-15);
+                closeEnough(1.e-12 * (wk.pc - pc), h * (wk.trace.q - wk.distalFlow), 1.e-20);
+            }
+        }
+    }
+    {
+        using namespace eon::cardio1d::jrs;
+        std::array<Ray, 3> rays{};
+        for (std::size_t i = 0; i < 3; ++i) {
+            const double area = i == 0 ? 1.e-4 : 5.e-5;
+            rays[i] = {{eon::cardio1d::jrs::Law::artery, area, 2000., 1000., 0.},
+                       i == 0 ? 4. * area : area,
+                       i == 0 ? -std::sqrt(3.5) : 0.};
+        }
+        auto split = causalSplit(rays);
+        check(split && std::abs(split->imbalance) < 1.e-16);
+        for (std::size_t i = 0; i < rays.size(); ++i)
+            closeEnough(split->face[i].head, split->head, 1.e-8);
+        rays[1].area = 12. * rays[1].tube.a0;
+        check(!causalSplit(rays)); // back pressure sends a shock towards the node
+        rays[1].area = rays[1].tube.a0;
+        rays[2].loss = 1.;
+        check(!causalSplit(rays));
+    }
     // Only compression activates the switch. The detector is invariant
     // under a velocity offset and a reversal of the vessel orientation.
     for (const Law &m : {a, v}) {
@@ -99,7 +151,8 @@ int main() try {
             double bound = .5 * (el + er - (entropyFlux(y, m) - entropyFlux(x, m)) / f.speed);
             check(energy(mid, m) <= bound + 1.e-11 * (el + er + m.a0 * m.k / m.rho));
         }
-    for (auto scheme : {"godunov_piecewise", "ghr_hll", "dot", "entropy_llf", "muscl_llf"}) {
+    for (auto scheme :
+         {"godunov_piecewise", "ghr_hll", "dot", "entropy_llf", "muscl_llf", "entropy_fct", "friction_ghr"}) {
         using namespace eon::cardio1d;
         auto cfg = YAML::Load(R"(
 blood: {mu: 0.004, rho: 1060}
