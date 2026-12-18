@@ -64,7 +64,14 @@ inline U frictionTrace(U u, const Law &m, double cfDx) {
     throw std::domain_error("no subcritical friction continuation");
 }
 
+struct CellRecord {
+    std::size_t vessel, index;
+    double dx, area, before, after, left, right, thetaLeft, thetaRight, drag, discharge;
+};
 struct EntropyAudit {
+    double cellDefect = 0.;
+    std::size_t checks = 0;
+    std::vector<CellRecord> ledger;
     double networkSupply = 0., networkDefect = 0., frictionLoss = 0.;
     double minTheta = 1., maxDefect = 0., supply = 0.;
     std::size_t limited = 0;

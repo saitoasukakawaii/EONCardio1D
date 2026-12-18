@@ -1,6 +1,7 @@
 #include "eoncardio1d/ShockNetwork.hpp"
 #include "eoncardio1d/ShockEquilibrium.hpp"
 #include "eoncardio1d/NetworkEntropy.hpp"
+#include "eoncardio1d/CellEntropy.hpp"
 #include <set>
 
 namespace eon::cardio1d::shockfv {
@@ -28,6 +29,8 @@ static std::optional<jrs::Solution> splitImpl(std::span<const jrs::Ray> rays, bo
     if (parent == rays.size())
         return {};
     const auto &p = rays[parent];
+    if (p.splitWeight > 0.)
+        return {}; // reverse flow uses the coupled wave curves
     jrs::Solution out;
     out.head = p.tube.pressure(p.area) + .5 * p.tube.rho * p.velocity * p.velocity;
     const double q = p.area * p.velocity;
@@ -47,7 +50,7 @@ static std::optional<jrs::Solution> splitImpl(std::span<const jrs::Ray> rays, bo
             const auto &t = r.tube;
             Law m{t.a0, t.beta, t.offset, t.rho, t.law == jrs::Law::vein};
             try {
-                const double part = -q * t.a0 / area;
+                const double part = r.splitWeight > 0. ? -q * r.splitWeight : -q * t.a0 / area;
                 const double dp = losses ? drop(r, part) : 0.;
                 auto z = equilibrium(m, part, (out.head - dp) / t.rho, true);
                 double edge = 0.;
@@ -76,7 +79,7 @@ std::optional<Options> options(const YAML::Node &cfg) {
     const auto name = s["scheme"].as<std::string>("legacy");
     if (name == "legacy") {
         if (s["shockSpace"] || s["shockTime"] || s["materialInterface"] || s["shockTracer"] ||
-            s["shockJunction"])
+            s["shockJunction"] || cfg["circulation"] || s["cellLedger"])
             throw std::invalid_argument("shock controls require an explicit solver.scheme");
         for (const auto &v : cfg["network"])
             if (v["shockRegions"] || v["shockInitial"] || v["frictionEquilibrium"] ||
@@ -90,15 +93,20 @@ std::optional<Options> options(const YAML::Node &cfg) {
 #endif
     Options o;
     const auto junction = s["shockJunction"].as<std::string>("jrs");
-    if (junction != "jrs" && junction != "causal_split" && junction != "lossy_split")
+    if (junction != "jrs" && junction != "causal_split" && junction != "lossy_split" &&
+        junction != "geometry_split")
         throw std::invalid_argument("unknown shockJunction");
     o.causalSplit = junction == "causal_split";
-    o.lossy = junction == "lossy_split";
+    o.lossy = junction == "lossy_split" || junction == "geometry_split";
+    o.cellEntropy = name == "cell_entropy";
+    o.cellLedger = s["cellLedger"].as<bool>(false);
+    if (o.cellLedger && !o.cellEntropy)
+        throw std::invalid_argument("cellLedger requires cell_entropy");
     o.networkEntropy = name == "network_entropy";
     o.transcritical = name == "friction_transcritical";
     o.entropyBlend = name == "entropy_fct";
     o.frictionBalance = name == "friction_ghr";
-    if (name == "godunov_piecewise" || o.networkEntropy || o.transcritical)
+    if (name == "godunov_piecewise" || o.networkEntropy || o.transcritical || o.cellEntropy)
         o.flux = Flux::godunov;
     else if (name == "ghr_hll" || o.frictionBalance)
         o.flux = Flux::ghrHll;
@@ -118,6 +126,7 @@ std::optional<Options> options(const YAML::Node &cfg) {
         throw std::invalid_argument("invalid shockTime");
     const auto space = s["shockSpace"].as<std::string>(
         name == "entropy_llf" || o.frictionBalance || o.transcritical ? "constant"
+        : o.cellEntropy                                               ? "hybrid_weno5"
         : o.ader || o.entropyBlend || o.networkEntropy                ? "weno5"
                                                                       : "characteristic");
     if (space == "constant")
@@ -140,6 +149,8 @@ std::optional<Options> options(const YAML::Node &cfg) {
         throw std::invalid_argument("entropy_fct needs high order space and ssprk2");
     if (o.networkEntropy && (o.space == Space::constant || o.ader))
         throw std::invalid_argument("network_entropy requires high order space and ssprk2");
+    if (o.cellEntropy && (o.space == Space::constant || o.ader))
+        throw std::invalid_argument("cell_entropy requires high order space and ssprk2");
     if (o.transcritical && (o.space != Space::constant || o.ader))
         throw std::invalid_argument("friction_transcritical requires constant + ssprk2");
     if (o.frictionBalance && (o.space != Space::constant || o.ader))
@@ -203,6 +214,8 @@ U initial(const YAML::Node &r, const Law &m, U base) {
     return {a, r["u"] ? a * r["u"].as<double>() : q};
 }
 struct Work {
+    LocalEntropy local;
+    std::vector<double> g;
     EntropyGuard guard;
     NetworkGuard network;
     std::vector<Pair> steadyFaces;
@@ -572,6 +585,17 @@ void advance(const std::vector<Artery *> &vessels, const Options &opt, double dt
             const auto &u = stage && !opt.ader ? z.mid : z.start;
             for (int i = 0; i < v.M; ++i) {
                 auto trace = [&](int sign) {
+                    if (opt.cellEntropy) {
+                        if (i < 2 || i + 2 >= v.M || z.m[i - 1] != z.m[i] || z.m[i + 1] != z.m[i]) {
+                            if (i < 2 || i + 2 >= v.M)
+                                return u[i];
+                            for (int j : {i - 1, i + 1})
+                                if (std::abs(z.m[j].k - z.m[i].k) > .1 * z.m[i].k ||
+                                    std::abs(z.m[j].a0 - z.m[i].a0) > .1 * z.m[i].a0)
+                                    return u[i];
+                        }
+                        return headTrace(u, z.m, i, sign, opt.space);
+                    }
                     if (opt.networkEntropy)
                         return headTrace(u, z.m, i, sign, opt.space);
                     if (opt.frictionBalance)
@@ -599,13 +623,18 @@ void advance(const std::vector<Artery *> &vessels, const Options &opt, double dt
             require(right, z.m.back());
             f[0] = constant(left, z.m.front());
             f[v.M] = constant(right, z.m.back());
+            if (opt.cellEntropy)
+                z.g.resize(v.M + 1);
             for (int i = 1; i < v.M; ++i) {
                 U l{v.cellAr_hat[i - 1], v.cellQr_hat[i - 1]}, r{v.cellAl_hat[i], v.cellQl_hat[i]};
-                f[i] = opt.transcritical          ? perturbationFace(l, r, z.m[i - 1], z.m[i])
+                f[i] = opt.cellEntropy            ? entropyFace(l, r, z.m[i - 1], z.m[i], z.g[i])
+                       : opt.transcritical        ? perturbationFace(l, r, z.m[i - 1], z.m[i])
                        : opt.subcriticalInterface ? face(l, r, z.m[i - 1], z.m[i])
                                                   : numerical(l, r, z.m[i - 1], z.m[i], opt.flux);
             }
             double vmax = 0;
+            if (opt.cellEntropy)
+                vmax = z.local.prepare(stage, z.start, z.m, f, z.g, left, right, dt / v.dx);
             if (opt.networkEntropy)
                 vmax = z.network.prepare(stage, z.start, z.m, f.front(), f.back(), left, right, dt, v.dx);
             for (const auto &x : f) {
@@ -632,7 +661,7 @@ void advance(const std::vector<Artery *> &vessels, const Options &opt, double dt
                     diff = (dt / v.dx) * ((f[i].r - b[i].r) - (f[i + 1].l - b[i + 1].l));
                     diff.q += dt * v.Cf * (u[i].u() - v.steadyFlow / v.steadyArea[i]);
                 }
-                if (opt.entropyBlend || opt.networkEntropy) {
+                if (opt.entropyBlend || opt.networkEntropy || opt.cellEntropy) {
                     if (stage)
                         z.out[i] = .5 * (z.start[i] + (u[i] + diff));
                     else
@@ -655,6 +684,18 @@ void advance(const std::vector<Artery *> &vessels, const Options &opt, double dt
                     if (!opt.frictionBalance && !opt.transcritical)
                         z.out[i].q *= std::exp(.5 * dt * v.Cf / z.out[i].a);
                     require(z.out[i], z.m[i]);
+                }
+            }
+            if (opt.cellEntropy) {
+                if (!stage) {
+                    z.local.positivePredictor(z.mid, dt / v.dx);
+                    for (int i = 0; i < v.M; ++i) {
+                        require(z.mid[i], z.m[i]);
+                    }
+                } else {
+                    z.local.finish(z.start, z.m, z.out, dt, v.dx, v.Cf, v.Qold, k, stepAudit, opt.cellLedger);
+                    for (int i = 0; i < v.M; ++i)
+                        require(z.out[i], z.m[i]);
                 }
             }
             if (opt.entropyBlend) {
@@ -682,6 +723,10 @@ void advance(const std::vector<Artery *> &vessels, const Options &opt, double dt
     if (tracer)
         tracer->outward += tracerExchange;
     if (audit) {
+        audit->cellDefect = std::max(audit->cellDefect, stepAudit.cellDefect);
+        audit->checks += stepAudit.checks;
+        if (opt.cellLedger)
+            audit->ledger.swap(stepAudit.ledger);
         audit->networkSupply += stepAudit.networkSupply;
         audit->networkDefect = std::max(audit->networkDefect, stepAudit.networkDefect);
         audit->frictionLoss += stepAudit.frictionLoss;

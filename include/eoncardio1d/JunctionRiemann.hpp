@@ -47,6 +47,7 @@ struct Ray {
     Tube tube;
     double area, velocity;
     double resistance=0., loss=0., inflowLoss=0.; // Pa s/m^3, dimensionless referenced to initial face
+    double splitWeight=0.; // positive only on geometry-selected daughter rays
 };
 struct Trace {
     double area, velocity, speed, head, q, slope, waveSpeed;

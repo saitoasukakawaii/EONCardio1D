@@ -1,5 +1,6 @@
 #include <eoncardio1d/ShockPredictor.hpp>
 #include <eoncardio1d/ShockNetwork.hpp>
+#include <eoncardio1d/CellEntropy.hpp>
 #include <eoncardio1d/ShockWindkessel.hpp>
 #include <eoncardio1d/CoupledNetwork.hpp>
 #include <yaml-cpp/yaml.h>
@@ -32,6 +33,19 @@ int main() try {
         auto l = EntropyGuard::blend(low[0], negative[0], k), r = EntropyGuard::blend(low[1], negative[1], k);
         check(valid(l) && valid(r));
         closeEnough(l.a + r.a, 2. * m.a0, 1.e-18);
+        // Exercise the local positivity bound with a negative Euler state.
+        // Only the first shared face has an excessive outgoing correction.
+        LocalEntropy guard;
+        guard.mid.assign(3, U{m.a0, 0.});
+        guard.low.resize(4);
+        guard.high.resize(4);
+        guard.high[1].l = guard.high[1].r = {m.a0, 0.};
+        guard.high[2].l = guard.high[2].r = {.1 * m.a0, 0.};
+        std::array<U, 3> trial{{{-m.a0, 0.}, {2.8 * m.a0, 0.}, {1.2 * m.a0, 0.}}};
+        guard.positivePredictor(trial, 1.);
+        closeEnough(trial[0].a, .01 * m.a0, 1.e-18);
+        closeEnough(trial[2].a, 1.2 * m.a0, 1.e-18);
+        closeEnough(trial[0].a + trial[1].a + trial[2].a, 3. * m.a0, 1.e-18);
         for (double sign : {1., -1.}) {
             U init{m.a0, .05 * q * sign};
             auto right = frictionTrace(init, m, -1.e-7);

@@ -78,11 +78,12 @@ inline Pair constant(U v, const Law &m) {
 }
 
 // Exact homogeneous Godunov flux, including a fan spanning xi = x/t = 0.
-inline Pair homogeneous(U l, U r, const Law &m,double *leftEdge=nullptr) {
+inline Pair homogeneous(U l, U r, const Law &m,double *leftEdge=nullptr,U *sample=nullptr) {
     if (!valid(l) || !valid(r))
         throw std::domain_error("invalid Riemann data");
     if (l.a == r.a && l.q == r.q) {
         if(leftEdge)*leftEdge=l.u()-m.c(l.a);
+        if(sample)*sample=l;
         return constant(l, m);
     }
     double hi = std::max(l.a, r.a), lo = 0;
@@ -136,6 +137,7 @@ inline Pair homogeneous(U l, U r, const Law &m,double *leftEdge=nullptr) {
         }
         v = {high, d * high * m.c(high)};
     }
+    if(sample)*sample=v;
     return {m.flux(v), m.flux(v),
             std::max({m.radius(l), m.radius(r), std::abs(sl), std::abs(sr), cs + std::abs(u)})};
 }

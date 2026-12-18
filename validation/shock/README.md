@@ -1,6 +1,25 @@
 # P0–P2 激波验证
 
-[算法选择](../../docs/shock-schemes.md) · [20 个 YAML 算例](../../input/shock) · [261 组单管基准](bench_metrics.csv) · [CLI 专项检查](shock-cli.txt) · [与原版比较](compatibility.txt)
+[算法选择](../../docs/shock-schemes.md) · [27 个 YAML 算例](../../input/shock) · [288 组单管基准](bench_metrics.csv) · [CLI 专项检查](shock-cli.txt) · [与原版比较](compatibility.txt)
+
+## 逐单元熵、自动定位、几何损失与闭环模型
+
+[算法与限制](../../docs/shock-local.md) · [独立核验程序](../../tests/shock_local.py) · [实测结果](local-checks.txt) · [绘图程序](plot_local.py)
+
+![J3 左激波平台、不同下游总压下的驻波位置、分叉能量损失与心室压力](local.png)
+
+Windows x64、GCC 12.2、严格浮点、OpenMP，纯 C++ 文本构建。68 项 CTest 全部通过。对照 446002a，已有的 261 组基准逐字段一致。对照 33dbcd2，vein、ibif、cca 三个单周期算例的 21 份默认输出逐字节相同。288 组均保持正面积，最大相对体积残差为 8.81×10⁻¹⁵ 以内。新增的 `local` 在 J2 的 100 格测试中有 4 步回退到常量重构。其余 287 组均无整步降阶。
+
+| 检查 | 实测结果 |
+| --- | --- |
+| 熵与保正 | 非均质分叉与 J3 各核验 91780 和 138600 个单元步，最大正熵超额为 6.94×10⁻¹⁸ 和 8.58×10⁻¹⁸ J。锥形管光滑波的末三档面积自收敛阶为 1.91 |
+| J3 左激波 | 100、200、400 格过冲分别为 0、0.001144%、0.007989%。半高位置绝对误差均小于 0.061 格。200 格时原 `network` 的过冲为 1.5807%。图中纵轴按跃幅归一化，仅放大波后区域 |
+| 自动定位 | 几何喉部参考值 0.100 m，算得 0.09999995 m。驻波参考值 0.120 m，50、100、200 格插值根误差分别约 1.53×10⁻⁷、3.83×10⁻⁸、9.58×10⁻⁹ m。100 格的非对齐根 0.143 m 放到 0.144 m 的网格面。另检验反向流、无根和多根 |
+| 几何损失 | 5° 与 7° 的子支系数为 0.0076106、0.0149077，40 ms 累计损失为 0.277748 mJ。另核验向量旋转、0°、30°、分流指数、节点守恒和有符号压降 |
+| 闭环耦合 | 四腔四瓣双端口运行两周期 3984 步，三端口分叉一周期 2094 步，后者重试 7 次。独立复算总血量的最大偏差分别为 3.04×10⁻¹⁸ 和 5.90×10⁻¹⁷ m³。核验瓣膜启闭、惯性、压差和每腔容积 |
+| 时间阶 | 固定 8 格、8 ms 光滑时窗，16、32、64、128 步与 1024 步对照。两种心室相位下，容积阶为 1.988–2.018，面积阶为 2.012–2.050，流量阶为 2.011–2.058。未将这一结果外推到瓣膜切换瞬间 |
+
+以下各节记录此前版本的分项试验，组数按当时的算法选项统计。
 
 ## 非均质网络与二阶耦合
 
@@ -52,7 +71,9 @@ ctest --test-dir build-shock -R shock --output-on-failure
 python tests/shock_cli.py "$exe"
 python -B tests/shock_advanced.py "$exe"
 python -B tests/shock_network.py "$exe"
-python tests/shock_benchmark.py "$exe" build-shock/bench --full --network
+python -B tests/shock_local.py "$exe"
+python tests/shock_benchmark.py "$exe" build-shock/bench --full --local
+python -B validation/shock/plot_local.py "$exe" build-shock/local.png
 python validation/shock/plot.py build-shock
 python -B validation/shock/plot_advanced.py "$exe" build-shock/advanced.png
 python -B validation/shock/plot_network.py "$exe" build-shock/network.png
@@ -65,7 +86,7 @@ python -B validation/shock/plot_network.py "$exe" build-shock/network.png
 
 ## 扩展验证
 
-使用 `--full` 复现 150 组，`--full --extended` 复现 219 组，`--full --advanced` 复现 234 组，`--full --network` 复现 261 组。
+使用 `--full` 复现 150 组，`--full --extended` 复现 219 组，`--full --advanced` 复现 234 组，`--full --network` 复现 261 组，`--full --local` 复现 288 组。
 
 219 组扩展版增加 54 组混合重构和 15 组 MUSCL-LLF。`hybrid2` 和 `hybrid3` 分别搭配 SSPRK2 和 ADER3，均用 Godunov 通量。表中 J3 过冲按左行激波跳幅归一化。测量窗口限于波前两侧各 10 格以内，并按解析波速避开邻近膨胀扇。初版在 100 格 EXT 上把邻近的膨胀波计入了过冲，现测量前会检查参考值是否处于跳跃两状态之间。
 

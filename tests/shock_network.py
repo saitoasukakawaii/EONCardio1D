@@ -46,12 +46,12 @@ def self_order(fields):
     return errors, [math.log2(a/b) for a,b in zip(errors,errors[1:])]
 
 
-def taper():
+def taper(scheme='network_entropy'):
     fields=[]
     limited=0
     for n in (50,100,200,400):
         lines=['outputDir: results-test','blood: {rho: 1000, mu: 0}',
-               'solver: {scheme: network_entropy, Period: 0.12, Ccfl: 0.35, cycles: 1}',
+               'solver: {scheme: '+scheme+', Period: 0.12, Ccfl: 0.35, cycles: 1}',
                'network:', ' - label: wave', '   sn: 1', '   tn: 2', '   Rp: 0.010',
                '   Rd: 0.008', '   L: 1', '   E: 15000', '   hR: 0.1',
                f'   M: {n}', '   inlet: wall','   outletType: wall','   shockRegions:']

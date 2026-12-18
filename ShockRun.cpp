@@ -1,5 +1,6 @@
 #include "eoncardio1d/ShockNetwork.hpp"
 #include "eoncardio1d/ShockWindkessel.hpp"
+#include "eoncardio1d/ShockCirculation.hpp"
 #include "eoncardio1d/JunctionDriver.hpp"
 #include "eoncardio1d/Port.hpp"
 #include "RunOutput.h"
@@ -49,7 +50,7 @@ struct Terminal {
             value = def["RT"].as<double>(0.);
             if (!(std::abs(value) <= 1.))
                 throw std::invalid_argument("invalid RT");
-        } else if (kind != "transmissive" && kind != "fixed" && kind != "wall")
+        } else if (kind != "transmissive" && kind != "fixed" && kind != "wall" && kind != "circulation")
             throw std::invalid_argument(v->name + ": unsupported shock boundary " + kind);
     }
     double limit() const {
@@ -75,6 +76,10 @@ struct Terminal {
         }
         End end = start ? End::inlet : End::outlet;
         double sign = axialSign(end);
+        if (kind == "circulation") {
+            net += .5 * dt * sign * (start ? v->Q0Star : v->QMStar);
+            return;
+        }
         U z = start ? U{v->cellAl_hat.front(), v->cellQl_hat.front()}
                     : U{v->cellAr_hat.back(), v->cellQr_hat.back()};
         const auto inv = [&](double a) {
@@ -184,6 +189,12 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
     const double initialTracer = tracer ? tracer->inventory(vessels) : 0.;
     double maxTracerError = 0.;
     std::vector<Terminal> terminals;
+    std::optional<Circulation> loop;
+    if (config["circulation"]) {
+        if (opt.ader)
+            throw std::invalid_argument("circulation requires shockTime: ssprk2");
+        loop.emplace(config["circulation"]);
+    }
     const bool test = config["testCase"].as<std::string>("default") == "test1";
     for (std::size_t k = 0; k < vessels.size(); ++k) {
         const auto v = net[k];
@@ -199,6 +210,11 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
                                              clock.Period);
             if (b.hasWK() && opt.ader)
                 throw std::invalid_argument("dynamic WK3 requires shockTime: ssprk2");
+            if ((b.kind == "circulation") != loop.has_value())
+                throw std::invalid_argument(
+                    "closed circulation requires all terminals and a circulation graph");
+            if (loop)
+                loop->bind(b.v, b.start, b.law, v);
         }
     }
     RunFiles files;
@@ -209,7 +225,14 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
     std::ofstream wkLog;
     const bool sdirk =
         std::any_of(terminals.begin(), terminals.end(), [](const auto &x) { return x.kind == "wk3_sdirk2"; });
-    const bool checkNodes = opt.lossy || opt.networkEntropy;
+    const bool checkNodes = opt.lossy || opt.networkEntropy || opt.cellEntropy;
+    std::ofstream cellLog;
+    if (opt.cellLedger) {
+        cellLog.exceptions(std::ios::failbit | std::ios::badbit);
+        cellLog.open(dir / "cell_entropy.csv");
+        cellLog << std::setprecision(17)
+                << "step,vessel,j,dt,dx,A,eta0,eta1,Gleft,Gright,thetaL,thetaR,drag_J,Q\n";
+    }
     std::ofstream stageLog, nodeLog;
     std::vector<jrs::NodeFlux> nodeRows;
     if (sdirk) {
@@ -221,7 +244,8 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
         nodeLog.exceptions(std::ios::failbit | std::ios::badbit);
         nodeLog.open(dir / "shock_nodes.csv");
         nodeLog << std::setprecision(17)
-                << "step,stage,time,weight,node,vessel,split,q,Aref,H,Hnode,dp,loss_power,constraint\n";
+                << "step,stage,time,weight,node,vessel,split,q,Aref,H,Hnode,dp,loss_power,constraint,K,angle_"
+                   "deg,design_fraction\n";
     }
     if (implicit) {
         wkLog.exceptions(std::ios::failbit | std::ios::badbit);
@@ -234,6 +258,8 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
     const bool fixed = s["nsteps"] || s["dt"];
     const double requested = clock.dt;
     const double initial = volume(vessels);
+    if (loop)
+        loop->open(net, dir, initial);
     double outward = 0, maxResidual = 0, maxWK = 0, minA = std::numeric_limits<double>::infinity();
     auto audit = [&] {
         for (auto *v : vessels)
@@ -273,6 +299,8 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
                                               &pendingSplits, checkNodes ? &nodeRows : nullptr, checkNodes);
                             if (pendingSplits && splitTime < 0.)
                                 splitTime = clock.tstart + dt * fraction;
+                            if (loop)
+                                loop->trial(stage, clock.tstart, dt);
                             for (auto &b : terminals)
                                 b.solve(stage, fraction, dt, clock.tstart, clock.Period);
                         },
@@ -299,12 +327,21 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
                     ++retries;
                 }
             }
+            if (loop)
+                loop->commit(clock.tstart, dt, volume(vessels));
+            if (opt.cellLedger)
+                for (const auto &x : entropy.ledger)
+                    cellLog << clock.step + 1 << ',' << x.vessel << ',' << x.index << ',' << dt << ',' << x.dx
+                            << ',' << x.area << ',' << x.before << ',' << x.after << ',' << x.left << ','
+                            << x.right << ',' << x.thetaLeft << ',' << x.thetaRight << ',' << x.drag << ','
+                            << x.discharge << '\n';
             for (std::size_t k = 0; k < nodeRows.size(); ++k) {
                 const auto &x = nodeRows[k];
                 nodeLog << clock.step + 1 << ',' << (k >= nodeRows.size() / 2) << ',' << x.time << ','
                         << x.weight << ',' << x.node << ',' << x.vessel << ',' << x.split << ',' << x.q << ','
                         << x.referenceArea << ',' << x.head << ',' << x.common << ',' << x.drop << ','
-                        << x.power << ',' << x.constraint << '\n';
+                        << x.power << ',' << x.constraint << ',' << x.coefficient << ',' << x.angle << ','
+                        << x.fraction << '\n';
             }
             for (auto &b : terminals) {
                 outward += b.net;
@@ -356,6 +393,31 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
         }
     }
     output.finish();
+    if (loop)
+        loop->close();
+    if (opt.transcritical &&
+        std::any_of(vessels.begin(), vessels.end(), [](const auto *v) { return v->locatedFace >= 0; })) {
+        std::ofstream file(dir / "shock_locations.csv");
+        file.exceptions(std::ios::failbit | std::ios::badbit);
+        file << std::setprecision(17) << "vessel,is_jump,root_m,face,face_m,face_residual\n";
+        for (std::size_t k = 0; k < vessels.size(); ++k) {
+            auto &v = *vessels[k];
+            if (v.locatedFace >= 0)
+                file << k << ',' << v.locatedJump << ',' << v.locatedX << ',' << v.locatedFace << ','
+                     << v.locatedFace * v.dx << ',' << v.locationResidual << '\n';
+        }
+        file.close();
+    }
+    if (opt.cellLedger)
+        cellLog.close();
+    if (opt.cellEntropy) {
+        std::ofstream meta(dir / "cell_summary.csv");
+        meta.exceptions(std::ios::failbit | std::ios::badbit);
+        meta << std::setprecision(17) << "checks,max_defect_J,limited_faces,min_theta\n"
+             << entropy.checks << ',' << entropy.cellDefect << ',' << entropy.limited << ','
+             << entropy.minTheta << '\n';
+        meta.close();
+    }
     if (implicit)
         wkLog.close();
     if (sdirk)

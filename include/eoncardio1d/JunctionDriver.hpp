@@ -3,24 +3,67 @@
 #include "ConfigValue.h"
 #include "JunctionRiemann.hpp"
 #include "CuffWindow.hpp"
+#include <numbers>
 
 namespace eon::cardio1d::jrs {
 struct NodeFlux {
     std::size_t node, vessel;
     bool split;
     double time, weight, q, referenceArea, head, common, drop, power, constraint;
+    double coefficient, angle, fraction;
 };
 // Install after specialized valve and stenosis registration. COUPLED marks
 // reserved nodes so that no legacy total-head solve or correction can overwrite
 // a sonic or discontinuous trace. This driver has no accepted-state history.
 class Driver {
-    struct EndPoint { Artery* v; bool start; double loss; std::size_t vessel; };
+    struct EndPoint { Artery* v; bool start; double loss; std::size_t vessel; double angle=0., fraction=0.; };
     struct Node {
         std::size_t id;
         std::vector<EndPoint> ends;
         double expansion;
     };
     std::vector<Node> jobs;
+    static std::array<double,3> direction(const YAML::Node &d) {
+        if(!d || !d.IsSequence() || d.size()!=3)throw std::invalid_argument("geometry_split needs axis or branchAngleDeg");
+        std::array<double,3> vec{d[0].as<double>(),d[1].as<double>(),d[2].as<double>()};
+        const double length=std::hypot(vec[0],vec[1],vec[2]);
+        if(!(length>0. && std::isfinite(length)))throw std::invalid_argument("invalid junction axis");
+        for(double &x:vec)x/=length;
+        return vec;
+    }
+    // Velocity-vector mismatch at the design split. Resolve K in the
+    // daughter's velocity convention used by the existing junction solver.
+    static void geometry(Node &job,const YAML::Node &cfg) {
+        auto &legs=job.ends;
+        if(legs[0].start || !std::all_of(legs.begin()+1,legs.end(),[](auto &e){return e.start;}))
+            throw std::invalid_argument("geometry_split requires one parent per branch node");
+        const double exponent=cfg["solver"]["splitExponent"].as<double>(3.);
+        if(!(exponent>0. && exponent<=6.))throw std::invalid_argument("invalid splitExponent");
+        const auto &p=legs.front();
+        const double a=p.v->A0Interface.back();
+        double sum=0.;
+        for(std::size_t i=1;i<legs.size();++i){
+            auto &leg=legs[i];
+            auto data=cfg["network"][leg.vessel-1];
+            if(data["loss_proximal"])throw std::invalid_argument("geometry_split conflicts with loss_proximal");
+            if(data["branchAngleDeg"])leg.angle=data["branchAngleDeg"].as<double>();
+            else {
+                auto u=direction(cfg["network"][p.vessel-1]["axis"]);
+                auto v=direction(data["axis"]);
+                leg.angle=180./std::numbers::pi*std::acos(std::clamp(u[0]*v[0]+u[1]*v[1]+u[2]*v[2],-1.,1.));
+            }
+            if(!(leg.angle>=0. && leg.angle<=180.))throw std::invalid_argument("invalid branchAngleDeg");
+            leg.fraction=std::pow(leg.v->A0Interface.front()/a,.5*exponent);
+            sum+=leg.fraction;
+        }
+        for(std::size_t i=1;i<legs.size();++i){
+            auto &leg=legs[i];
+            leg.fraction/=sum;
+            const double r=leg.v->A0Interface.front()/(a*leg.fraction);
+            leg.loss=(1.-r)*(1.-r)+4.*r*std::pow(std::sin(leg.angle*std::numbers::pi/360.),2);
+            if(!(leg.fraction>0 && std::isfinite(leg.loss)))throw std::invalid_argument("invalid branch geometry");
+        }
+    }
 public:
     Driver(const YAML::Node& cfg,const std::vector<Artery*>& vessels,std::vector<NetNode>& nodes) {
         const auto solver=cfg["solver"];
@@ -49,6 +92,8 @@ public:
 #endif
             if (job.ends.size()<2 || job.ends.size()>4)
                 throw std::invalid_argument("JRS: unsupported degree");
+            if(job.ends.size()>=3 && solver && solver["shockJunction"].as<std::string>("")=="geometry_split")
+                geometry(job,cfg);
             for (const auto& e:job.ends) if (e.v->visco)
                 throw std::invalid_argument("JRS requires elastic segments");
             jobs.push_back(std::move(job));
@@ -67,13 +112,14 @@ public:
             std::array<Ray,4> rays{};
             const auto n=job.ends.size();
             for (std::size_t j=0;j<n;++j) {
-                const auto& [v,start,loss,vessel]=job.ends[j];
+                const auto& [v,start,loss,vessel,angle,fraction]=job.ends[j];
                 const int k=start?0:v->M-1,f=start?0:v->M;
                 const double a=start?v->cellAl_hat[k]:v->cellAr_hat[k];
                 const double q=start?v->cellQl_hat[k]:-v->cellQr_hat[k];
                 const auto law=v->isCuff()?Law::cuff:v->isVein()?Law::vein:Law::artery;
                 rays[j]={{law,v->A0Interface[f],v->betaInterface[f],v->rho,
                         v->Pext[k]+(v->isVein()?0.:v->Pdiastole),v->cuff},a,q/a,start?v->R_proximal:v->R_distal,loss};
+                rays[j].splitWeight=job.ends[j].fraction;
             }
             // Borda-Carnot expansion loss. Freeze the two interior areas
             // during the Riemann solve; charge the small side only on inflow.
@@ -97,7 +143,7 @@ public:
                     net+=head*x.q;
                     scale+=std::abs(head*x.q);
                     if(log)log->push_back({job.id,job.ends[j].vessel,bool(candidate),midpoint,dt,x.q,
-                                          r.area,head,result.head,dp,dp*x.q,constraint});
+                                          r.area,head,result.head,dp,dp*x.q,constraint,loss,job.ends[j].angle,r.splitWeight});
                 }
                 if(passive && (!std::isfinite(net) || net>1.e-10+1.e-10*scale))
                     throw std::domain_error("junction creates mechanical energy");
@@ -117,7 +163,7 @@ public:
             countNode(stats);
             if (node) countNode(node->stats);
             for (std::size_t j=0;j<n;++j) {
-                const auto& [v,start,loss,vessel]=job.ends[j];
+                const auto& [v,start,loss,vessel,angle,fraction]=job.ends[j];
                 const auto& x=result.face[j];
                 if (dt*(std::abs(x.velocity)+x.speed)>v->dx*(1.+1e-12))
                     throw std::runtime_error("face CFL exceeded, reduce time step");

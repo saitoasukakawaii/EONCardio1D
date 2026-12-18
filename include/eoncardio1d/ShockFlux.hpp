@@ -16,6 +16,7 @@ struct Options {
     bool subcriticalInterface = false;
     bool entropyBlend = false, frictionBalance = false, causalSplit = false;
     bool networkEntropy = false, transcritical = false, lossy = false;
+    bool cellEntropy=false, cellLedger=false;
 };
 inline double inverse(const Law &m, double p) {
     const double z = (p - m.pe) / m.k;

@@ -1,5 +1,7 @@
 # EONCardio1D（原 HEART-TFBLAB 1D 血流动力学求解程序）
 
+[逐单元熵限制与保正、临界截面和驻波自动定位、分叉几何损失、四心腔闭环耦合](docs/shock-local.md)提供 7 个可选算例。可直接运行[三端口闭环](input/shock/closed-tree.yaml)，查看 [J3 过冲、驻波位置、局部耗散和心腔压力](validation/shock/README.md)。
+
 [非均质网络、含摩擦跨临界稳态、有损分叉和二阶隐式 WK3](docs/shock-network.md)包含 7 个新增算例。可直接运行[非均质网络与双出口](input/shock/network-sdirk.yaml)，并查看[验证数据与收敛图](validation/shock/README.md)。
 
 [激波捕捉与材料间断](docs/shock-schemes.md)提供可选的 Godunov、GHR-HLL、DOT 和熵稳定局部 Lax–Friedrichs 通量，配有动静脉算例、分叉与 WK3 验证。省略 `solver.scheme` 继续使用原算法。
