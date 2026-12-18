@@ -6,7 +6,8 @@
 
 namespace eon::cardio1d::shockfv {
 enum class Flux { godunov, ghrHll, dot, entropy };
-enum class Space { constant, characteristic, weno5 };
+enum class Space { constant, characteristic, weno5, hybridWeno5 };
+inline bool usesWeno(Space s) { return s == Space::weno5 || s == Space::hybridWeno5; }
 struct Options {
     Flux flux = Flux::godunov;
     Space space = Space::characteristic;
@@ -179,7 +180,7 @@ inline Pair numerical(U l, U r, const Law &ml, const Law &mr, Flux kind) {
         }
     }
     if (kind == Flux::entropy)
-        throw std::invalid_argument("entropy_llf needs a uniform law per vessel");
+        throw std::invalid_argument("LLF needs a uniform law per vessel");
     const bool fastL = std::abs(l.u()) >= ml.c(l.a), fastR = std::abs(r.u()) >= mr.c(r.a);
     const double speed = std::max(ml.radius(l), mr.radius(r));
     if (kind == Flux::godunov || ml.venous != mr.venous || fastL != fastR) {

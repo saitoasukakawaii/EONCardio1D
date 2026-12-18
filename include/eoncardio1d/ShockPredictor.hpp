@@ -35,13 +35,28 @@ inline ScalarJet weno(const std::array<double, 5> &y) {
     }
     return out;
 }
+// Check the entire reconstruction stencil for a compressive velocity jump.
+// The threshold is a fraction of the mean local wave speed. It is independent
+// of the choice of units, the direction of the trace and the absolute flow.
+inline bool compression(std::span<const U, 5> v, const Law &m) {
+    constexpr double threshold = .05;
+    for (int k = 1; k < 5; ++k) {
+        double du = v[k - 1].u() - v[k].u();
+        if (du > 0 && du > .5 * threshold * (m.c(v[k - 1].a) + m.c(v[k].a)))
+            return true;
+    }
+    return false;
+}
 inline Jet reconstruct(std::span<const U> v, std::span<const Law> law, int i, int side, Space space) {
     const int n = int(v.size());
     U b = v[i];
     const Law &m = law[i];
     if (space == Space::constant || i == 0 || i + 1 == n || m != law[i - 1] || m != law[i + 1])
         return {b, {}, {}};
-    if (space == Space::weno5 && i >= 2 && i + 2 < n && m == law[i - 2] && m == law[i + 2]) {
+    const bool full = usesWeno(space) && i >= 2 && i + 2 < n && m == law[i - 2] && m == law[i + 2];
+    const bool compressive = full && space == Space::hybridWeno5 &&
+                             compression(std::span<const U, 5>(v.data() + i - 2, 5), m);
+    if (full && !compressive) {
         double c = m.c(b.a), lm = b.u() - c, lp = b.u() + c;
         std::array<double, 5> minus{}, plus{};
         for (int k = -2; k <= 2; ++k) {
@@ -55,7 +70,9 @@ inline Jet reconstruct(std::span<const U> v, std::span<const Law> law, int i, in
         if (valid(j.v) && j.v.a >= .01 * b.a)
             return j;
     }
-    U s = slope(v[i - 1], b, v[i + 1], m);
+    // Plain minmod near a compression. Retain the existing generalized
+    // minmod coefficient for the characteristic and short-stencil paths.
+    U s = slope(v[i - 1], b, v[i + 1], m, compressive ? 1. : 1.3);
     return {b + (.5 * side) * s, s, {}};
 }
 inline U jacobian(U v, const Law &m, U d) {

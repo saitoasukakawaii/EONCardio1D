@@ -13,7 +13,11 @@ methods={
     'dot':('dot','characteristic','ssprk2'),
     'weno5':('godunov_piecewise','weno5','ssprk2'),
     'ader3':('godunov_piecewise','weno5','ader3'),
-    'entropy':('entropy_llf','constant','ssprk2')}
+    'entropy':('entropy_llf','constant','ssprk2'),
+    'hybrid2':('godunov_piecewise','hybrid_weno5','ssprk2'),
+    'hybrid3':('godunov_piecewise','hybrid_weno5','ader3'),
+    'muscl':('muscl_llf','characteristic','ssprk2')}
+extended_methods={'hybrid2','hybrid3','muscl'}
 def case(name,n,method):
     length,gate,end,ml,mr,l,r=cases[name]
     dx=length/n
@@ -51,9 +55,10 @@ def one(arg):
     except Exception as error:
         print('FAILED',name,n,m,str(error),flush=True)
         return None
-def benchmark(exe,prefix,levels):
+def benchmark(exe,prefix,levels,extended=False):
     jobs=[(str(Path(exe).resolve()),c,n,m)for c in cases for n in levels for m in methods
-          if (m!='entropy' or cases[c][3]==cases[c][4])]
+          if (extended or m not in extended_methods)
+          and (m not in ('entropy','muscl') or cases[c][3]==cases[c][4])]
     with ThreadPoolExecutor(4) as pool:res=list(pool.map(one,jobs))
     good=[x for x in res if x is not None]
     print('completed',len(good),'of',len(jobs),flush=True)
@@ -65,10 +70,15 @@ def benchmark(exe,prefix,levels):
     assert max(df.vol_residual)<1e-10 and min(df.min_A)>0
     assert np.isfinite(df.A_rel_L1).all()
     assert max(df[df.case=='WB'].final_max_abs_Q)<1e-12
+    if extended:
+        j3=df[df.case=='J3'].pivot(index='N',columns='method',values='left_overshoot')
+        assert (j3.hybrid3 < j3.ader3).all(),j3
+        assert (j3.hybrid2 < j3.weno5).all(),j3
     for (m,c),g in df.groupby(['method','case']):
         if c in ('WB','T1early'):continue
         a=g.sort_values('N').A_rel_L1.to_numpy()
         assert a[-1]<a[0] and a[-1]<.04,(m,c,a)
     print(df[df.N==max(levels)].pivot(index='case',columns='method',values='A_rel_L1').to_string())
 if __name__=='__main__':
-    benchmark(sys.argv[1],sys.argv[2],(100,200,400) if '--full' in sys.argv else (40,80,160))
+    benchmark(sys.argv[1],sys.argv[2],(100,200,400) if '--full' in sys.argv else (40,80,160),
+              extended='--extended' in sys.argv)

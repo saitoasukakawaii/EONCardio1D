@@ -23,7 +23,7 @@ std::optional<Options> options(const YAML::Node &cfg) {
         o.flux = Flux::ghrHll;
     else if (name == "dot")
         o.flux = Flux::dot;
-    else if (name == "entropy_llf")
+    else if (name == "entropy_llf" || name == "muscl_llf")
         o.flux = Flux::entropy;
     else
         throw std::invalid_argument("unknown solver.scheme: " + name);
@@ -35,21 +35,25 @@ std::optional<Options> options(const YAML::Node &cfg) {
         o.ader = true;
     else if (time != "ssprk2")
         throw std::invalid_argument("invalid shockTime");
-    const auto space = s["shockSpace"].as<std::string>(o.flux == Flux::entropy ? "constant"
-                                                       : o.ader                ? "weno5"
-                                                                               : "characteristic");
+    const auto space = s["shockSpace"].as<std::string>(name == "entropy_llf" ? "constant"
+                                                       : o.ader              ? "weno5"
+                                                                             : "characteristic");
     if (space == "constant")
         o.space = Space::constant;
     else if (space == "weno5")
         o.space = Space::weno5;
+    else if (space == "hybrid_weno5")
+        o.space = Space::hybridWeno5;
     else if (space != "characteristic")
         throw std::invalid_argument("invalid shockSpace");
-    if (o.ader && o.space != Space::weno5)
-        throw std::invalid_argument("ader3 requires weno5");
+    if (o.ader && !usesWeno(o.space))
+        throw std::invalid_argument("ader3 requires weno5 or hybrid_weno5");
     if (s["shockTracer"].as<bool>(false) && (o.flux != Flux::dot || o.ader))
         throw std::invalid_argument("shockTracer requires dot and ssprk2");
-    if (o.flux == Flux::entropy && (o.space != Space::constant || o.ader))
+    if (name == "entropy_llf" && (o.space != Space::constant || o.ader))
         throw std::invalid_argument("entropy_llf requires constant + ssprk2");
+    if (name == "muscl_llf" && (o.space != Space::characteristic || o.ader))
+        throw std::invalid_argument("muscl_llf requires characteristic + ssprk2");
     if (s["materialInterface"] &&
         (o.flux != Flux::godunov || s["materialInterface"].as<std::string>() != "lossless_subcritical"))
         throw std::invalid_argument("unsupported materialInterface");
@@ -131,7 +135,7 @@ void initialize(const YAML::Node &cfg, const std::vector<Artery *> &vessels, Net
         if (cfg["testCase"].as<std::string>("default") == "test1" &&
             (regions || init || v.M % 2 || std::abs(v.Length - .2) > 1e-12))
             throw std::invalid_argument("test1 requires L=0.2, even M and no other initial data");
-        if (opt.space == Space::weno5 && v.M < 5)
+        if (usesWeno(opt.space) && v.M < 5)
             throw std::invalid_argument("weno5 needs M >= 5");
         std::vector<U> values(v.M);
         for (int i = 0; i < v.M; ++i)
@@ -171,7 +175,7 @@ void initialize(const YAML::Node &cfg, const std::vector<Artery *> &vessels, Net
             require(values[i], material(v, i));
             if (opt.flux == Flux::entropy && material(v, i) != material(v, 0))
                 throw std::invalid_argument(
-                    "entropy_llf needs homogeneous vessels; split the vessel at material jumps");
+                    "LLF needs homogeneous vessels; split the vessel at material jumps");
         }
         // Each endpoint uses its adjacent piecewise-constant cell's material.
         for (int f : {0, v.M}) {

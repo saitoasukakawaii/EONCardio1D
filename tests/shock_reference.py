@@ -109,7 +109,16 @@ def run(prefix):
                 if len(ids)==0:continue
                 j=min(ids,key=lambda j:abs((j+1)*dx-xp))
                 pos=x[j]+dx*(.5-y[j])/(y[j+1]-y[j])
-                use=(np.abs(x-xp)<min(10*dx,.7*abs(xp-g)))
+                # Keep the opposite rarefaction out of the shock diagnostic.
+                # For EXT on 100 cells its tail is less than 10 cells away.
+                radius=min(10*dx,.7*abs(xp-g))
+                opposite=l if sgn>0 else r
+                if ml==mr and s[0]<opposite[0]:
+                    tail=g+t*(s[1]-sgn*law(s[0],ml)[1])
+                    radius=min(radius,.7*abs(xp-tail))
+                use=np.abs(x-xp)<radius
+                ref_y=(ref[use,0]-b[0])/(s[0]-b[0])
+                assert len(ref_y) and ref_y.min()>-1.e-8 and ref_y.max()<1.+1.e-8, (name,n,side)
                 metrics.update({side+'_exact_speed':speed,side+'_position_err_cells':(pos-xp)/dx,
                                 side+'_overshoot':max(0,np.max(y[use])-1.,-np.min(y[use]))})
         out.append(metrics)

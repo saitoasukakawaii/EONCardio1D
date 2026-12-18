@@ -196,16 +196,16 @@ inline Pair face(U l, U r, const Law &ml, const Law &mr) {
     return {ml.flux(t.l), mr.flux(t.r),
             std::max({ml.radius(l), mr.radius(r), ml.radius(t.l), mr.radius(t.r)})};
 }
-inline double limited(double a, double b) {
+inline double limited(double a, double b, double theta = 1.3) {
     if (a * b <= 0)
         return 0;
-    return std::copysign(std::min({1.3 * std::abs(a), .5 * std::abs(a + b), 1.3 * std::abs(b)}), a);
+    return std::copysign(std::min({theta * std::abs(a), .5 * std::abs(a + b), theta * std::abs(b)}), a);
 }
-inline U slope(U l, U v, U r, const Law &m) {
+inline U slope(U l, U v, U r, const Law &m, double theta = 1.3) {
     const double u = v.u(), c = m.c(v.a);
     auto project = [&](U d) { return U{((u + c) * d.a - d.q) / (2 * c), (d.q - (u - c) * d.a) / (2 * c)}; };
     U x = project(v - l), y = project(r - v);
-    double s = limited(x.a, y.a), t = limited(x.q, y.q);
+    double s = limited(x.a, y.a, theta), t = limited(x.q, y.q, theta);
     U h{s + t, (u - c) * s + (u + c) * t};
     if (std::abs(h.a) > 1.98 * v.a)
         h = (1.98 * v.a / std::abs(h.a)) * h;

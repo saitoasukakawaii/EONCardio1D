@@ -19,8 +19,10 @@ Import-Csv results-A2/shock_summary.csv
 | 文件 | 试验目的 | 关注量 |
 | --- | --- | --- |
 | [A2](../input/shock/A2.yaml) | 均质动脉，初始面积比 10∶1 | 左侧膨胀扇穿过声速点，右行激波约 5.426 m/s，40 ms |
+| [A2-muscl](../input/shock/A2-muscl.yaml) | 同一初值使用 MUSCL-LLF | 与分片常数 LLF 比较激波厚度和耗散 |
 | [J2](../input/shock/J2.yaml) | 动脉，材料阶跃与双激波 | 7 ms 时两道波的位置，界面两侧的流量和总压 |
 | [J3](../input/shock/J3.yaml) | 静脉，外压和刚度同时突变 | 25 ms 时左行激波，比较前 0.20 m，右侧延长 0.10 m 避免边界干扰 |
+| [J3-hybrid](../input/shock/J3-hybrid.yaml) | 该静脉算例使用 Godunov、混合 WENO5 与 ADER3 | 将 `shockSpace` 改为 `weno5` 可单独比较限幅效果 |
 | [T1](../input/shock/T1.yaml) | 沿用项目 test1 的四位小数面积比 | 两侧初压略有差异，4 ms 时有微弱流量 |
 | [WB](../input/shock/WB.yaml) | 与 T1 相同材料，两侧均精确初始化为 10665.76 Pa | 0.1 s 时静止，单独检验伪波 |
 | [moving](../input/shock/moving.yaml) | 无摩擦锥管，外压及刚度跳变 | 保持 Q = 2×10⁻⁵ m³/s、总压 11000 Pa |
@@ -32,6 +34,11 @@ Import-Csv results-A2/shock_summary.csv
 - **P1**　`ghr_hll` 用广义静水平衡重构。将两侧状态按相同的流量和总压延拓到公共材料，求 HLL 通量，再分别补回两侧稳态通量差。适用于无摩擦静止和非零恒流平衡。`dot` 在相同的两段稳态路径之间，以三点 Gauss 求积计算公共材料上的 Osher 耗散。两种算法均显式区分亚临界和超临界分支。若两侧临界类型不同则调用节点解。分叉和汇合复用仓库已有的 JRS，每个时间步计算两次，再累计边界交换量。
 - **P2**　`shockSpace: weno5` 在局部特征空间上做五点 WENO-Z 重构，搭配 `shockTime: ader3` 时使用通量 Jacobian 与 Hessian 构造三阶局部时间预测，两点 Gauss 积分时间通量。材料跳变处、端点和模板不足处局部降阶。摩擦以固定面积的指数解做对称分裂，含摩擦时受分裂阶数限制。五阶指空间重构，整网及间断处没有五阶精度保证。
 - **P2 保正选项**　`entropy_llf` 使用分片常数和 SSPRK2，仅支持单支管内材料恒定。逐面增大局部 LF 波速，直到中间态面积为正且满足两状态机械能不等式。在相邻波速之和乘以 Δt/Δx 不超过 1 时，内部前向 Euler 步是这些状态的凸组合。边界受外加能量和节点条件影响，未证明任意管网的全局离散熵不等式。保正耗散会展开波前。
+
+### 两个可选扩展
+
+1. **减小静脉激波过冲**。设 `shockSpace: hybrid_weno5`。在同材料的五点模板上，若任一对相邻单元满足 u左 − u右 > 0.05 (c左 + c右)/2，则该单元两侧改用特征 minmod 斜率，二阶空间导数置零。其余完整模板沿用 WENO-Z，时间推进仍由 `shockTime` 选择。5% 是可复现实验的经验阈值，强压缩的光滑波也可能触发。该切换无需改变时间步或相邻单元的通量守恒方式。首末端和材料跳变处的原有降阶规则仍适用。
+2. **减小均质管 LLF 的黏性耗散**。设 `scheme: muscl_llf`，默认使用特征限幅和 SSPRK2。保留 LLF 在左右重构状态上的中间态检查、界面 CFL 及阶段面积检查。高阶重构后，分片常数 LLF 的单元平均凸组合证明不再直接适用。若需要该离散熵保证，保留 `entropy_llf`。
 
 ### 输入约定
 
@@ -45,7 +52,7 @@ solver:
   cycles: 1
 ```
 
-- 空间可选 `constant`、`characteristic`、`weno5`。默认用特征斜率限制和 SSPRK2。ADER3 需要 WENO5 且 M ≥ 5。每个阶段重新检查界面波速和面积。自适应步受 `0 < Ccfl ≤ 0.5` 限制，默认 0.45。试算失败时丢弃该步，缩短步长重试。CLI 持续遇到不可接受状态时允许整步退至分片常数与 SSPRK2。固定 `dt` 或 `nsteps` 违反稳定限制时直接报错。
+- 空间可选 `constant`、`characteristic`、`weno5`、`hybrid_weno5`。默认用特征斜率限制和 SSPRK2。ADER3 需要任一种 WENO5 且 M ≥ 5。每个阶段重新检查界面波速和面积。自适应步受 `0 < Ccfl ≤ 0.5` 限制，默认 0.45。试算失败时丢弃该步，缩短步长重试。CLI 持续遇到不可接受状态时允许整步退至分片常数与 SSPRK2。固定 `dt` 或 `nsteps` 违反稳定限制时直接报错。
 - 每支管按原有几何和材料键初始化。任选 `shockInitial` 一组状态或 `shockRegions` 多组分区。后者的 `from` 从 0 开始，按单元号严格递增，分区持续到下一个索引。每段可单独覆盖 `A0`、`beta`、`Pext`。静脉的分区 `beta` 表示 K。压力基准含 `Pd`，复现绝对压算例宜设 `Pd: 0`。
 - 面积初值从 `A`、`ratio`（A/A0）、`Pinit`、`headPa` 中选一个。流动初值用 `u` 或 `Q`，总压 `headPa = P + ρu²/2` 搭配 `Q`，可用 `supercritical: true` 选超临界根。均使用 SI 单位。原 `testCase: test1` 要求单管 L = 0.2、偶数网格，两端取初始状态。J2、J3 通过显式分区实现。
 - 两端可用 `fixed`、`transmissive`（默认）、`wall`、`P`、`Q`。入口给 `inlet file` 或 `inletValue`，出口给 `outletValue`。流量按管轴正向。出口另支持 `reflection` 与 `RT`、`wk3` 与固定正值 `R1, R2, Cc`。WK3 的 `Pout` 缺省为零，电容初压 `PcInit` 缺省为初始管压减 R1 Q。动态 WK3 使用 SSPRK2。特征端口需要亚临界状态。
@@ -62,6 +69,8 @@ solver:
 # 上面的 $exe 指向已编译的程序。完整基准需要 NumPy、SciPy、pandas、PyYAML
 python tests/shock_cli.py $exe
 python tests/shock_benchmark.py $exe bench --full
+# 加入混合 WENO5 两种时间推进及 MUSCL-LLF，合计 219 组
+python tests/shock_benchmark.py $exe extended --full --extended
 ```
 
 完整基准比较 9 种初值和 100、200、400 三种网格。五种组合全测，一阶熵稳定组合只测五个均匀材料算例，共 150 次。参考脚本单独用 SciPy 求解波曲线和跳跃条件，按自相似解计算单元平均值。面积相对 L1 误差为 Σ|A数值 − A参考| / Σ|A参考|。以下数值来自 Windows x64、严格浮点、CFL 0.4、比较区间 200 格的运行，单位为百分比。

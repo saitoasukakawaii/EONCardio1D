@@ -93,7 +93,52 @@ def tracer():
     s,y=launch(uniform,'results-bifurcation')
     check(max(abs(v['phi']-1.) for v in y)<1e-8,'constant scalar')
     print('tracer residual',s['max_tracer_error'])
-def smooth():
+def hybrid_front():
+    # The left J3 shock lies near 20 mm at 25 ms. Compare with the
+    # independent two-material star state used by shock_reference.py.
+    def overshoot(text):
+        _, cells = launch(text, 'results-J3-hybrid')
+        a0, star = .000099, .00018074580009349496
+        local = [(row['A']-a0)/(star-a0) for row in cells if .010 < row['x'] < .030]
+        check(len(local)==20 and min(local)<.01 and max(local)>.99, 'missing J3 wave')
+        return max(0., max(local)-1., -min(local))
+    case=fixture('J3-hybrid')
+    original=overshoot(case.replace('hybrid_weno5','weno5'))
+    hybrid=overshoot(case)
+    print('J3 overshoot WENO5, hybrid',original,hybrid)
+    check(hybrid<.002 and hybrid<.25*original,'J3 hybrid overshoot')
+    launch(fixture('A2-muscl'),'results-A2-muscl')
+    launch(fixture('A2-muscl').replace('characteristic','constant'),'results-A2-muscl','muscl_llf')
+    launch(case.replace('M: 300','M: 4'),'results-J3-hybrid','M >= 5')
+def pulse():
+    # Same 0.03 Pa pulse and original tolerances as test_vein_wave_speed.
+    text = """write_results: [P]
+blood: {rho: 1050, mu: 0}
+solver: {scheme: muscl_llf, Period: 0.25, cycles: 1, Ccfl: 0.4, OUTPUTNSTEP: 1}
+network:
+  - {label: vein, sn: 1, tn: 2, vesselType: vein, L: 0.1, M: 200, R0: 0.003, E: 300000,
+     hR: 0.1, Pinit: 0, Pext: 0, gamma_profile: 2, inlet: P, inlet file: pressure.dat,
+     outletType: reflection, RT: 0, outputIndex: [0.5]}
+"""
+    with tempfile.TemporaryDirectory() as work:
+        root=Path(work)
+        profile=''.join(f'{.001*j} {.03*math.sin(math.pi*j/100)**2}\n' for j in range(101))
+        (root/'pressure.dat').write_text(profile+'0.25 0\n',encoding='ascii')
+        peaks={}
+        for scheme in ('entropy_llf','muscl_llf'):
+            data=text.replace('muscl_llf',scheme)+'outputDir: '+scheme+'\n'
+            (root/'in.yaml').write_text(data,encoding='ascii')
+            r=subprocess.run([exe,'-i','in.yaml'],cwd=root,capture_output=True,text=True,
+                             timeout=60,env=dict(os.environ,OMP_NUM_THREADS='1'))
+            check(r.returncode==0,r.stderr)
+            rows=(root/scheme/'vein_P.dat').read_text(encoding='ascii').splitlines()
+            t,x,p=max((tuple(map(float,row.split())) for row in rows),key=lambda row:row[2])
+            peaks[scheme]=(t,x,p)
+            print('vein pulse',scheme,'peak (Pa), arrival (s)',p,t)
+        t,x,p=peaks['muscl_llf']
+        check(abs(p-.03)<.001 and abs(p-.03)<abs(peaks['entropy_llf'][2]-.03),'pulse peak')
+        check(abs(t-.05-x/math.sqrt((100/3)*11.5/1050))<.002,'pulse arrival')
+def smooth(space='weno5'):
     # Exact right simple wave, u=4(c-1), c_t+(5c-4)c_x=0, pre-breaking.
     # Quadrature of true cell means prevents point/average comparisons.
     a0=math.pi*.01**2
@@ -114,12 +159,17 @@ def smooth():
         for j in range(n):
             a,q=average(j,n,0.)
             lines.append(f'    - {{from: {j}, A: {a}, Q: {q}}}')
-        s,y=launch('\n'.join(lines))
+        s,y=launch('\n'.join(lines).replace('shockSpace: weno5','shockSpace: '+space))
         errors.append(sum(abs(v['A']-average(j,n,.12)[0])for j,v in enumerate(y))/(n*a0))
-    print('ADER smooth errors',errors,'orders',[math.log2(a/b) for a,b in zip(errors,errors[1:])])
+    print('ADER smooth errors',space,errors,'orders',[math.log2(a/b) for a,b in zip(errors,errors[1:])])
     check(errors[-2]/errors[-1]>5,'smooth convergence')
+    return errors
 if __name__=='__main__':
     steady()
     junctions()
     tracer()
-    smooth()
+    hybrid_front()
+    pulse()
+    original=smooth()
+    hybrid=smooth('hybrid_weno5')
+    check(hybrid[-1] <= 1.05*original[-1],'smooth wave accuracy')

@@ -13,6 +13,23 @@ void closeEnough(double x, double y, double t = 1.e-11) {
 }
 int main() try {
     Law a{.000314, 20005., 0., 1000.}, v{.000314, 333., 0., 1000., true};
+    // Only compression activates the switch. The detector is invariant
+    // under a velocity offset and a reversal of the vessel orientation.
+    for (const Law &m : {a, v}) {
+        std::array<U, 5> cells;
+        const double c = m.c(m.a0);
+        for (int i = 0; i < 5; ++i)
+            cells[i] = {m.a0, m.a0 * (3. + .1 * i) * c};
+        check(!compression(cells, m));
+        cells[4].q = m.a0 * 3.29 * c;
+        check(!compression(cells, m));
+        cells[4].q = m.a0 * 3.2 * c;
+        check(compression(cells, m));
+        std::reverse(cells.begin(), cells.end());
+        for (auto &x : cells)
+            x.q = -x.q + m.a0 * 5. * c;
+        check(compression(cells, m));
+    }
     for (Law m : {a, v}) {
         U l{1.15 * m.a0, .5 * m.a0}, r{.8 * m.a0, -.1 * m.a0};
         auto z = homogeneous(l, r, m), w = homogeneous({r.a, -r.q}, {l.a, -l.q}, m);
@@ -82,7 +99,7 @@ int main() try {
             double bound = .5 * (el + er - (entropyFlux(y, m) - entropyFlux(x, m)) / f.speed);
             check(energy(mid, m) <= bound + 1.e-11 * (el + er + m.a0 * m.k / m.rho));
         }
-    for (auto scheme : {"godunov_piecewise", "ghr_hll", "dot", "entropy_llf"}) {
+    for (auto scheme : {"godunov_piecewise", "ghr_hll", "dot", "entropy_llf", "muscl_llf"}) {
         using namespace eon::cardio1d;
         auto cfg = YAML::Load(R"(
 blood: {mu: 0.004, rho: 1060}
