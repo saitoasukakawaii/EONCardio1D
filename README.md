@@ -1,5 +1,7 @@
 # EONCardio1D（原 HEART-TFBLAB 1D 血流动力学求解程序）
 
+[非均质网络、含摩擦跨临界稳态、有损分叉和二阶隐式 WK3](docs/shock-network.md)包含 7 个新增算例。可直接运行[非均质网络与双出口](input/shock/network-sdirk.yaml)，并查看[验证数据与收敛图](validation/shock/README.md)。
+
 [激波捕捉与材料间断](docs/shock-schemes.md)提供可选的 Godunov、GHR-HLL、DOT 和熵稳定局部 Lax–Friedrichs 通量，配有动静脉算例、分叉与 WK3 验证。省略 `solver.scheme` 继续使用原算法。
 
 [高阶熵限制、摩擦平衡、跨临界分流和隐式 WK3](docs/shock-advanced.md)给出四种可选扩展的输入、守恒条件与适用范围。[验证记录](validation/shock/README.md)包括波前位置、网格收敛和刚性负载能量收支。

@@ -1,0 +1,21 @@
+# Smooth-in-time load transient on a fixed spatial mesh for dt refinement.
+blood: {rho: 1000, mu: 0}
+solver: {scheme: godunov_piecewise, shockSpace: constant, Ccfl: 0.4, Period: 0.012, cycles: 1, nsteps: 48}
+outputDir: results-sdirk-order
+network:
+  - label: relax
+    sn: 1
+    tn: 2
+    L: 0.1
+    M: 32
+    R0: 0.01
+    E: 15000
+    hR: 0.1
+    inlet: transmissive
+    outletType: wk3_sdirk2
+    R1: 5000000
+    R2: 10000000
+    Cc: 1.0e-9
+    Pout: 0
+    PcInit: 100
+    shockInitial: {A0: 0.0001, beta: 2000, ratio: 1}

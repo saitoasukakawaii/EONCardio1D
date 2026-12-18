@@ -19,6 +19,8 @@ struct Terminal {
     double value = 0, pc = 0, r1 = 0, r2 = 0, cc = 0, distal = 0;
     double first = 0, change = 0, net = 0, drained = 0;
     std::array<WKStep, 2> wk{};
+    SDIRKLoad second;
+    bool hasWK() const { return kind == "wk3" || kind == "wk3_implicit" || kind == "wk3_sdirk2"; }
     NetNode *node;
     Terminal(Artery *vessel, bool inlet, const YAML::Node &def, NetNode *n, double period)
         : v(vessel), start(inlet), kind(def[start ? "inlet" : "outletType"].as<std::string>("transmissive")),
@@ -26,7 +28,7 @@ struct Terminal {
         int j = start ? 0 : v->M - 1;
         initial = {v->Aold[j], v->Qold[j]};
         law = {v->A0[j], v->beta[j], v->Pext[j] + v->Pdiastole, v->rho, v->isVein()};
-        if ((kind == "wk3" || kind == "wk3_implicit") && !start) {
+        if (hasWK() && !start) {
             r1 = def["R1"].as<double>();
             r2 = def["R2"].as<double>();
             cc = def["Cc"].as<double>();
@@ -117,6 +119,9 @@ struct Terminal {
             z = {a, a * .5 * (1 - value) * w};
             if (std::abs(z.u()) >= c(z.a))
                 throw std::domain_error("supercritical reflected trace");
+        } else if (kind == "wk3_sdirk2") {
+            z = second.solve(stage, z, law, dt, r1, r2, cc, distal, pc);
+            drained += .5 * dt * second.stage[stage].distalFlow;
         } else if (kind == "wk3_implicit") {
             wk[stage] = implicitWK(z, law, .5 * dt, r1, r2, cc, distal, stage ? wk[0].pc : pc);
             change = wk[stage].pc - pc;
@@ -192,7 +197,7 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
             auto &b = terminals.emplace_back(vessels[k], start,
                                              test ? YAML::Load("{inlet: fixed, outletType: fixed}") : v, &n,
                                              clock.Period);
-            if ((b.kind == "wk3" || b.kind == "wk3_implicit") && opt.ader)
+            if (b.hasWK() && opt.ader)
                 throw std::invalid_argument("dynamic WK3 requires shockTime: ssprk2");
         }
     }
@@ -202,6 +207,22 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
     const bool implicit = std::any_of(terminals.begin(), terminals.end(),
                                       [](const Terminal &x) { return x.kind == "wk3_implicit"; });
     std::ofstream wkLog;
+    const bool sdirk =
+        std::any_of(terminals.begin(), terminals.end(), [](const auto &x) { return x.kind == "wk3_sdirk2"; });
+    const bool checkNodes = opt.lossy || opt.networkEntropy;
+    std::ofstream stageLog, nodeLog;
+    std::vector<jrs::NodeFlux> nodeRows;
+    if (sdirk) {
+        stageLog.exceptions(std::ios::failbit | std::ios::badbit);
+        stageLog.open(dir / "shock_sdirk.csv");
+        stageLog << std::setprecision(17) << "time,terminal,dt,pc0,pc1,pc2,pc,p1,q1,p2,q2,work,loss,dE\n";
+    }
+    if (checkNodes) {
+        nodeLog.exceptions(std::ios::failbit | std::ios::badbit);
+        nodeLog.open(dir / "shock_nodes.csv");
+        nodeLog << std::setprecision(17)
+                << "step,stage,time,weight,node,vessel,split,q,Aref,H,Hnode,dp,loss_power,constraint\n";
+    }
     if (implicit) {
         wkLog.exceptions(std::ios::failbit | std::ios::badbit);
         wkLog.open(dir / "shock_wk.csv");
@@ -224,12 +245,13 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
     jrs::Diagnostics stats;
     for (int cycle = 0; cycle < clock.cycles; ++cycle) {
         const double end = (cycle + 1.) * clock.Period;
-        while (clock.tstart < end) {
+        int index = 0;
+        while (fixed ? index < clock.tmstps : clock.tstart < end) {
             const double remain = end - clock.tstart;
             double cap = opt.cfl * getMinDtGlobal(plan.data(), int(vessels.size()));
             for (auto &b : terminals)
                 cap = std::min(cap, b.limit());
-            double dt = std::min(remain, fixed ? requested : .98 * cap);
+            double dt = fixed ? requested : std::min(remain, .98 * cap);
             if (fixed && dt > cap * (1. + 1e-12))
                 throw std::runtime_error("fixed shock dt exceeds stability limit");
             Options method = opt;
@@ -238,13 +260,17 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
                     throw std::runtime_error("unrepresentable shock step");
                 auto pending = stats;
                 auto pendingSplits = splits;
+                nodeRows.clear();
                 double splitTime = firstSplit;
                 try {
                     advance(
                         vessels, method, dt,
                         [&](int stage, double fraction, double weight) {
                             junctions.advance(weight, pending, clock.tstart + dt * fraction, nullptr,
-                                              opt.causalSplit ? causalSplit : nullptr, &pendingSplits);
+                                              opt.lossy         ? lossySplit
+                                              : opt.causalSplit ? causalSplit
+                                                                : nullptr,
+                                              &pendingSplits, checkNodes ? &nodeRows : nullptr, checkNodes);
                             if (pendingSplits && splitTime < 0.)
                                 splitTime = clock.tstart + dt * fraction;
                             for (auto &b : terminals)
@@ -273,11 +299,28 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
                     ++retries;
                 }
             }
+            for (std::size_t k = 0; k < nodeRows.size(); ++k) {
+                const auto &x = nodeRows[k];
+                nodeLog << clock.step + 1 << ',' << (k >= nodeRows.size() / 2) << ',' << x.time << ','
+                        << x.weight << ',' << x.node << ',' << x.vessel << ',' << x.split << ',' << x.q << ','
+                        << x.referenceArea << ',' << x.head << ',' << x.common << ',' << x.drop << ','
+                        << x.power << ',' << x.constraint << '\n';
+            }
             for (auto &b : terminals) {
                 outward += b.net;
-                if (b.kind == "wk3" || b.kind == "wk3_implicit") {
+                if (b.hasWK()) {
                     double old = b.pc;
-                    if (b.kind == "wk3_implicit") {
+                    if (b.kind == "wk3_sdirk2") {
+                        const auto &z = b.second;
+                        b.pc = z.next;
+                        const auto &x = z.stage[0], &y = z.stage[1];
+                        maxWorkResidual =
+                            std::max(maxWorkResidual, std::abs(z.work - z.loss - z.energyChange));
+                        stageLog << clock.tstart + dt << ',' << (&b - terminals.data()) << ',' << dt << ','
+                                 << old << ',' << x.pc << ',' << y.pc << ',' << b.pc << ',' << x.pressure
+                                 << ',' << x.trace.q << ',' << y.pressure << ',' << y.trace.q << ',' << z.work
+                                 << ',' << z.loss << ',' << z.energyChange << '\n';
+                    } else if (b.kind == "wk3_implicit") {
                         b.pc = b.wk.back().pc;
                         for (int j = 0; j < 2; ++j) {
                             const auto &x = b.wk[j];
@@ -296,8 +339,13 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
             }
             clock.dt = dt;
             ++clock.step;
-            clock.tstart =
-                remain - dt <= 8 * std::numeric_limits<double>::epsilon() * end ? end : clock.tstart + dt;
+            if (fixed) {
+                // Count fixed steps exactly, avoiding a final roundoff-sized load update.
+                ++index;
+                clock.tstart = index == clock.tmstps ? end : cycle * clock.Period + index * requested;
+            } else
+                clock.tstart =
+                    remain - dt <= 8 * std::numeric_limits<double>::epsilon() * end ? end : clock.tstart + dt;
             audit();
             maxResidual = std::max(maxResidual, std::abs(volume(vessels) - initial + outward));
             if (tracer)
@@ -310,15 +358,28 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
     output.finish();
     if (implicit)
         wkLog.close();
-    if (implicit || opt.causalSplit || opt.entropyBlend || opt.frictionBalance) {
+    if (sdirk)
+        stageLog.close();
+    if (checkNodes)
+        nodeLog.close();
+    if (implicit || opt.causalSplit || opt.entropyBlend || opt.frictionBalance || sdirk || checkNodes ||
+        opt.transcritical) {
         std::ofstream extra(dir / "shock_advanced.csv");
         extra.exceptions(std::ios::failbit | std::ios::badbit);
+        const bool extended = sdirk || checkNodes || opt.transcritical;
         extra << std::setprecision(17)
               << "min_theta,limited,entropy_supply,max_entropy_defect,causal_splits,first_split,shocks,fans,"
-                 "max_index,max_wk_energy_residual\n"
+                 "max_index,max_wk_energy_residual";
+        if (extended)
+            extra << ",network_supply_J,max_network_defect_J,friction_loss_J,node_loss_J,constraint_J";
+        extra << '\n'
               << entropy.minTheta << ',' << entropy.limited << ',' << entropy.supply << ','
               << entropy.maxDefect << ',' << splits << ',' << firstSplit << ',' << stats.shocks << ','
-              << stats.fans << ',' << stats.maxIndex << ',' << maxWorkResidual << '\n';
+              << stats.fans << ',' << stats.maxIndex << ',' << maxWorkResidual;
+        if (extended)
+            extra << ',' << entropy.networkSupply << ',' << entropy.networkDefect << ','
+                  << entropy.frictionLoss << ',' << stats.dissipatedWork << ',' << stats.constraintWork;
+        extra << '\n';
         extra.close();
     }
     std::ofstream cells(dir / "shock_cells.csv"), info(dir / "shock_summary.csv");

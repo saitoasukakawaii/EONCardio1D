@@ -11,10 +11,11 @@ void check(bool ok, std::source_location site = std::source_location::current())
     if (!ok)
         throw std::runtime_error("shock regression failed at line " + std::to_string(site.line()));
 }
-void closeEnough(double x, double y, double t = 1.e-11, std::source_location site = std::source_location::current()) {
-    if(!(std::isfinite(x) && std::abs(x-y)<t))
+void closeEnough(double x, double y, double t = 1.e-11,
+                 std::source_location site = std::source_location::current()) {
+    if (!(std::isfinite(x) && std::abs(x - y) < t))
         std::cerr << "actual " << x << " expected " << y << " tolerance " << t << '\n';
-    check(std::isfinite(x) && std::abs(x - y) < t,site);
+    check(std::isfinite(x) && std::abs(x - y) < t, site);
 }
 int main() try {
     Law a{.000314, 20005., 0., 1000.}, v{.000314, 333., 0., 1000., true};
@@ -61,7 +62,24 @@ int main() try {
             closeEnough(split->face[i].head, split->head, 1.e-8);
         rays[1].area = 12. * rays[1].tube.a0;
         check(!causalSplit(rays)); // back pressure sends a shock towards the node
+        check(!lossySplit(rays));
         rays[1].area = rays[1].tube.a0;
+        rays[0].resistance = 12000.;
+        rays[1].loss = .002;
+        auto withLoss = lossySplit(rays);
+        check(withLoss && withLoss->dissipatedPower > 0.);
+        double power = 0.;
+        for (std::size_t i = 0; i < rays.size(); ++i) {
+            const auto &x = withLoss->face[i];
+            const auto &r = rays[i];
+            double h = r.tube.pressure(x.area) + .5 * r.tube.rho * x.velocity * x.velocity;
+            power += h * x.q;
+            closeEnough(h + r.resistance * x.q +
+                            .5 * r.tube.rho * r.loss * x.q * std::abs(x.q) / (r.area * r.area),
+                        withLoss->head, 1.e-8);
+        }
+        closeEnough(power, -withLoss->dissipatedPower, 1.e-12);
+        rays[0].resistance = rays[1].loss = 0.;
         rays[2].loss = 1.;
         check(!causalSplit(rays));
     }
@@ -151,8 +169,8 @@ int main() try {
             double bound = .5 * (el + er - (entropyFlux(y, m) - entropyFlux(x, m)) / f.speed);
             check(energy(mid, m) <= bound + 1.e-11 * (el + er + m.a0 * m.k / m.rho));
         }
-    for (auto scheme :
-         {"godunov_piecewise", "ghr_hll", "dot", "entropy_llf", "muscl_llf", "entropy_fct", "friction_ghr"}) {
+    for (auto scheme : {"godunov_piecewise", "ghr_hll", "dot", "entropy_llf", "muscl_llf", "entropy_fct",
+                        "friction_ghr", "network_entropy"}) {
         using namespace eon::cardio1d;
         auto cfg = YAML::Load(R"(
 blood: {mu: 0.004, rho: 1060}

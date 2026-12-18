@@ -7,6 +7,7 @@
 namespace eon::cardio1d::shockfv {
 std::optional<Options> options(const YAML::Node &config);
 std::optional<jrs::Solution> causalSplit(std::span<const jrs::Ray> rays);
+std::optional<jrs::Solution> lossySplit(std::span<const jrs::Ray> rays);
 void initialize(const YAML::Node &config, const std::vector<Artery *> &vessels, NetworkStorage &storage,
                 const Options &opt);
 struct Retry : std::runtime_error {

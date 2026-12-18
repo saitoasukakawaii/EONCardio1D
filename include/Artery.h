@@ -160,6 +160,9 @@ public:
     std::span<const double> dbetadxInterface, dbetaDivideSqrtA0dxInterface;
 
     std::span<double> Aold, Qold, P, U, c, WSS;
+    // Immutable discrete reference for the opt-in transcritical balance.
+    std::vector<double> steadyArea;
+    double steadyFlow = 0.;
     // These survive the barrier between reconstruction and the Euler update.
     std::span<double> deltaA, deltaQ;
     std::span<double> cellAl_hat, cellAr_hat, cellQl_hat, cellQr_hat;

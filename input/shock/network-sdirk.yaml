@@ -1,0 +1,25 @@
+# RCR-loaded heterogeneous network. Initial pressure step travels through an
+# internal material interface and a dissipative junction into two branches.
+blood: {rho: 1000, mu: 0.001}
+solver: {scheme: network_entropy, shockSpace: weno5, shockJunction: lossy_split, Ccfl: 0.32, cycles: 1, Period: 0.18}
+outputDir: results-network-sdirk
+network:
+  - label: parent
+    sn: 1
+    tn: 2
+    L: 0.1
+    M: 100
+    R0: 0.005
+    E: 15000
+    hR: 0.1
+    gamma_profile: 2
+    inlet: wall
+    loss_distal: 0.08
+    shockRegions:
+      - {from: 0, A0: 0.0001, beta: 2000, Pinit: 180}
+      - {from: 30, A0: 0.0001, beta: 2000, Pinit: 0}
+      - {from: 60, A0: 0.000085, beta: 2800, Pext: 65, Pinit: 0}
+  - {label: daughter1, sn: 2, tn: 3, L: 0.08, M: 80, Rp: 0.004, Rd: 0.0035, E: 19500,
+     h0: 0.0004, Pext: 50, Pinit: 0, gamma_profile: 2, outletType: wk3_sdirk2, R1: 10000000, R2: 20000000, Cc: 1.e-10, Pout: 0, PcInit: 0, loss_proximal: 0.12}
+  - {label: daughter2, sn: 2, tn: 4, L: 0.08, M: 80, R0: 0.0032, E: 24000, hR: 0.1,
+     Pext: -20, Pinit: 0, gamma_profile: 2, outletType: wk3_sdirk2, R1: 10000000, R2: 20000000, Cc: 1.e-10, Pout: 0, PcInit: 0, loss_proximal: 0.18}

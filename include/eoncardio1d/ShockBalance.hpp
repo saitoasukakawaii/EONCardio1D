@@ -65,6 +65,7 @@ inline U frictionTrace(U u, const Law &m, double cfDx) {
 }
 
 struct EntropyAudit {
+    double networkSupply = 0., networkDefect = 0., frictionLoss = 0.;
     double minTheta = 1., maxDefect = 0., supply = 0.;
     std::size_t limited = 0;
 };

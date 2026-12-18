@@ -646,7 +646,9 @@ StepResult CoupledNetwork::trialImpl(double dt, std::span<const PortCommand> com
                     auto stats = result.junctions;
                     auto stages = [&](int, double tau, double weight) {
                         i.junctions->advance(weight, stats, end - h + tau * h, nullptr,
-                                             i.shockMethod->causalSplit ? shockfv::causalSplit : nullptr);
+                                             i.shockMethod->lossy ? shockfv::lossySplit :
+                                             i.shockMethod->causalSplit ? shockfv::causalSplit : nullptr,
+                                             nullptr, nullptr, i.shockMethod->networkEntropy || i.shockMethod->lossy);
                         for (std::size_t k = 0; k < i.ports.size(); ++k) {
                             const auto &port = i.ports[k];
                             auto command = *ordered[k];

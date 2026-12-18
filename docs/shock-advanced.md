@@ -1,5 +1,7 @@
 # 熵限制、含摩擦平衡、跨临界分流与隐式 WK3
 
+后续可选扩展见[非均质全网熵限制、跨临界摩擦平衡、有损分流和二阶隐式 WK3](shock-network.md)。本文仍描述原有四个选项。
+
 四个入口均需显式启用。原有 `legacy`、Godunov、GHR-HLL、DOT、两种 LLF、WENO5、混合 WENO5、ADER3、JRS 和显式 WK3 都保留。[编译与输入基础](shock-schemes.md) · [验证记录](../validation/shock/README.md)
 
 | 目标 | 配置位置 | 算例 |

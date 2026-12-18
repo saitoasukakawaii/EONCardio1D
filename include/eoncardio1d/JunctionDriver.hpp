@@ -5,6 +5,11 @@
 #include "CuffWindow.hpp"
 
 namespace eon::cardio1d::jrs {
+struct NodeFlux {
+    std::size_t node, vessel;
+    bool split;
+    double time, weight, q, referenceArea, head, common, drop, power, constraint;
+};
 // Install after specialized valve and stenosis registration. COUPLED marks
 // reserved nodes so that no legacy total-head solve or correction can overwrite
 // a sonic or discontinuous trace. This driver has no accepted-state history.
@@ -53,7 +58,8 @@ public:
     bool enabled() const {return !jobs.empty();}
     using Split = std::optional<Solution> (*)(std::span<const Ray>);
     void advance(double dt,Diagnostics& stats,double midpoint=0.,CuffWindow* window=nullptr,
-                 Split split=nullptr,std::size_t* transmitted=nullptr) const {
+                 Split split=nullptr,std::size_t* transmitted=nullptr,
+                 std::vector<NodeFlux>* log=nullptr,bool passive=false) const {
         if (window) window->nodes.resize(jobs.size());
         for (std::size_t i=0;i<jobs.size();++i) {
           const auto& job=jobs[i];
@@ -78,6 +84,24 @@ public:
             const std::span<const Ray> input{rays.data(),n};
             const auto candidate=split ? split(input) : std::nullopt;
             const auto result=candidate ? *candidate : solve(input);
+            if(passive || log){
+                long double net=0.,scale=0.;
+                for(std::size_t j=0;j<n;++j) {
+                    const auto &r=rays[j];
+                    const auto &x=result.face[j];
+                    const double head=r.tube.pressure(x.area)+.5*r.tube.rho*x.velocity*x.velocity;
+                    const double loss=r.loss+(x.q<0?r.inflowLoss:0.);
+                    const double dp=(r.resistance+.5*r.tube.rho*loss*std::abs(x.q)/(r.area*r.area))*x.q;
+                    const double constraint=(x.wave==Wave::incident || x.wave==Wave::sonic)
+                        ? (result.head-head-dp)*x.q : 0.;
+                    net+=head*x.q;
+                    scale+=std::abs(head*x.q);
+                    if(log)log->push_back({job.id,job.ends[j].vessel,bool(candidate),midpoint,dt,x.q,
+                                          r.area,head,result.head,dp,dp*x.q,constraint});
+                }
+                if(passive && (!std::isfinite(net) || net>1.e-10+1.e-10*scale))
+                    throw std::domain_error("junction creates mechanical energy");
+            }
             if(candidate && transmitted) ++*transmitted;
             auto* node=window?&window->nodes[i]:nullptr;
             if (node) {

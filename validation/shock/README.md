@@ -1,8 +1,27 @@
 # P0–P2 激波验证
 
-[算法选择](../../docs/shock-schemes.md) · [13 个 YAML 算例](../../input/shock) · [234 组单管基准](bench_metrics.csv) · [CLI 专项检查](shock-cli.txt) · [与原版比较](compatibility.txt)
+[算法选择](../../docs/shock-schemes.md) · [20 个 YAML 算例](../../input/shock) · [261 组单管基准](bench_metrics.csv) · [CLI 专项检查](shock-cli.txt) · [与原版比较](compatibility.txt)
 
-## 新增四项验证
+## 非均质网络与二阶耦合
+
+[算法说明](../../docs/shock-network.md) · [独立核验程序](../../tests/shock_network.py) · [逐项实测结果](network-checks.txt)
+
+![网络、临界流、有损分流和二阶收敛](network.png)
+
+Windows x64，GCC 12.2，严格浮点，OpenMP，纯 C++ 文本构建。本轮 67 项 CTest 通过。原有 234 组基准的每个字段均与 4382744 一致。新增 27 组 `network` 在 9 个动静脉算例上分别使用 100、200、400 格。共 261 组，最大全程相对体积残差 8.64×10⁻¹⁵ 以内，无整步降为常数重构。vein、ibif、cca 的 21 份默认输出与 33dbcd2 逐字节相同。
+
+| 专项 | 实测结果及解释 |
+| --- | --- |
+| 非均质全网 | 封闭分叉含面积、外压、刚度跳变及锥形支管，初压差 0、180、820 Pa。逐单元独立复算机械能，检查壁面摩擦和节点损失，三组均未观察到正熵超额。非零恒流平衡的最大流量偏差 4.24×10⁻¹⁷ m³/s |
+| 变截面光滑波 | 50、100、200、400 格，限制到粗网格后比较面积，末三档自收敛阶 2.003。200 格时触发 19 次全网混合限制。间断处仍可能过冲，200 格 J3 的左激波过冲约 1.58%，优先控制该指标时可选 [J3-hybrid](../../input/shock/J3-hybrid.yaml) |
+| 含摩擦跨临界 | 连续跨声速与驻定激波均检验正流、反流和三档网格。相邻非跳跃面的总压失配低于 1.2×10⁻¹² Pa。100 格时临界总压为 1700 Pa，驻定激波总压从 928.412 降至 722.913 Pa。独立检查动量跳跃和入口扰动响应 |
+| 有损分叉 | 40 ms 内，局部损失乘数为 0、0.5、1 时累计耗散分别为 0、0.29348、0.58532 mJ。逐阶段节点功率收支误差低于 3.1×10⁻¹³ W。另有回压使超临界分流失效以及线性阻力与局部损失并用的 C++ 检查 |
+| 二阶时间收敛 | 固定 32 个空间单元，24、48、96、192、384 步，1536 步作参考。电容压力实测阶为 2.007–2.072，管内压力平均绝对误差的实测阶为 2.013–2.072。固定步数由整数计数，避免浮点累加多走极短末步 |
+| 刚性与联合检查 | 三档负载最大 Δt/(R2 Cc) 约 18995，逐步能量收支误差低于 1.31×10⁻¹⁶ J。非均质网络加两个 SDIRK2 出口运行 770 步，体积残差 4.76×10⁻¹⁸ m³，最大负载能量误差 8.09×10⁻¹⁸ J |
+
+这些网络和刚性负载检查独立于 261 组单管计数。图中第 1 幅的点线为材料界面，虚线为节点。第 2 幅对比两组不同的指定平衡状态。第 4 幅为时间收敛试验，不包含网格加密。
+
+## 初版四项进阶验证
 
 [配置、方程和限制](../../docs/shock-advanced.md) · [独立测试程序](../../tests/shock_advanced.py) · [逐项实测数据](advanced-checks.txt)
 
@@ -32,9 +51,11 @@ exe=./build-shock/HREATS-TFBLAB
 ctest --test-dir build-shock -R shock --output-on-failure
 python tests/shock_cli.py "$exe"
 python -B tests/shock_advanced.py "$exe"
-python tests/shock_benchmark.py "$exe" build-shock/bench --full --advanced
+python -B tests/shock_network.py "$exe"
+python tests/shock_benchmark.py "$exe" build-shock/bench --full --network
 python validation/shock/plot.py build-shock
 python -B validation/shock/plot_advanced.py "$exe" build-shock/advanced.png
+python -B validation/shock/plot_network.py "$exe" build-shock/network.png
 ```
 
 - [基准程序](../../tests/shock_benchmark.py)生成九组初值和 100、200、400 三档网格。A1、A2、V6、COL 和 EXT 是均匀材料，额外测试熵稳定 LLF。WB、T1early、J2 和 J3 包含材料跃变。J3 的 N 仅计前 0.2 m，全域采用 1.5N 个单元。
@@ -44,9 +65,9 @@ python -B validation/shock/plot_advanced.py "$exe" build-shock/advanced.png
 
 ## 扩展验证
 
-使用 `--full --extended` 复现 219 组，使用 `--full --advanced` 复现 234 组。
+使用 `--full` 复现 150 组，`--full --extended` 复现 219 组，`--full --advanced` 复现 234 组，`--full --network` 复现 261 组。
 
-省略 `--extended` 可复现初版 150 组的算法组合。扩展版增加 54 组混合重构和 15 组 MUSCL-LLF。`hybrid2` 和 `hybrid3` 分别搭配 SSPRK2 和 ADER3，均用 Godunov 通量。表中 J3 过冲按左行激波跳幅归一化。测量窗口限于波前两侧各 10 格以内，并按解析波速避开邻近膨胀扇。初版在 100 格 EXT 上把邻近的膨胀波计入了过冲，现测量前会检查参考值是否处于跳跃两状态之间。
+219 组扩展版增加 54 组混合重构和 15 组 MUSCL-LLF。`hybrid2` 和 `hybrid3` 分别搭配 SSPRK2 和 ADER3，均用 Godunov 通量。表中 J3 过冲按左行激波跳幅归一化。测量窗口限于波前两侧各 10 格以内，并按解析波速避开邻近膨胀扇。初版在 100 格 EXT 上把邻近的膨胀波计入了过冲，现测量前会检查参考值是否处于跳跃两状态之间。
 
 | 200 格指标 | 原组合 | 扩展组合 |
 | --- | ---: | ---: |

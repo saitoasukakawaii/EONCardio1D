@@ -59,4 +59,29 @@ inline WKStep implicitWK(U inside, const Law &m, double h, double r1, double r2,
         throw std::domain_error("nonfinite WK energy");
     return {{x.area, q}, pc, next, out, p, work, loss, delta, p - next - r1 * q};
 }
+// IMEX SSP2(2,2,2). Explicit stages use Heun's tableau. Implicit
+// stages have diagonal gamma and a21=1-2*gamma, both weights are 1/2.
+struct SDIRKLoad {
+    static constexpr double gamma = .2928932188134524756;
+    std::array<WKStep, 2> stage{};
+    double next = 0., work = 0., loss = 0., energyChange = 0.;
+    U solve(int j, U inside, const Law &m, double dt, double r1, double r2, double cc, double pd, double pc) {
+        const double seed = j ? pc + ((1. - 2. * gamma) / gamma) * (stage[0].pc - pc) : pc;
+        stage[j] = implicitWK(inside, m, gamma * dt, r1, r2, cc, pd, seed);
+        if (j) {
+            const auto &x = stage[0], &y = stage[1];
+            const double d1 = (x.pc - pc) / gamma, d2 = (y.pc - seed) / gamma;
+            next = pc + .5 * (d1 + d2);
+            work = .5 * dt * ((x.pressure - pd) * x.trace.q + (y.pressure - pd) * y.trace.q);
+            loss = .5 * dt *
+                       (r1 * (x.trace.q * x.trace.q + y.trace.q * y.trace.q) +
+                        r2 * (x.distalFlow * x.distalFlow + y.distalFlow * y.distalFlow)) +
+                   .5 * cc * (gamma - .25) * (d1 - d2) * (d1 - d2);
+            energyChange = .5 * cc * (next - pc) * ((next - pd) + (pc - pd));
+            if (!std::isfinite(next + work + loss + energyChange))
+                throw std::domain_error("nonfinite SDIRK load");
+        }
+        return stage[j].trace;
+    }
+};
 } // namespace eon::cardio1d::shockfv
