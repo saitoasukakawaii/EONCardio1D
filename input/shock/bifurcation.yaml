@@ -1,0 +1,7 @@
+blood: {rho: 1060, mu: 0.004}
+solver: {scheme: ghr_hll, shockSpace: characteristic, Ccfl: 0.4, Period: 0.025, cycles: 1, OUTPUTNSTEP: 5}
+outputDir: results-bifurcation
+network:
+  - {label: parent, sn: 1, tn: 2, L: 0.06, M: 40, R0: 0.004, E: 600000, hR: 0.1, Pd: 9000, inlet: Q, inletValue: 0.00001}
+  - {label: left, sn: 2, tn: 3, L: 0.05, M: 40, R0: 0.003, E: 600000, hR: 0.1, Pd: 9000, outletType: wk3, R1: 2.0e8, R2: 2.0e9, Cc: 1.0e-10, Pout: 9000}
+  - {label: right, sn: 2, tn: 4, L: 0.05, M: 40, R0: 0.003, E: 600000, hR: 0.1, Pd: 9000, outletType: wk3, R1: 2.0e8, R2: 2.0e9, Cc: 1.0e-10, Pout: 9000}

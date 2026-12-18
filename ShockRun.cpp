@@ -1,0 +1,303 @@
+#include "eoncardio1d/ShockNetwork.hpp"
+#include "eoncardio1d/JunctionDriver.hpp"
+#include "eoncardio1d/Port.hpp"
+#include "RunOutput.h"
+#include "VesselPlan.h"
+#include <iomanip>
+#include <fstream>
+
+namespace eon::cardio1d::shockfv {
+#ifndef USE_ADIOS2
+namespace {
+struct Terminal {
+    Artery *v;
+    bool start;
+    std::string kind;
+    U initial;
+    Law law;
+    double value = 0, pc = 0, r1 = 0, r2 = 0, cc = 0, distal = 0;
+    double first = 0, change = 0, net = 0, drained = 0;
+    NetNode *node;
+    Terminal(Artery *vessel, bool inlet, const YAML::Node &def, NetNode *n, double period)
+        : v(vessel), start(inlet), kind(def[start ? "inlet" : "outletType"].as<std::string>("transmissive")),
+          node(n) {
+        int j = start ? 0 : v->M - 1;
+        initial = {v->Aold[j], v->Qold[j]};
+        law = {v->A0[j], v->beta[j], v->Pext[j] + v->Pdiastole, v->rho, v->isVein()};
+        if (kind == "wk3" && !start) {
+            r1 = def["R1"].as<double>();
+            r2 = def["R2"].as<double>();
+            cc = def["Cc"].as<double>();
+            distal = def["Pout"].as<double>(0.);
+            pc = def["PcInit"].as<double>(law.p(initial.a) - r1 * initial.q);
+            if (!(r1 > 0 && r2 > 0 && cc > 0 && std::isfinite(r1 + r2 + cc + distal + pc)) ||
+                def["inlet_impedance_matching"].as<bool>(false))
+                throw std::invalid_argument("shock wk3 needs fixed positive R1 R2 Cc");
+        } else if (kind == "Q" || kind == "P") {
+            if (start && def["inlet file"]) {
+                node->readProfileData(def["inlet file"].as<std::string>());
+                const auto &t = node->profileData[0];
+                if (!node->increasingProfile || t.front() != 0. || t.back() > period * (1. + 1.e-12))
+                    throw std::invalid_argument("shock inlet times must increase from zero within Period");
+            } else
+                value = def[start ? "inletValue" : "outletValue"].as<double>();
+        } else if (kind == "reflection" && !start) {
+            value = def["RT"].as<double>(0.);
+            if (!(std::abs(value) <= 1.))
+                throw std::invalid_argument("invalid RT");
+        } else if (kind != "transmissive" && kind != "fixed" && kind != "wall")
+            throw std::invalid_argument(v->name + ": unsupported shock boundary " + kind);
+    }
+    double limit() const {
+        return kind == "wk3" ? .45 * cc / (1 / r1 + 1 / r2) : std::numeric_limits<double>::infinity();
+    }
+    double profile(double t, double period) const {
+        if (node->profileData.empty())
+            return value;
+        const auto &ts = node->profileData[0];
+        const auto &y = node->profileData[1];
+        if (ts.size() == 1)
+            return y.front();
+        t = std::fmod(t, period);
+        auto it = std::lower_bound(ts.begin() + 1, ts.end(), t);
+        if (it == ts.end())
+            return y.back() + (t - ts.back()) * (y.front() - y.back()) / (period - ts.back());
+        auto j = std::size_t(it - ts.begin());
+        return y[j - 1] + (t - ts[j - 1]) * (y[j] - y[j - 1]) / (ts[j] - ts[j - 1]);
+    }
+    void solve(int stage, double tau, double dt, double time, double period) {
+        if (!stage) {
+            net = change = drained = 0.;
+        }
+        End end = start ? End::inlet : End::outlet;
+        double sign = axialSign(end);
+        U z = start ? U{v->cellAl_hat.front(), v->cellQl_hat.front()}
+                    : U{v->cellAr_hat.back(), v->cellQr_hat.back()};
+        const auto inv = [&](double a) {
+            return law.venous ? vein::invariant(a, law.a0, law.k, law.rho) : 4 * law.c(a);
+        };
+        const auto c = [&](double a) { return law.c(a); };
+        const auto p = [&](double a) { return law.p(a); };
+        const auto area = [&](double pressure) { return inverse(law, pressure); };
+        if (kind == "fixed")
+            z = initial;
+        else if (kind == "wall") {
+            // Mirror Riemann data. The trace has u=0 on the compressive or expansive branch.
+            const double target = sign * z.u();
+            double lo = z.a, hi = z.a;
+            for (int k = 0; law.wave(lo, z.a).f > target; ++k) {
+                if (k == 100)
+                    throw std::domain_error("wall rarefaction reaches vacuum");
+                lo *= .5;
+            }
+            for (int k = 0; law.wave(hi, z.a).f < target; ++k) {
+                if (k == 100)
+                    throw std::domain_error("invalid wall shock");
+                hi *= 2;
+            }
+            for (int k = 0; k < 55 && lo < hi; ++k) {
+                double mid = .5 * (lo + hi);
+                if (law.wave(mid, z.a).f > target)
+                    hi = mid;
+                else
+                    lo = mid;
+            }
+            z = {.5 * (lo + hi), 0};
+        } else if (kind == "reflection") {
+            if (std::abs(z.u()) >= c(z.a))
+                throw std::domain_error("reflection needs subcritical data");
+            double ref = inv(law.a0), w = z.u() + inv(z.a) - ref;
+            double I = ref + .5 * (1 + value) * w;
+            if (!law.venous && I <= 0)
+                throw std::domain_error("invalid reflected arterial invariant");
+            double a = law.venous ? vein::areaFromInvariant(I, law.a0, law.k, law.rho)
+                                  : law.a0 * std::pow(I / ref, 4);
+            z = {a, a * .5 * (1 - value) * w};
+            if (std::abs(z.u()) >= c(z.a))
+                throw std::domain_error("supercritical reflected trace");
+        } else if (kind == "wk3") {
+            const double pressure = pc + (stage ? dt * first : 0);
+            auto f = solveImpedancePort(end, pressure, r1, z.a, z.q, law.rho, inv, c, p);
+            const double distalFlow = (pressure - distal) / r2;
+            const double slope = (f.outflow - distalFlow) / cc;
+            if (!stage)
+                first = slope;
+            change += .5 * dt * slope;
+            drained += .5 * dt * distalFlow;
+            if (!std::isfinite(pc + change))
+                throw std::domain_error("invalid WK3 stage");
+            z = {f.area, f.outflow};
+        } else if (kind == "P" || kind == "Q") {
+            double data = profile(time + tau * dt, period);
+            if (kind == "Q")
+                data *= sign;
+            auto f = solvePort(end, kind == "P" ? Control::pressure : Control::outflow, data, z.a, z.q,
+                               law.rho, inv, c, p, area);
+            z = {f.area, sign * f.outflow};
+        }
+        net += .5 * dt * sign * z.q;
+        if (start) {
+            v->A0Star = z.a;
+            v->Q0Star = z.q;
+        } else {
+            v->AMStar = z.a;
+            v->QMStar = z.q;
+        }
+    }
+};
+double volume(const std::vector<Artery *> &vessels) {
+    long double out = 0.;
+    for (auto *v : vessels)
+        for (double a : v->Aold)
+            out += a * v->dx;
+    return double(out);
+}
+} // namespace
+#endif
+int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
+#ifdef USE_ADIOS2
+    throw std::invalid_argument("shock output requires text build");
+#else
+    const auto net = config["network"], s = config["solver"];
+    VesselPlan plan(config);
+    const auto &vessels = plan.view();
+    std::vector<NetNode> nodes;
+    makeTopology(net, nodes);
+    auto cfg = YAML::Clone(config);
+    cfg["solver"]["junctionRiemann"] = true;
+    jrs::Driver junctions(cfg, vessels, nodes);
+    std::optional<Tracer> tracer;
+    if (s["shockTracer"].as<bool>(false))
+        tracer.emplace(config, vessels, nodes.size());
+    const double initialTracer = tracer ? tracer->inventory(vessels) : 0.;
+    double maxTracerError = 0.;
+    std::vector<Terminal> terminals;
+    const bool test = config["testCase"].as<std::string>("default") == "test1";
+    for (std::size_t k = 0; k < vessels.size(); ++k) {
+        const auto v = net[k];
+        for (bool start : {true, false}) {
+            auto &n = nodes.at(v[start ? "sn" : "tn"].as<int>() - 1);
+            if (n.nodeType != (start ? NodeBase::INLET : NodeBase::OUTLET)) {
+                if (v[start ? "inlet" : "outletType"])
+                    throw std::invalid_argument("boundary specified at internal shock node");
+                continue;
+            }
+            auto &b = terminals.emplace_back(vessels[k], start,
+                                             test ? YAML::Load("{inlet: fixed, outletType: fixed}") : v, &n,
+                                             clock.Period);
+            if (b.kind == "wk3" && opt.ader)
+                throw std::invalid_argument("dynamic WK3 requires shockTime: ssprk2");
+        }
+    }
+    RunFiles files;
+    const auto dir = files.stage(config["outputDir"].as<std::string>("results/"));
+    VesselOutput output(config, vessels, dir);
+    const bool fixed = s["nsteps"] || s["dt"];
+    const double requested = clock.dt;
+    const double initial = volume(vessels);
+    double outward = 0, maxResidual = 0, maxWK = 0, minA = std::numeric_limits<double>::infinity();
+    auto audit = [&] {
+        for (auto *v : vessels)
+            for (double a : v->Aold)
+                minA = std::min(a, minA);
+    };
+    audit();
+    std::size_t retries = 0, firstOrder = 0;
+    jrs::Diagnostics stats;
+    for (int cycle = 0; cycle < clock.cycles; ++cycle) {
+        const double end = (cycle + 1.) * clock.Period;
+        while (clock.tstart < end) {
+            const double remain = end - clock.tstart;
+            double cap = opt.cfl * getMinDtGlobal(plan.data(), int(vessels.size()));
+            for (auto &b : terminals)
+                cap = std::min(cap, b.limit());
+            double dt = std::min(remain, fixed ? requested : .98 * cap);
+            if (fixed && dt > cap * (1. + 1e-12))
+                throw std::runtime_error("fixed shock dt exceeds stability limit");
+            Options method = opt;
+            for (int attempt = 0;; ++attempt) {
+                if (!(dt > 0 && std::isfinite(dt) && clock.tstart + dt > clock.tstart))
+                    throw std::runtime_error("unrepresentable shock step");
+                auto pending = stats;
+                try {
+                    advance(
+                        vessels, method, dt,
+                        [&](int stage, double fraction, double weight) {
+                            junctions.advance(weight, pending, clock.tstart + dt * fraction);
+                            for (auto &b : terminals)
+                                b.solve(stage, fraction, dt, clock.tstart, clock.Period);
+                        },
+                        tracer ? &*tracer : nullptr);
+                    stats = pending;
+                    if (method.space != opt.space)
+                        ++firstOrder;
+                    break;
+                } catch (const Retry &e) {
+                    if (fixed || attempt >= 20)
+                        throw;
+                    dt = .97 * std::min(dt, e.limit);
+                    ++retries;
+                } catch (const std::domain_error &) {
+                    if (fixed || attempt >= 20)
+                        throw;
+                    if (attempt >= 2) {
+                        method.space = Space::constant;
+                        method.ader = false;
+                    }
+                    dt *= .5;
+                    ++retries;
+                }
+            }
+            for (auto &b : terminals) {
+                outward += b.net;
+                if (b.kind == "wk3") {
+                    double old = b.pc;
+                    b.pc += b.change;
+                    maxWK = std::max(maxWK, std::abs(b.cc * (b.pc - old) - b.net + b.drained));
+                }
+            }
+            clock.dt = dt;
+            ++clock.step;
+            clock.tstart =
+                remain - dt <= 8 * std::numeric_limits<double>::epsilon() * end ? end : clock.tstart + dt;
+            audit();
+            maxResidual = std::max(maxResidual, std::abs(volume(vessels) - initial + outward));
+            if (tracer)
+                maxTracerError = std::max(
+                    maxTracerError, std::abs(tracer->inventory(vessels) - initialTracer + tracer->outward));
+            if (cycle >= clock.outputCycles && (clock.step % clock.outputNstep == 0 || clock.tstart == end))
+                output.sample(vessels, clock);
+        }
+    }
+    output.finish();
+    std::ofstream cells(dir / "shock_cells.csv"), info(dir / "shock_summary.csv");
+    for (auto *file : {&cells, &info}) {
+        file->exceptions(std::ios::failbit | std::ios::badbit);
+        *file << std::setprecision(17);
+    }
+    cells << "vessel,j,x,A,Q,P,c" << (tracer ? ",phi" : "") << '\n';
+    for (std::size_t k = 0; k < vessels.size(); ++k) {
+        auto *v = vessels[k];
+        for (int j = 0; j < v->M; ++j) {
+            cells << k << ',' << j << ',' << v->x0[j] << ',' << v->Aold[j] << ',' << v->Qold[j] << ','
+                  << v->P[j] << ',' << v->c[j];
+            if (tracer)
+                cells << ',' << tracer->segments[k].amount[j] / v->Aold[j];
+            cells << '\n';
+        }
+    }
+    info << "time,steps,retries,low_order_steps,min_A,volume0,volume,outward_volume,max_mass_error,max_WK_"
+            "error,junction_solves,max_junction_error,sonic,incident,supercritical,max_tracer_error\n"
+         << clock.tstart << ',' << clock.step << ',' << retries << ',' << firstOrder << ',' << minA << ','
+         << initial << ',' << volume(vessels) << ',' << outward << ',' << maxResidual << ',' << maxWK << ','
+         << stats.solves << ',' << stats.maxImbalance << ',' << stats.sonic << ',' << stats.incident << ','
+         << stats.supercritical << ',' << maxTracerError << '\n';
+    cells.close();
+    info.close();
+    files.publish();
+    std::cout << "Completed " << clock.step << " shock steps at t=" << clock.tstart << ", retries=" << retries
+              << ", max volume residual=" << maxResidual << '\n';
+    return 0;
+#endif
+}
+} // namespace eon::cardio1d::shockfv

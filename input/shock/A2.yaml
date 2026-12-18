@@ -1,0 +1,18 @@
+# Spilimbergo et al. 2024, Test 2. Hydrodynamic subsystem.
+blood: {rho: 1000, mu: 0}
+solver: {scheme: godunov_piecewise, shockSpace: weno5, shockTime: ader3, Ccfl: 0.4, Period: 0.04, cycles: 1}
+outputDir: results-A2
+network:
+  - label: sonic
+    sn: 1
+    tn: 2
+    L: 0.5
+    M: 200
+    R0: 0.01
+    E: 500000
+    hR: 0.1
+    inlet: fixed
+    outletType: fixed
+    shockRegions:
+      - {from: 0, A0: 0.000314, beta: 20005, A: 0.001}
+      - {from: 100, A0: 0.000314, beta: 20005, A: 0.0001}

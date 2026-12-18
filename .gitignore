@@ -19,5 +19,6 @@ __pycache__/
 *.svg
 input/**/*Zhat*
 input/**/*Y*
+!input/shock/*.yaml
 build/
 

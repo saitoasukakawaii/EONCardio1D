@@ -1,0 +1,19 @@
+# Nonzero steady discharge and fixed total head, with a discontinuity and taper.
+blood: {rho: 1050, mu: 0}
+solver: {scheme: ghr_hll, Ccfl: 0.4, Period: 0.02, cycles: 1}
+outputDir: results-moving
+network:
+  - label: taper
+    sn: 1
+    tn: 2
+    L: 0.2
+    M: 100
+    Rp: 0.01
+    Rd: 0.007
+    E: 500000
+    h0: 0.001
+    inlet: fixed
+    outletType: fixed
+    shockRegions:
+      - {from: 0, headPa: 11000, Q: 0.00002, Pext: 1250}
+      - {from: 50, headPa: 11000, Q: 0.00002, Pext: 1000, beta: 72000}

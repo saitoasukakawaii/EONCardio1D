@@ -1,0 +1,18 @@
+# Spilimbergo et al. 2021, Test 3. Keep dx=1 mm. Compare the first 200 cells.
+blood: {rho: 1050, mu: 0}
+solver: {scheme: dot, shockTime: ssprk2, shockSpace: characteristic, Period: 0.025, cycles: 1, Ccfl: 0.4}
+outputDir: results-J3
+network:
+  - label: jugular
+    sn: 1
+    tn: 2
+    M: 300
+    L: 0.3
+    vesselType: vein
+    R0: 0.006
+    K: 5
+    inlet: fixed
+    outletType: fixed
+    shockRegions:
+      - {from: 0, A0: 0.00011, beta: 5, Pext: 1333.22, ratio: 0.9}
+      - {from: 60, A0: 0.00013, beta: 50, Pext: 666.61, ratio: 1.6}

@@ -1,4 +1,5 @@
 #include "VesselPlan.h"
+#include "eoncardio1d/ShockNetwork.hpp"
 #include <climits>
 #include <numeric>
 
@@ -22,6 +23,10 @@ VesselPlan::VesselPlan(const YAML::Node& config) {
     for (std::size_t i = 0; i < net.size(); ++i) {
         owners.push_back(std::make_unique<Artery>(config, net[i], *storage, i, geometry));
         vessels.push_back(owners.back().get());
+    }
+    if(config["solver"] && config["solver"]["scheme"]){
+        if(auto method=eon::cardio1d::shockfv::options(config))
+            eon::cardio1d::shockfv::initialize(config,vessels,*storage,*method);
     }
 }
 

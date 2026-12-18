@@ -1,0 +1,18 @@
+# Same material pair as test1, initialized at exactly equal pressures in Pa.
+blood: {rho: 1050, mu: 0}
+solver: {scheme: ghr_hll, Ccfl: 0.4, Period: 0.1, cycles: 1}
+outputDir: results-WB
+network:
+  - label: rest
+    sn: 1
+    tn: 2
+    M: 200
+    L: 0.2
+    R0: 0.01
+    E: 500000
+    hR: 0.1
+    inlet: fixed
+    outletType: fixed
+    shockRegions:
+      - {from: 0, A0: 0.00062706, beta: 58725, Pext: 9999.15, Pinit: 10665.76}
+      - {from: 100, A0: 0.00031353, beta: 587250, Pext: 11332.37, Pinit: 10665.76}

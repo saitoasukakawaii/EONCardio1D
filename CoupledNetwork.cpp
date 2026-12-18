@@ -1,5 +1,6 @@
 #include "eoncardio1d/CoupledNetwork.hpp"
 #include "VesselPlan.h"
+#include "eoncardio1d/ShockNetwork.hpp"
 #include "eoncardio1d/CuffDriver.hpp"
 #include "eoncardio1d/JunctionDriver.hpp"
 #include "eoncardio1d/JunctionAudit.hpp"
@@ -313,6 +314,7 @@ struct CoupledNetwork::Impl {
     std::vector<std::size_t> stenoses; // indices into immutable nodes
     std::vector<unsigned char> legacyActive; // empty when no stateful nodes
     std::unique_ptr<VesselPlan> plan;
+    std::optional<shockfv::Options> shockMethod;
     std::unique_ptr<CuffDriver> cuff;
     std::unique_ptr<jrs::Driver> junctions;
     std::vector<NetNode> nodes;
@@ -345,11 +347,15 @@ struct CoupledNetwork::Impl {
         throw std::invalid_argument("transactional adapter requires transport and ADIOS2 disabled");
 #endif
         validateConfig(config);
+        shockMethod=shockfv::options(config);
+        if(shockMethod&&config["solver"]["shockTracer"].as<bool>(false))
+            throw std::invalid_argument("shockTracer requires CLI terminal concentrations");
         parallel=config["solver"]["couplingParallel"].as<bool>(false);
         conservativeJunctions=config["solver"]["couplingConservativeJunctions"].as<bool>(false);
         reuseLocalJunctions=config["solver"]["couplingReuseLocalJunctions"].as<bool>(false);
         clock.Period=config["solver"]["Period"].as<double>(1.0);
         clock.CFL=config["solver"]["Ccfl"].as<double>(0.9);
+        if(shockMethod)clock.CFL=shockMethod->cfl;
         if (!std::isfinite(clock.Period) || clock.Period<=0 || !std::isfinite(clock.CFL) ||
             clock.CFL<=0 || clock.CFL>1)
             throw std::invalid_argument("invalid coupling clock");
@@ -415,7 +421,11 @@ struct CoupledNetwork::Impl {
             }
         }
         cuff=std::make_unique<CuffDriver>(config,plan->view());
-        junctions=std::make_unique<jrs::Driver>(config,plan->view(),nodes);
+        if(shockMethod){
+            auto c=YAML::Clone(config);
+            c["solver"]["junctionRiemann"]=true;
+            junctions=std::make_unique<jrs::Driver>(c,plan->view(),nodes);
+        }else junctions=std::make_unique<jrs::Driver>(config,plan->view(),nodes);
         acceptedVolume=currentVolume(); acceptedDt=limit();
     }
 };
@@ -628,6 +638,55 @@ StepResult CoupledNetwork::trialImpl(double dt, std::span<const PortCommand> com
             }
             if (!std::isfinite(h) || h<=0 || end<=next.tstart)
                 throw std::runtime_error("substep time failed to advance");
+            if (i.shockMethod) {
+                // A trial uses the same constant/midpoint port commands as the
+                // original adapter. Integrate the two stage fluxes separately.
+                for (int attempt = 0;; ++attempt) {
+                    auto pending = result.ports;
+                    auto stats = result.junctions;
+                    auto stages = [&](int, double tau, double weight) {
+                        i.junctions->advance(weight, stats, end - h + tau * h);
+                        for (std::size_t k = 0; k < i.ports.size(); ++k) {
+                            const auto &port = i.ports[k];
+                            auto command = *ordered[k];
+                            if (waveform)
+                                command.value = waveform->at(k, coordinate);
+                            auto sample = resolve(*i.plan->view()[i.vesselIds[k]], port.end, command);
+                            auto &ledger = pending[k];
+                            ledger.node = port.node;
+                            ledger.fluxState = sample;
+                            ledger.outwardVolume += weight * sample.outflow;
+                            ledger.meanPressure += weight * sample.pressure;
+                            ledger.outwardPressureWork += weight * sample.pressure * sample.outflow;
+                            if (waveform)
+                                ledger.outwardMoment += coordinate * weight * sample.outflow;
+                        }
+                    };
+                    try {
+                        shockfv::advance(i.plan->view(), *i.shockMethod, h, stages);
+                        result.ports.swap(pending);
+                        result.junctions = stats;
+                        break;
+                    } catch (const shockfv::Retry &e) {
+                        if (!subcycle || waveform || attempt >= 16)
+                            throw;
+                        h = .97 * std::min(h, e.limit);
+                    } catch (const std::domain_error &) {
+                        if (!subcycle || waveform || attempt >= 16)
+                            throw;
+                        h *= .5;
+                    }
+                    end = next.tstart + h;
+                    if (!(end > next.tstart))
+                        throw std::runtime_error("unrepresentable shock retry");
+                }
+                next.dt = h;
+                next.tstart = end;
+                ++next.step;
+                limit = i.limit();
+                ++result.substeps;
+                continue;
+            }
             next.dt=h; next.tstart=end; ++next.step;
             if (i.cuff->enabled()) i.cuff->apply(end-.5*h);
             auto boundaries=[&] {
@@ -743,6 +802,7 @@ std::vector<double> CoupledNetwork::committedCellState() const {
     return state;
 }
 bool CoupledNetwork::supportsCellResidual() const {
+    if (impl->shockMethod) return false;
     if (impl->junctions->enabled() || impl->cuff->enabled()) return false;
 #if defined(USE_TRANSPORT) || defined(USE_ADIOS2)
     return false;
@@ -1279,6 +1339,7 @@ std::vector<VesselCfl> CoupledNetwork::committedCfl() const {
     return out;
 }
 bool CoupledNetwork::supportsLocalTime() const {
+    if (impl->shockMethod) return false;
     if (impl->junctions->enabled() || impl->cuff->enabled()) return false;
     for(const auto& node:impl->nodes)if(node.boundaryType==NodeBase::STENOSIS)return false;
     for(const auto* v:impl->plan->view())if(v->visco)return false;
@@ -1311,6 +1372,7 @@ LocalStepResult CoupledNetwork::trialLocalImpl(double dt,std::span<const PortCom
                                               double fraction,std::size_t maxTicks,std::span<const Outlet> loads,
                                               const PressureWaveform* waveform) {
     rollback();auto& i=*impl;const auto& vessels=i.plan->view();
+    if(i.shockMethod)throw std::invalid_argument("shock schemes require synchronous substeps");
     if(i.junctions->enabled() || i.cuff->enabled()) throw std::invalid_argument("JRS requires synchronous substeps");
     for(const auto& node:i.nodes)if(node.boundaryType==NodeBase::STENOSIS)
         throw std::invalid_argument("LTS stenosis history is not qualified");

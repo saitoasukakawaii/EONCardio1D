@@ -37,6 +37,7 @@
 #include <heartModel.h>
 #include <tuneWK.h>
 #include "VesselPlan.h"
+#include "eoncardio1d/ShockNetwork.hpp"
 #include "eoncardio1d/CuffDriver.hpp"
 #include "eoncardio1d/JunctionDriver.hpp"
 #include "ConfigValue.h"
@@ -180,6 +181,8 @@ int main(int argc, char *argv[]) try {
             throw std::invalid_argument("external ports require the CoupledNetwork library driver");
     }
     configureThreads(config, lenNetWork);
+    if(auto method=eon::cardio1d::shockfv::options(config))
+        return eon::cardio1d::shockfv::run(config,timeInfo,*method);
 
     Options option{};
     option.tuneWK = config["tuneWindKessel"].IsDefined();
