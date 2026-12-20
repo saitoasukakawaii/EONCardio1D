@@ -28,6 +28,22 @@ inline Pair entropyFace(U l, U r, const Law &ml, const Law &mr, double &g) {
             std::max({ml.radius(l), mr.radius(r), ml.radius(t.l), mr.radius(t.r)})};
 }
 
+// Bound the entropy-flux correction by a quadratic jump scale in watts.
+// A negative result disables redistribution throughout this vessel.
+inline double smoothBound(std::span<const U> v, std::span<const Law> m) {
+    double cap = std::numeric_limits<double>::min();
+    for (size_t i = 1; i < v.size(); i++) {
+        const auto &a = m[i - 1], &b = m[i];
+        double c = .5 * (a.c(v[i - 1].a) + b.c(v[i].a));
+        double du = v[i].u() - v[i - 1].u(), da = (v[i].a - v[i - 1].a) / v[i].a;
+        if (std::abs(du) > .05 * c || std::abs(da) > .06 || a.venous != b.venous ||
+            std::abs(a.k - b.k) > .03 * b.k || std::abs(a.a0 - b.a0) > .03 * b.a0 || a.pe != b.pe)
+            return -1.;
+        cap = std::max(cap, b.rho * v[i].a * (c + std::abs(v[i].u())) * (du * du + c * c * da * da));
+    }
+    return cap;
+}
+
 struct LocalEntropy {
     std::vector<CellFlux> low, high;
     std::vector<U> mid;
@@ -89,7 +105,7 @@ struct LocalEntropy {
 
     void finish(std::span<const U> initial, std::span<const Law> m, std::span<U> out, double dt, double dx,
                 double drag, std::span<const double> initialQ, std::size_t vessel, EntropyAudit &stats,
-                bool log, bool patch = false) const {
+                bool log, bool patch = false, bool smooth = false) const {
         const auto n = initial.size();
         const double lambda = dt / dx;
         std::vector<double> theta(n + 1, 1.);
@@ -105,6 +121,62 @@ struct LocalEntropy {
             double e = valid(u) ? dx * (mechanical(u, m[i]) - mechanical(initial[i], m[i])) + dt * (gr - gl)
                                 : std::numeric_limits<double>::infinity();
             return Update{u, gl, gr, e};
+        };
+        // Cell-mean entropy differs from the mean entropy at second order.
+        // Redistribute only the zero-sum part of the residual. Neither
+        // boundary power nor the net mechanical budget can be changed.
+        std::vector<double> correction;
+        const double cap = smooth ? smoothBound(initial, m) : -1.;
+        if (cap > 0.) {
+            auto budget = [&](double t) {
+                long double sum = 0;
+                for (size_t i = 0; i < n; i++) {
+                    auto x = evaluate(i, t, t);
+                    if (!(x.u.a >= .001 * initial[i].a && std::isfinite(x.defect)))
+                        return false;
+                    sum += x.defect;
+                }
+                return sum <= 0;
+            };
+            double t = 1.;
+            if (!budget(t)) {
+                double lo = 0, hi = 1;
+                for (int k = 0; k < 32; k++) {
+                    double mid = .5 * (lo + hi);
+                    if (budget(mid))
+                        lo = mid;
+                    else
+                        hi = mid;
+                }
+                t = lo;
+            }
+            if (t > 0.) {
+                long double total = 0, weight = 0;
+                std::vector<double> r(n);
+                for (size_t i = 0; i < n; i++) {
+                    r[i] = evaluate(i, t, t).defect;
+                    total += r[i];
+                    weight += std::abs(r[i]);
+                }
+                correction.resize(n + 1);
+                long double sum = 0;
+                for (size_t i = 1; i < n && weight > 0; i++) {
+                    sum += total * std::abs(r[i - 1]) / weight - r[i - 1];
+                    correction[i] = std::clamp(double(sum / dt), -cap, cap) / t;
+                    theta[i] = t;
+                }
+            }
+        }
+        auto corrected = [&](size_t i, double a, double b) {
+            auto z = evaluate(i, a, b);
+            if (!correction.empty()) {
+                z.left += a * correction[i];
+                z.right += b * correction[i + 1];
+                if (valid(z.u))
+                    z.defect =
+                        dx * (mechanical(z.u, m[i]) - mechanical(initial[i], m[i])) + dt * (z.right - z.left);
+            }
+            return z;
         };
         std::vector<double> tol(n);
         for (std::size_t i = 0; i < n; ++i) {
@@ -126,7 +198,7 @@ struct LocalEntropy {
             }
         }
         auto good = [&](std::size_t i, double a, double b) {
-            const auto z = evaluate(i, a, b);
+            const auto z = corrected(i, a, b);
             if (patch && shock[i] && i > 0 && i + 1 < n && m[i - 1] == m[i] && m[i + 1] == m[i]) {
                 const auto base = evaluate(i, 0., 0.);
                 const auto [lo, hi] =
@@ -205,7 +277,7 @@ struct LocalEntropy {
             // the two admissible intervals. Same-colour faces do not interact.
             for (std::size_t colour : {1u, 2u}) {
                 for (std::size_t j = colour; j < n; j += 2) {
-                    if (theta[j] >= 1. || shock[j - 1] || shock[j])
+                    if (!correction.empty() || theta[j] >= 1. || shock[j - 1] || shock[j])
                         continue;
                     auto both = [&](double t) {
                         return good(j - 1, theta[j - 1], t) && good(j, t, theta[j + 1]);
@@ -227,7 +299,7 @@ struct LocalEntropy {
             }
         }
         for (std::size_t i = 0; i < n; ++i) {
-            auto z = evaluate(i, theta[i], theta[i + 1]);
+            auto z = corrected(i, theta[i], theta[i + 1]);
             if (!good(i, theta[i], theta[i + 1]))
                 throw std::domain_error("shared cell entropy correction failed");
             out[i] = z.u;
@@ -243,7 +315,9 @@ struct LocalEntropy {
             if (log)
                 stats.ledger.push_back({vessel, i, dx, z.u.a, mechanical({initial[i].a, initialQ[i]}, m[i]),
                                         mechanical(out[i], m[i]), z.left, z.right, theta[i], theta[i + 1],
-                                        friction, out[i].q});
+                                        friction, out[i].q,
+                                        correction.empty() ? 0. : theta[i] * correction[i],
+                                        correction.empty() ? 0. : theta[i + 1] * correction[i + 1]});
         }
         for (std::size_t i = 1; i < n; ++i) {
             stats.minTheta = std::min(stats.minTheta, theta[i]);

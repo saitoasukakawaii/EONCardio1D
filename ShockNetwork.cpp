@@ -77,12 +77,14 @@ std::optional<jrs::Solution> lossySplit(std::span<const jrs::Ray> rays) {
 std::optional<Options> options(const YAML::Node &cfg) {
     const auto s = cfg["solver"];
     const auto name = s["scheme"].as<std::string>("legacy");
+    if (s["implicitLedger"] && s["shockTime"].as<std::string>("") != "implicit_midpoint")
+        throw std::invalid_argument("implicitLedger requires implicit_midpoint");
     if (name == "legacy") {
         if (s["shockSpace"] || s["shockTime"] || s["materialInterface"] || s["shockTracer"] ||
-            s["shockJunction"] || cfg["circulation"] || s["cellLedger"])
+            s["shockJunction"] || cfg["circulation"] || s["cellLedger"] || s["trackInterval"] || s["lossFit"])
             throw std::invalid_argument("shock controls require an explicit solver.scheme");
         for (const auto &v : cfg["network"])
-            if (v["shockRegions"] || v["shockInitial"] || v["frictionEquilibrium"] ||
+            if (v["shockRegions"] || v["shockInitial"] || v["frictionEquilibrium"] || v["trackShock"] ||
                 v["outletType"].as<std::string>("") == "wk3_implicit" ||
                 v["outletType"].as<std::string>("") == "wk3_sdirk2")
                 throw std::invalid_argument("shock initial data require an explicit solver.scheme");
@@ -94,13 +96,17 @@ std::optional<Options> options(const YAML::Node &cfg) {
     Options o;
     const auto junction = s["shockJunction"].as<std::string>("jrs");
     if (junction != "jrs" && junction != "causal_split" && junction != "lossy_split" &&
-        junction != "geometry_split" && junction != "flow_split")
+        junction != "geometry_split" && junction != "flow_split" && junction != "calibrated_split")
         throw std::invalid_argument("unknown shockJunction");
-    if (s["lossVelocity"] && junction != "flow_split")
+    if ((junction == "calibrated_split") != s["lossFit"].IsDefined())
+        throw std::invalid_argument("lossFit must be supplied only with calibrated_split");
+    if (s["lossVelocity"] && junction != "flow_split" && junction != "calibrated_split")
         throw std::invalid_argument("lossVelocity requires flow_split");
     o.causalSplit = junction == "causal_split";
-    o.lossy = junction == "lossy_split" || junction == "geometry_split" || junction == "flow_split";
-    o.patchEntropy = name == "cell_entropy_patch";
+    o.lossy = junction == "lossy_split" || junction == "geometry_split" || junction == "flow_split" ||
+              junction == "calibrated_split";
+    o.smoothEntropy = name == "cell_entropy_smooth";
+    o.patchEntropy = name == "cell_entropy_patch" || o.smoothEntropy;
     o.cellEntropy = name == "cell_entropy" || o.patchEntropy;
     o.cellLedger = s["cellLedger"].as<bool>(false);
     if (o.cellLedger && !o.cellEntropy)
@@ -125,13 +131,15 @@ std::optional<Options> options(const YAML::Node &cfg) {
     const auto time = s["shockTime"].as<std::string>("ssprk2");
     if (time == "ader3")
         o.ader = true;
+    else if (time == "implicit_midpoint")
+        o.midpoint = true;
     else if (time != "ssprk2")
         throw std::invalid_argument("invalid shockTime");
     const auto space = s["shockSpace"].as<std::string>(
-        name == "entropy_llf" || o.frictionBalance || o.transcritical ? "constant"
-        : o.cellEntropy                                               ? "hybrid_weno5"
-        : o.ader || o.entropyBlend || o.networkEntropy                ? "weno5"
-                                                                      : "characteristic");
+        name == "entropy_llf" || o.frictionBalance || o.transcritical || o.midpoint ? "constant"
+        : o.cellEntropy                                                             ? "hybrid_weno5"
+        : o.ader || o.entropyBlend || o.networkEntropy                              ? "weno5"
+                                                                                    : "characteristic");
     if (space == "constant")
         o.space = Space::constant;
     else if (space == "weno5")
@@ -152,7 +160,9 @@ std::optional<Options> options(const YAML::Node &cfg) {
         throw std::invalid_argument("entropy_fct needs high order space and ssprk2");
     if (o.networkEntropy && (o.space == Space::constant || o.ader))
         throw std::invalid_argument("network_entropy requires high order space and ssprk2");
-    if (o.cellEntropy && (o.space == Space::constant || o.ader))
+    if (o.midpoint && (name != "godunov_piecewise" || o.space != Space::constant || !cfg["circulation"]))
+        throw std::invalid_argument("implicit_midpoint requires constant godunov_piecewise and circulation");
+    if (o.cellEntropy && (o.space == Space::constant || (o.ader && !o.smoothEntropy)))
         throw std::invalid_argument("cell_entropy requires high order space and ssprk2");
     if (o.transcritical && (o.space != Space::constant || o.ader))
         throw std::invalid_argument("friction_transcritical requires constant + ssprk2");
@@ -187,6 +197,7 @@ void require(U u, const Law &m) {
         !std::isfinite(m.flux(u).q))
         throw std::domain_error("nonpositive or nonfinite hydraulic state");
 }
+} // namespace
 void publish(Artery &v, std::span<const U> cells) {
     v.maxCharacteristicSpeed = 0;
     v.badCell = -1;
@@ -201,6 +212,7 @@ void publish(Artery &v, std::span<const U> cells) {
         v.maxCharacteristicSpeed = std::max(v.maxCharacteristicSpeed, m.radius(b));
     }
 }
+namespace {
 U initial(const YAML::Node &r, const Law &m, U base) {
     int count = 0;
     for (auto k : {"A", "Pinit", "headPa", "ratio"})
@@ -581,15 +593,21 @@ void advance(const std::vector<Artery *> &vessels, const Options &opt, double dt
     double tracerExchange = 0;
     if (tracer && (tracer->segments.size() != w.size() || opt.ader || opt.flux != Flux::dot))
         throw std::invalid_argument("invalid tracer integrator");
+    // Use the same time quadrature on both sides of every junction.
+    const bool ader =
+        opt.ader && (!opt.smoothEntropy || std::all_of(w.begin(), w.end(), [](const Work &z) {
+            return smoothBound(z.start, z.m) > 0. &&
+                   std::all_of(z.m.begin(), z.m.end(), [&](const Law &m) { return m == z.m.front(); });
+        }));
     for (int stage = 0; stage < 2; ++stage) {
-        const double tau = opt.ader ? .5 + (stage ? 1. : -1.) * .288675134594812882 : double(stage);
+        const double tau = ader ? .5 + (stage ? 1. : -1.) * .288675134594812882 : double(stage);
         for (std::size_t k = 0; k < w.size(); ++k) {
             auto &v = *vessels[k];
             auto &z = w[k];
-            const auto &u = stage && !opt.ader ? z.mid : z.start;
+            const auto &u = stage && !ader ? z.mid : z.start;
             for (int i = 0; i < v.M; ++i) {
                 auto trace = [&](int sign) {
-                    if (opt.cellEntropy) {
+                    if (opt.cellEntropy && !ader) {
                         if (i < 2 || i + 2 >= v.M || z.m[i - 1] != z.m[i] || z.m[i + 1] != z.m[i]) {
                             if (i < 2 || i + 2 >= v.M)
                                 return u[i];
@@ -605,7 +623,7 @@ void advance(const std::vector<Artery *> &vessels, const Options &opt, double dt
                     if (opt.frictionBalance)
                         return frictionTrace(u[i], z.m[i], sign * .5 * v.dx * v.Cf);
                     auto j = reconstruct(u, z.m, i, sign, opt.space);
-                    U f = predict(j, z.m[i], opt.ader ? tau * dt / v.dx : 0.);
+                    U f = predict(j, z.m[i], ader ? tau * dt / v.dx : 0.);
                     require(f, z.m[i]);
                     return f;
                 };
@@ -620,7 +638,7 @@ void advance(const std::vector<Artery *> &vessels, const Options &opt, double dt
         for (std::size_t k = 0; k < w.size(); ++k) {
             auto &v = *vessels[k];
             auto &z = w[k];
-            const auto &u = stage && !opt.ader ? z.mid : z.start;
+            const auto &u = stage && !ader ? z.mid : z.start;
             auto &f = z.faces;
             U left{v.A0Star, v.Q0Star}, right{v.AMStar, v.QMStar};
             require(left, z.m.front());
@@ -698,7 +716,7 @@ void advance(const std::vector<Artery *> &vessels, const Options &opt, double dt
                     }
                 } else {
                     z.local.finish(z.start, z.m, z.out, dt, v.dx, v.Cf, v.Qold, k, stepAudit, opt.cellLedger,
-                                   opt.patchEntropy);
+                                   opt.patchEntropy, opt.smoothEntropy);
                     for (int i = 0; i < v.M; ++i)
                         require(z.out[i], z.m[i]);
                 }

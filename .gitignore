@@ -13,6 +13,8 @@ __pycache__/
 !input/vein/inlet_pressure.dat
 *.bp
 *.csv
+!validation/shock/cfd/sections.csv
+!validation/shock/cfd/fit.csv
 *.log
 .idea/*
 .vscode/*

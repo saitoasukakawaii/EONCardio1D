@@ -1,6 +1,24 @@
 # P0–P2 激波验证
 
-[算法选择](../../docs/shock-schemes.md) · [34 个 YAML 算例](../../input/shock) · [315 组单管基准](bench_metrics.csv) · [CLI 专项检查](shock-cli.txt) · [与原版比较](compatibility.txt)
+[算法选择](../../docs/shock-schemes.md) · [40 个 YAML 算例](../../input/shock) · [315 组单管基准](bench_metrics.csv) · [CLI 专项检查](shock-cli.txt) · [与原版比较](compatibility.txt)
+
+## 光滑区、运动激波、三维标定与全隐式闭环
+
+[方法与复现命令](../../docs/shock-coupled.md) · [专项测试](../../tests/shock_coupled.py) · [实测结果](coupled-checks.txt) · [绘图脚本](plot_coupled.py) · [CFD 截面数据](cfd/sections.csv) · [逐例拟合误差](cfd/fit.csv)
+
+![光滑波收敛、运动激波误差、三维标定和单步内多次阀门开闭](coupled.png)
+
+Windows x64、GCC 12.2、严格浮点、OpenMP、纯 C++ 文本构建。70 项 CTest 全部通过。与 f7e038a 对照，315 组单管基准逐字段一致。与 33dbcd2 对照，vein、ibif、cca 共 21 份默认输出逐字节一致。
+
+| 验证 | 结果 |
+|---|---|
+| 光滑简单波和渐缩管 | 面积末级收敛阶分别为 3.911 和 2.003，异质网络及 J3 继续逐单元复核熵与面积 |
+| 正反向运动激波 | 三档网格最大位置误差均低于 0.030 个单元，含摩擦时轨迹随加密收敛 |
+| 40 组三维刚性 Y 管 | 24 组拟合，12 组留出角度平均绝对百分比误差 5.33%，4 组加密网格误差 15.49%，适用范围限于低雷诺数算例 |
+| 三端口全隐式闭环 | 光滑阶段时间二阶，完整周期 431 个接受子步，最大总容积漂移 6.03×10⁻¹⁷ m³ |
+| 12 ms 内多次开闭 | 1 个宏步内 6 次切换，较 512 步参考的最大时间差为 12.27 μs |
+
+绘图需要 Matplotlib。使用 `python -B validation/shock/plot_coupled.py EXE figure.png` 可重新计算并绘制四幅图。
 
 ## 单元内稳态、动态分叉和瓣膜事件
 

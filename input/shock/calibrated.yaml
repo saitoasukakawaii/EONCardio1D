@@ -1,0 +1,18 @@
+# Steady, symmetric Y with a finite junction core. Pipe lengths exclude the core.
+blood: {rho: 1000, mu: 0.004}
+solver:
+  scheme: godunov_piecewise
+  shockJunction: calibrated_split
+  lossFit: [133.954280178, 74.49336395, 14.079791938]
+  lossVelocity: 0.0001
+  Ccfl: 0.35
+  Period: 0.006
+  cycles: 1
+outputDir: results-calibrated
+network:
+  - {label: parent, sn: 1, tn: 2, L: 0.016, M: 16, R0: 0.002, E: 450000, hR: 0.1, gamma_profile: 2,
+     inlet: fixed, shockInitial: {ratio: 1, u: 0.0128}}
+  - {label: upper, sn: 2, tn: 3, L: 0.016, M: 16, R0: 0.0016, E: 450000, hR: 0.1, gamma_profile: 2,
+     branchAngleDeg: 70, outletType: fixed, shockInitial: {ratio: 1, u: 0.01}}
+  - {label: lower, sn: 2, tn: 4, L: 0.016, M: 16, R0: 0.0016, E: 450000, hR: 0.1, gamma_profile: 2,
+     branchAngleDeg: 70, outletType: fixed, shockInitial: {ratio: 1, u: 0.01}}

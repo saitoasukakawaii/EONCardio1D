@@ -1,0 +1,42 @@
+# Synthetic SI loop. LV -> aortic valve -> 1D aorta -> SA -> ... -> LV.
+blood: {rho: 1060, mu: 0.004}
+solver: {scheme: godunov_piecewise, shockTime: implicit_midpoint, nsteps: 1, Ccfl: 0.4, Period: 0.012, cycles: 1}
+outputDir: results-multi-switch
+circulation:
+  period: 0.8
+  eventSamples: 16
+  eventTolerance: 0.0000001
+  chambers:
+    - {name: LV, V0: 0.000010, volume: 0.000130, E: 8000000, Emax: 200000000, phase: 0.002, duration: 0.008}
+    - {name: SA, V0: 0.000100, volume: 0.000300, E: 50000000}
+    - {name: SV, V0: 0.001000, volume: 0.001650, E: 1000000}
+    - {name: RA, V0: 0.000010, volume: 0.000080, E: 6000000, Emax: 11000000, phase: 0.80, duration: 0.18}
+    - {name: RV, V0: 0.000010, volume: 0.000130, E: 4000000, Emax: 40000000, phase: 0.002, duration: 0.008}
+    - {name: PA, V0: 0.000100, volume: 0.000260, E: 10000000}
+    - {name: PV, V0: 0.000200, volume: 0.000420, E: 6000000}
+    - {name: LA, V0: 0.000010, volume: 0.000110, E: 12000000, Emax: 18000000, phase: 0.80, duration: 0.18}
+  links:
+    - {from: SA, to: SV, R: 110000000}
+    - {from: SV, to: RA, R: 2000000}
+    - {from: RA, to: RV, R: 1000000, valve: true}
+    - {from: RV, to: PA, R: 1500000, valve: true}
+    - {from: PA, to: PV, R: 10000000, L: 100000, Q0: 0.000028}
+    - {from: PV, to: LA, R: 1000000}
+    - {from: LA, to: LV, R: 1000000, valve: true}
+network:
+  - label: aorta
+    sn: 1
+    tn: 2
+    L: 0.12
+    M: 8
+    R0: 0.012
+    E: 500000
+    hR: 0.1
+    inlet: circulation
+    proximalChamber: LV
+    proximalValve: true
+    R_proximal: 2000000
+    outletType: circulation
+    distalChamber: SA
+    R_distal: 10000000
+    shockInitial: {Pext: 10000, ratio: 1}

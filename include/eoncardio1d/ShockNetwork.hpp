@@ -20,6 +20,7 @@ using Boundaries = std::function<void(int stage, double fraction, double weight)
 // Endpoint means after the full trial. A rejected event must leave all
 // accepted vessel, terminal, tracer and entropy states untouched.
 using TrialCheck = std::function<void(Artery *, U, U)>;
+void publish(Artery &v,std::span<const U> cells);
 struct Tracer {
     struct Segment {
         std::size_t start, end;

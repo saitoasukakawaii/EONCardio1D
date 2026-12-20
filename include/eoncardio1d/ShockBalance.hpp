@@ -67,6 +67,7 @@ inline U frictionTrace(U u, const Law &m, double cfDx) {
 struct CellRecord {
     std::size_t vessel, index;
     double dx, area, before, after, left, right, thetaLeft, thetaRight, drag, discharge;
+    double correctionL=0., correctionR=0.;
 };
 struct EntropyAudit {
     double cellDefect = 0.;

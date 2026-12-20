@@ -98,8 +98,38 @@ class Circulation {
     std::vector<Event> pending;
     std::ofstream eventLog;
     double tolerance = 0.;
-    double pressure(Index i, double t, const Vec &volumes) const {
-        return chambers[i].elastance(t / period) * (volumes[i] - chambers[i].v0);
+    int samples = 1;
+    bool midpointMode = false;
+    // Dense screening only. A sign reversal forces a fresh coupled solve.
+    // Include activation extrema independently of the uniform probe grid.
+    template <class Gap> void screen(bool port, Index k, double t, double dt, Gap gap) {
+        const double left = gap(0.);
+        if (samples > 1 && dt > tolerance) {
+            auto probe = [&](double x) {
+                if (x > 0 && x < 1) {
+                    const double value = gap(x);
+                    if (!std::isfinite(value))
+                        throw std::domain_error("invalid dense valve gap");
+                    if ((left > 0) != (value > 0))
+                        throw ValveCrossing{x * dt};
+                }
+            };
+            for (int j = 1; j < samples; j++)
+                probe(double(j) / samples);
+            for (const auto &c : chambers)
+                if (c.emax > c.emin)
+                    for (double z : {0., .5, 1.}) {
+                        double phase = c.phase + z * c.duration;
+                        double next = (std::floor(t / period - phase) + 1 + phase) * period;
+                        if (next > t + 8 * std::numeric_limits<double>::epsilon() * period)
+                            probe((next - t) / dt);
+                    }
+        }
+        crossing(port, k, left, gap(1.), dt);
+    }
+    double densePressure(Index i, double t, double dt, double x) const {
+        return chambers[i].elastance((t + x * dt) / period) *
+               (std::lerp(vol[i], nextVol[i], x) - chambers[i].v0);
     }
     void crossing(bool port, Index i, double left, double right, double dt) {
         if (!std::isfinite(left + right))
@@ -235,6 +265,11 @@ class Circulation {
 
   public:
     explicit Circulation(const YAML::Node &cfg) : period(cfg["period"].as<double>()) {
+        if (cfg["eventSamples"]) {
+            samples = cfg["eventSamples"].as<int>();
+            if (samples < 2 || samples > 4096 || !cfg["eventTolerance"])
+                throw std::invalid_argument("eventSamples requires eventTolerance and 2..4096 samples");
+        }
         if (cfg["eventTolerance"]) {
             tolerance = cfg["eventTolerance"].as<double>();
             if (!(tolerance > 0. && tolerance < period && std::isfinite(tolerance)))
@@ -335,10 +370,11 @@ class Circulation {
             const int index = b.start ? 0 : v->M - 1;
             U prev{v->Aold[index], v->Qold[index]};
             const double sign = b.start ? -1. : 1.;
-            const double left = sign * (b.stopTrace(prev).pressure - pressure(b.i, t, vol));
-            const double right =
-                sign * (b.stopTrace(b.start ? first : last).pressure - pressure(b.i, t + dt, nextVol));
-            crossing(true, k, left, right, dt);
+            U end = b.start ? first : last;
+            screen(true, k, t, dt, [&](double x) {
+                U state{std::lerp(prev.a, end.a, x), std::lerp(prev.q, end.q, x)};
+                return sign * (b.stopTrace(state).pressure - densePressure(b.i, t, dt, x));
+            });
         }
     }
     void trial(int j, double t, double dt) {
@@ -352,6 +388,21 @@ class Circulation {
             ports[k].apply(stages[j].trace[k]);
         if (!j)
             return;
+        finish(t, dt);
+    }
+    void midpoint(double t, double dt, bool final) {
+        midpointMode = true;
+        stages[0] = implicit(t + .5 * dt, .5 * dt, 0.);
+        for (Index k = 0; k < ports.size(); k++)
+            ports[k].apply(stages[0].trace[k]);
+        if (final) {
+            stages[1] = stages[0];
+            finish(t, dt);
+        }
+    }
+
+  private:
+    void finish(double t, double dt) {
         nextVol = vol;
         nextFlow = flow;
         for (Index i = 0; i < vol.size(); ++i) {
@@ -370,12 +421,13 @@ class Circulation {
                 const auto &a = links[k];
                 if (!a.valve)
                     continue;
-                double left = pressure(a.i, t, vol) - pressure(a.j, t, vol);
-                double right = pressure(a.i, t + dt, nextVol) - pressure(a.j, t + dt, nextVol);
-                crossing(false, k, left, right, dt);
+                screen(false, k, t, dt,
+                       [&](double x) { return densePressure(a.i, t, dt, x) - densePressure(a.j, t, dt, x); });
             }
         }
     }
+
+  public:
     // Called only after the complete 1D trial, including CFL and entropy checks.
     void commit(double t, double dt, double blood) {
         for (const auto &e : pending) {
@@ -386,11 +438,14 @@ class Circulation {
         vol.swap(nextVol);
         flow.swap(nextFlow);
         double total = std::accumulate(vol.begin(), vol.end(), 0.);
-        for (int j = 0; j < 2; ++j) {
+        for (int j = 0; j < (midpointMode ? 1 : 2); ++j) {
             auto &s = stages[j];
-            log << t + dt << ',' << dt << ',' << j << ',' << t + dt * (j ? 1. - gamma : gamma) << ','
-                << s.iterations << ',' << s.residual << ',' << s.closure << ',' << blood << ',' << total
-                << ',' << blood + total - initial;
+            log << t + dt << ',' << dt << ',' << j << ','
+                << t + dt * (midpointMode ? .5
+                             : j          ? 1. - gamma
+                                          : gamma)
+                << ',' << s.iterations << ',' << s.residual << ',' << s.closure << ',' << blood << ','
+                << total << ',' << blood + total - initial;
             for (Index i = 0; i < vol.size(); ++i)
                 log << ',' << s.p[i] << ',' << vol[i];
             for (auto q : s.flow)

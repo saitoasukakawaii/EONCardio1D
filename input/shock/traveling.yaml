@@ -1,0 +1,19 @@
+# Single compressive shock. Exact trajectory x = 0.06 + (4/3)*sqrt(3.5)*t.
+blood: {rho: 1000, mu: 0}
+solver: {scheme: cell_entropy_smooth, shockTime: ader3, trackInterval: 0.00005, Ccfl: 0.4, Period: 0.030, cycles: 1}
+outputDir: results-traveling
+network:
+  - label: tube
+    sn: 1
+    tn: 2
+    L: 0.24
+    M: 240
+    R0: 0.01
+    E: 15000
+    hR: 0.1
+    inlet: fixed
+    outletType: fixed
+    trackShock: {x0: 0.06, halfWidth: 16}
+    shockRegions:
+      - {from: 0, A0: 0.0001, beta: 2000, ratio: 4, u: 1.8708286933869707}
+      - {from: 60, A0: 0.0001, beta: 2000, ratio: 1}

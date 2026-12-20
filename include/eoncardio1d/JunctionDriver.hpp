@@ -11,6 +11,7 @@ struct NodeFlux {
     bool split;
     double time, weight, q, referenceArea, head, common, drop, power, constraint;
     double coefficient, angle, fraction;
+    double effectiveRe=0.;
 };
 // Install after specialized valve and stenosis registration. COUPLED marks
 // reserved nodes so that no legacy total-head solve or correction can overwrite
@@ -22,6 +23,8 @@ class Driver {
         std::vector<EndPoint> ends;
         double expansion;
         double velocityScale=0.;
+        std::array<double,3> fit{};
+        double viscosity=0.;
     };
     std::vector<Node> jobs;
     static std::array<double,3> direction(const YAML::Node &d) {
@@ -95,11 +98,30 @@ public:
                 throw std::invalid_argument("JRS: unsupported degree");
             if(job.ends.size()>=3 && solver) {
                 const auto mode=solver["shockJunction"].as<std::string>("");
-                if(mode=="geometry_split" || mode=="flow_split") geometry(job,cfg);
-                if(mode=="flow_split"){
-                    job.velocityScale=solver["lossVelocity"].as<double>(.1);
+                if(mode=="geometry_split" || mode=="flow_split" || mode=="calibrated_split") geometry(job,cfg);
+                if(mode=="flow_split" || mode=="calibrated_split"){
+                    job.velocityScale=solver["lossVelocity"].as<double>(mode=="calibrated_split"?1.e-4:.1);
                     if(!(job.velocityScale>0. && std::isfinite(job.velocityScale)))
                         throw std::invalid_argument("flow_split requires positive lossVelocity");
+                }
+                if(mode=="calibrated_split"){
+                    const auto fit=solver["lossFit"];
+                    if(job.ends.size()!=3 || !fit || !fit.IsSequence() || fit.size()!=3)
+                        throw std::invalid_argument("calibrated_split requires a bifurcation and three lossFit coefficients");
+                    for(size_t i=0;i<3;i++){
+                        job.fit[i]=fit[i].as<double>();
+                        if(!(job.fit[i]>=0. && std::isfinite(job.fit[i])))
+                            throw std::invalid_argument("invalid lossFit coefficient");
+                    }
+                    job.viscosity=cfg["blood"]["mu"].as<double>();
+                    if(!(job.viscosity>0. && std::isfinite(job.viscosity)))
+                        throw std::invalid_argument("calibrated_split requires positive viscosity");
+                    for(size_t j=1;j<3;j++){
+                        double ratio=std::sqrt(job.ends[j].v->A0Interface.front()/job.ends[0].v->A0Interface.back());
+                        if(job.ends[j].angle<35.-1.e-9 || job.ends[j].angle>90.+1.e-9 ||
+                           ratio<.8-1.e-9 || ratio>.9+1.e-9)
+                            throw std::invalid_argument("calibrated_split outside geometry range");
+                    }
                 }
             }
             for (const auto& e:job.ends) if (e.v->visco)
@@ -112,7 +134,7 @@ public:
     using Split = std::optional<Solution> (*)(std::span<const Ray>);
     void advance(double dt,Diagnostics& stats,double midpoint=0.,CuffWindow* window=nullptr,
                  Split split=nullptr,std::size_t* transmitted=nullptr,
-                 std::vector<NodeFlux>* log=nullptr,bool passive=false) const {
+                 std::vector<NodeFlux>* log=nullptr,bool passive=false,bool implicit=false) const {
         if (window) window->nodes.resize(jobs.size());
         for (std::size_t i=0;i<jobs.size();++i) {
           const auto& job=jobs[i];
@@ -153,6 +175,15 @@ public:
                         const double parallel=u-up*std::cos(angle), normal=up*std::sin(angle);
                         double ratio=rays[j].area/result.face[j].area;
                         target[j]=ratio*ratio*(parallel*parallel+normal*normal+eps2*job.ends[j].loss)/(u*u+eps2);
+                        if(job.viscosity>0.){
+                            // The fitted core spans two parent radii on EACH leg.
+                            // Use nominal diameters as in the rigid CFD geometries.
+                            const double radius=std::sqrt(rays[j].tube.a0/rays[0].tube.a0);
+                            const double diameter=2.*std::sqrt(rays[j].tube.a0/std::numbers::pi);
+                            const double re=rays[j].tube.rho*diameter*std::sqrt(u*u+eps2)/job.viscosity;
+                            const auto& b=job.fit;
+                            target[j]+=ratio*ratio*(b[0]+b[1]*std::cos(angle)+b[2]*(radius-.75))/re;
+                        }
                         if(!std::isfinite(target[j]))throw std::domain_error("invalid flow-dependent K");
                         error=std::max(error,std::abs(target[j]-rays[j].loss)/(ratio*ratio+target[j]));
                     }
@@ -182,6 +213,10 @@ public:
                         log->push_back({job.id,job.ends[j].vessel,bool(candidate),midpoint,dt,x.q,
                                         actual?x.area:r.area,head,result.head,dp,dp*x.q,constraint,
                                         loss*ratio*ratio,job.ends[j].angle,r.splitWeight});
+                        if(job.viscosity>0. && j>0){
+                            const double diameter=2.*std::sqrt(r.tube.a0/std::numbers::pi);
+                            log->back().effectiveRe=r.tube.rho*diameter*std::hypot(x.velocity,job.velocityScale)/job.viscosity;
+                        }
                     }
                 }
                 if(passive && (!std::isfinite(net) || net>1.e-10+1.e-10*scale))
@@ -204,7 +239,7 @@ public:
             for (std::size_t j=0;j<n;++j) {
                 const auto& [v,start,loss,vessel,angle,fraction]=job.ends[j];
                 const auto& x=result.face[j];
-                if (dt*(std::abs(x.velocity)+x.speed)>v->dx*(1.+1e-12))
+                if (!implicit && dt*(std::abs(x.velocity)+x.speed)>v->dx*(1.+1e-12))
                     throw std::runtime_error("face CFL exceeded, reduce time step");
                 const double index=std::abs(x.index());
                 const double initial=rays[j].velocity/rays[j].tube.c(rays[j].area);

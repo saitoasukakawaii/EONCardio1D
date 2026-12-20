@@ -67,6 +67,7 @@ def taper(scheme='network_entropy'):
     errors,orders=self_order(fields)
     print('taper self convergence',errors,orders)
     check(orders[-1]>1.8 and limited>0, 'taper convergence or inactive limiter')
+    return orders
 
 
 def graph_energy():
