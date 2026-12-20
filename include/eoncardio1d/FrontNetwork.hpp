@@ -43,26 +43,48 @@ class FrontNetwork {
     // Keep the raw detector streams unchanged. Only use isolated RH samples
     // to estimate events after the two numerical shock profiles overlap.
     struct Knot {
-        double t = 0, x = 0, s = 0;
+        double t = 0, x = 0, s = 0, acceleration = 0;
+        double position(double h) const { return x + h * (s + .5 * h * acceleration); }
     };
     struct Curve {
         Knot last;
         std::vector<Knot> clean;
-        Knot project(double t) const {
+        Knot project(double t, bool accelerated) const {
             std::vector<double> x, s;
-            for (auto &a : clean) {
-                x.push_back(a.x + a.s * (t - a.t));
-                s.push_back(a.s);
-            }
             auto median = [](auto &v) {
                 auto m = v.begin() + v.size() / 2;
                 std::nth_element(v.begin(), m, v.end());
                 return *m;
             };
-            return {t, median(x), median(s)};
+            double acc = 0.;
+            if (accelerated && clean.size() >= 7) {
+                // Median long-baseline differences reject isolated RH spikes.
+                std::vector<double> slope;
+                for (size_t i = 0; i < clean.size() / 2; i++)
+                    for (size_t j = i + clean.size() / 2; j < clean.size(); j++)
+                        slope.push_back((clean[j].s - clean[i].s) / (clean[j].t - clean[i].t));
+                acc = median(slope);
+                if (std::abs(acc * (t - clean.front().t)) > .3 * std::abs(clean.back().s))
+                    acc = 0.;
+            }
+            for (auto &a : clean) {
+                double h = t - a.t;
+                x.push_back(a.x + h * (a.s + .5 * acc * h));
+                s.push_back(a.s + acc * h);
+            }
+            return {t, median(x), median(s), acc};
         }
     };
     bool refine = false;
+    bool accelerated = false;
+    static double crossing(double distance, double speed, double acceleration) {
+        double discriminant = speed * speed + 2 * acceleration * distance;
+        if (acceleration == 0.)
+            return distance / speed;
+        if (!(discriminant > 0))
+            return std::numeric_limits<double>::quiet_NaN();
+        return 2 * distance / (speed + std::copysign(std::sqrt(discriminant), speed));
+    }
     std::map<size_t, Curve> curves;
     std::ofstream events, paths;
 
@@ -90,8 +112,22 @@ class FrontNetwork {
         if (!curve.clean.empty() &&
             (curve.clean.back().s * f.s <= 0 || std::abs(f.s) * (a.t - curve.clean.back().t) > w))
             curve.clean.clear();
+        // Match the first isolated outgoing speed at the far end of the
+        // unresolved node interval. Keep both endpoints and monotonicity.
+        const Knot origin = curve.last;
+        if (accelerated && curve.clean.empty() && (origin.x == 0. || origin.x == tube.length) &&
+            p.t > origin.t) {
+            const double dt = p.t - origin.t, avg = (p.x - origin.x) / dt;
+            if (std::abs(p.s - avg) < .3 * std::abs(avg)) {
+                for (int k = 1; k < 2 * width; ++k) {
+                    double u = double(k) / (2 * width);
+                    double x = std::lerp(origin.x, p.x, u) + dt * (p.s - avg) * u * (u - 1.);
+                    line(a.id, a.id, f.vessel, {origin.t + dt * u, x}, "node_fit");
+                }
+            }
+        }
         line(a.id, a.id, f.vessel, p, "sample");
-        if (curve.clean.size() == 31)
+        if (curve.clean.size() == (accelerated ? 81u : 31u))
             curve.clean.erase(curve.clean.begin());
         curve.clean.push_back(p);
     }
@@ -102,8 +138,8 @@ class FrontNetwork {
         double at = raw;
         const double dx = tubes[a.f.vessel].v->dx;
         if (c.clean.size() >= 7) {
-            auto z = c.project(raw);
-            double dt = (x - z.x) / z.s;
+            auto z = c.project(raw, accelerated);
+            double dt = crossing(x - z.x, z.s, z.acceleration);
             if (z.s * a.f.s > 0 && raw + dt >= a.t && std::abs(dt * a.f.s) < 3 * dx &&
                 (raw - c.last.t) * std::abs(z.s) < 2 * width * dx)
                 at += dt;
@@ -123,10 +159,10 @@ class FrontNetwork {
         Knot hit{std::max({t, u.last.t, v.last.t}), f.x};
         auto count = std::min(u.clean.size(), v.clean.size());
         if (count >= 7 && hit.t == t) {
-            auto l = u.project(t), r = v.project(t);
+            auto l = u.project(t, accelerated), r = v.project(t, accelerated);
             double ds = l.s - r.s;
             if (std::abs(ds) > .01 * std::max(std::abs(l.s), std::abs(r.s))) {
-                double dt = (r.x - l.x) / ds, x = l.x + l.s * dt;
+                double dt = crossing(r.x - l.x, ds, l.acceleration - r.acceleration), x = l.position(dt);
                 if (x > 0 && x < tube.length && std::abs(x - f.x) < 2 * w && std::abs(ds * dt) < w &&
                     t + dt > std::max(u.last.t, v.last.t) && (t - u.last.t) * std::abs(l.s) < 6 * w &&
                     (t - v.last.t) * std::abs(r.s) < 6 * w)
@@ -199,6 +235,38 @@ class FrontNetwork {
                 amount += z.q - lambda * z.a;
             }
             double pos = lo + double(amount / (dq - lambda * da));
+            if (accelerated && same && j - lo >= 8 && hi - j >= 8) {
+                // Remove slow variation of both plateaux from the integrated
+                // characteristic jump. Integrate two straight backgrounds up
+                // to their common subcell cut, then evaluate RH at that cut.
+                auto w = [&](U a) { return a.q - lambda * a.a; };
+                U sl = .25 * ((state(lo + 2) + state(lo + 3)) - (state(lo) + state(lo + 1)));
+                U sr = .25 * ((state(hi - 1) + state(hi - 2)) - (state(hi - 3) + state(hi - 4)));
+                double cut = pos;
+                for (int it = 0; it < 3; it++) {
+                    double a = cut - lo, b = hi - cut;
+                    double excess =
+                        a * w(l - r) + a * (.5 * a - 1) * w(sl) + b * (1 - .5 * b) * w(sr) - double(amount);
+                    double tangent = w(l - r) + (a - 1) * w(sl) + (b - 1) * w(sr);
+                    if (std::abs(tangent) < .5 * std::abs(w(l - r)))
+                        break;
+                    cut -= excess / tangent;
+                }
+                U left = l + (cut - lo - 1) * sl, right = r + (cut - hi + 1) * sr;
+                if (std::abs(cut - pos) < .75 && valid(left) && valid(right) &&
+                    (left.a - right.a) * da > .7 * da * da) {
+                    double speed = (left.q - right.q) / (left.a - right.a);
+                    double err = std::abs(m.flux(left).q - m.flux(right).q - speed * (left.q - right.q)) /
+                                 (c * c * std::abs(left.a - right.a));
+                    if (err < .02 && err <= error + .0005 && std::abs(speed - s) < .05 * c &&
+                        left.u() + family * m.c(left.a) > speed &&
+                        speed > right.u() + family * m.c(right.a)) {
+                        pos = cut;
+                        s = speed;
+                        error = err;
+                    }
+                }
+            }
             if (same && std::abs(pos - j) < 2.5 && pos > lo && pos < hi)
                 result.push_back({k, pos * v.dx, s, error, std::abs(da), family});
         }
@@ -221,19 +289,21 @@ class FrontNetwork {
             double back = time - dist / std::abs(f.s);
             Arrival *best = nullptr;
             for (auto &p : arrivals)
-                if (p.node == node && p.vessel != f.vessel && !p.sent.count(f.vessel) && p.t <= time &&
-                    time <= p.expire && std::abs(back - p.t) <= p.uncertainty + 3 * v.v->dx / std::abs(f.s) &&
+                if (p.node == node && (accelerated || p.vessel != f.vessel) && !p.sent.count(f.vessel) &&
+                    p.t <= time && time <= p.expire &&
+                    std::abs(back - p.t) <= p.uncertainty + 3 * v.v->dx / std::abs(f.s) &&
                     (!best || std::abs(back - p.t) < std::abs(back - best->t)))
                     best = &p;
             if (best) {
                 best->sent.insert(f.vessel);
                 const double at = best->t;
+                const char *kind = best->vessel == f.vessel ? "reflect" : "transmit";
                 if (refine) {
                     curves[id].last = {best->fitted, x};
-                    events << "transmit," << best->id << ",0," << id << ',' << f.vessel << ',' << at << ','
+                    events << kind << ',' << best->id << ",0," << id << ',' << f.vessel << ',' << at << ','
                            << best->fitted << ',' << x << ",0\n";
                 }
-                links << "transmit," << at << ',' << best->id << ",0," << id << ',' << node << ',' << f.vessel
+                links << kind << ',' << at << ',' << best->id << ",0," << id << ',' << node << ',' << f.vessel
                       << ',' << x << ',' << time << '\n';
                 Front start = f;
                 start.x = x;
@@ -273,6 +343,9 @@ class FrontNetwork {
         open(links, "shock_lineage.csv", "kind,time,parent,other,child,node,vessel,x_m,observed_at");
         open(segments, "shock_segments.csv", "id,next_id,vessel,t0,t1,x0,x1,kind,node");
         refine = conf["refine"].as<bool>(false);
+        accelerated = conf["accelerated"].as<bool>(false);
+        if (accelerated && !refine)
+            throw std::invalid_argument("accelerated requires refine");
         if (refine) {
             open(events, "shock_fitted_events.csv",
                  "kind,parent,other,child,vessel,raw_time,time,x_m,samples");
@@ -353,6 +426,29 @@ class FrontNetwork {
                     used[near.front()] = true;
                     edge(a, f, t, id, a.missed ? "gap" : "observed");
                 }
+            }
+            // A smeared outgoing profile can be detectable slightly before
+            // the centre of its parent reaches the junction. Wait for the
+            // causal timestamp, never append a segment backwards in time.
+            if (!id && accelerated) {
+                auto &v = tubes[f.vessel];
+                // During the overlap interval one of the two old peaks may
+                // briefly resolve again. Do not count it as a second merger.
+                auto duplicate = [&](const Track &a) {
+                    auto it = curves.find(a.id);
+                    return it != curves.end() && it->second.last.t > t && a.f.vessel == f.vessel &&
+                           a.f.family == f.family && std::abs(predict(a) - f.x) < width * v.v->dx;
+                };
+                if (std::any_of(live.begin(), live.end(), duplicate) ||
+                    std::any_of(fresh.begin(), fresh.end(), duplicate))
+                    continue;
+                double dist = f.s > 0 ? f.x : v.length - f.x;
+                if (dist < (width + 2) * v.v->dx &&
+                    std::any_of(arrivals.begin(), arrivals.end(), [&](const Arrival &a) {
+                        return a.node == (f.s > 0 ? v.sn : v.tn) && t < std::max(a.t, a.fitted) &&
+                               std::max(a.t, a.fitted) - t < a.uncertainty && !a.sent.count(f.vessel);
+                    }))
+                    continue;
             }
             if (!id)
                 id = born(f, t);

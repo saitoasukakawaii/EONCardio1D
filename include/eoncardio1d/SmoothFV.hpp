@@ -34,6 +34,34 @@ struct SmoothFV {
     std::vector<Pair> faces;
     std::vector<double> g;
     std::vector<double> drag;
+    using Mask = std::vector<unsigned char>;
+    Mask low;
+    bool inletFace = false, outletFace = false;
+    // Mark troubled pairs, then exclude every quartic stencil touching
+    // either cell (including the one-sided endpoint stencils). Freeze this
+    // spatial choice across all stages of one conservative RK trial.
+    static Mask sensor(std::span<const U> u, std::span<const Law> m) {
+        const int n = int(u.size());
+        Mask bad(n), result(n);
+        for (int i = 0; i < n; i++) {
+            if (std::abs(u[i].u()) >= .85 * m[i].c(u[i].a))
+                bad[i] = 1;
+            if (i && smoothBound(u.subspan(i - 1, 2), m.subspan(i - 1, 2)) <= 0.)
+                bad[i - 1] = bad[i] = 1;
+            if (i && i + 1 < n) {
+                auto d = [&](int j) { return u[j].a - m[j].a0; };
+                if (std::abs(d(i - 1) - 2 * d(i) + d(i + 1)) > .003 * m[i].a0 ||
+                    std::abs(u[i - 1].u() - 2 * u[i].u() + u[i + 1].u()) > .003 * m[i].c(u[i].a))
+                    bad[i] = 1;
+            }
+        }
+        for (int i = 0; i < n; i++) {
+            int base = std::clamp(i - 2, 0, n - 5);
+            for (int j = 0; j < 5; j++)
+                result[i] |= bad[base + j];
+        }
+        return result;
+    }
     // Use the same space-time quadrature for momentum and mechanical work.
     // Only the right state update at face i belongs to cell i.
     void addDrag(const Artery &v, double weight) {
@@ -60,8 +88,13 @@ struct SmoothFV {
     // Add dissipation proportional to entropy-variable jumps only if needed.
     static void finish(std::span<const U> start, std::span<const Law> m, std::span<U> out,
                        std::vector<CellFlux> &f, double dt, Artery &v, size_t id, EntropyAudit &stats,
-                       bool log, std::span<const double> drag) {
+                       bool log, std::span<const double> drag, const Mask &low = {}) {
         const size_t n = start.size();
+        const bool adaptive = !low.empty();
+        const bool mixed = adaptive && std::find(low.begin(), low.end(), 1) != low.end();
+        auto energy = [&](std::span<const U> u, size_t i, const Mask &mask) {
+            return !mask.empty() && mask[i] ? mechanical(u[i], m[i]) : entropy(u, m, int(i));
+        };
         std::vector<U> old(n), base(n), dir(n);
         std::vector<double> e0(n), diff(n), r(n), corr(n + 1);
         double tol = 0.;
@@ -70,12 +103,14 @@ struct SmoothFV {
             base[i] = start[i] + (dt / v.dx) * (f[i].r - f[i + 1].l);
             if (!(valid(base[i]) && base[i].a >= .001 * start[i].a))
                 throw std::domain_error("FV4 area bound");
-            e0[i] = entropy(start, m, int(i));
+            e0[i] = energy(start, i, low);
             tol += v.dx * (m[i].k + std::abs(m[i].pe)) * m[i].a0;
         }
         tol *= 4 * std::numeric_limits<double>::epsilon();
         double rate = 0.;
         for (size_t i = 1; i < n; i++) {
+            if (mixed && !low[i - 1] && !low[i])
+                continue;
             const auto &a = base[i - 1];
             const auto &b = base[i];
             double c = .5 * (m[i - 1].c(a.a) + m[i].c(b.a));
@@ -87,6 +122,7 @@ struct SmoothFV {
             rate += dt * m[i].rho * (d.a * dv + d.q * du);
         }
         double alpha = 0.;
+        Mask endMask;
         long double sum = 0., amp = 0.;
         for (int it = 0;; it++) {
             sum = amp = 0.;
@@ -95,8 +131,12 @@ struct SmoothFV {
                 if (!(valid(out[i]) && out[i].a >= .001 * start[i].a))
                     throw std::domain_error("FV4 entropy area");
             }
+            // The accepted state determines its own entropy quadrature.
+            // Include a change of representation in this step's budget.
+            if (adaptive)
+                endMask = sensor(out, m);
             for (size_t i = 0; i < n; i++) {
-                diff[i] = entropy(out, m, int(i)) - e0[i];
+                diff[i] = energy(out, i, endMask) - e0[i];
                 r[i] = v.dx * diff[i] + dt * (f[i + 1].g - f[i].g);
                 if (!drag.empty())
                     r[i] += drag[i];
@@ -111,19 +151,47 @@ struct SmoothFV {
             if (alpha > .25)
                 throw std::domain_error("FV4 entropy viscosity");
         }
-        const double cap = smoothBound(start, m);
-        long double prefix = 0.;
-        for (size_t i = 1; i < n; i++) {
-            prefix += (sum <= 0 && amp > 0 ? sum * std::abs(r[i - 1]) / amp : sum / n) - r[i - 1];
-            corr[i] = double(prefix / dt);
-            if (std::abs(corr[i]) > cap + tol / dt)
-                throw std::domain_error("FV4 power correction");
+        double cap = smoothBound(start, m);
+        if (mixed) {
+            // Route only excess power. The suffix bound reserves enough
+            // capacity on the right, the forward pass chooses the feasible
+            // shared power closest to zero. No power crosses an endpoint.
+            cap = 0.;
+            for (auto state : {start, std::span<const U>(out)}) {
+                double scale = 0.;
+                for (size_t i = 1; i < n; i++) {
+                    double c = m[i].c(state[i].a), du = state[i].u() - state[i - 1].u();
+                    double da = (state[i].a - state[i - 1].a) / state[i].a;
+                    scale = std::max(scale, m[i].rho * state[i].a * (c + std::abs(state[i].u())) *
+                                                (du * du + c * c * da * da));
+                }
+                cap += scale;
+            }
+            long double suffix = 0.;
+            for (size_t i = n - 1; i > 0; i--) {
+                suffix += r[i] - tol / n;
+                corr[i] = double(suffix / dt);
+            }
+            for (size_t i = 1; i < n; i++) {
+                double upper = corr[i - 1] + (tol / n - r[i - 1]) / dt;
+                corr[i] = std::min(upper, std::max(0., corr[i]));
+                if (std::abs(corr[i]) > cap + tol / dt)
+                    throw std::domain_error("adaptive power correction");
+            }
+        } else {
+            long double prefix = 0.;
+            for (size_t i = 1; i < n; i++) {
+                prefix += (sum <= 0 && amp > 0 ? sum * std::abs(r[i - 1]) / amp : sum / n) - r[i - 1];
+                corr[i] = double(prefix / dt);
+                if (std::abs(corr[i]) > cap + tol / dt)
+                    throw std::domain_error("FV4 power correction");
+            }
         }
         if (drag.empty())
             for (auto &u : out)
                 u.q *= std::exp(.5 * dt * v.Cf / u.a);
         for (size_t i = 0; i < n; i++) {
-            double before = entropy(old, m, int(i)), after = entropy(out, m, int(i));
+            double before = energy(old, i, low), after = energy(out, i, endMask);
             double loss = !drag.empty() ? drag[i] : v.Cf == 0 ? 0. : v.dx * (diff[i] + before - after);
             double left = f[i].g + corr[i], right = f[i + 1].g + corr[i + 1];
             double defect = v.dx * (after - before) + loss + dt * (right - left);
@@ -136,11 +204,17 @@ struct SmoothFV {
             stats.frictionLoss += loss;
             ++stats.checks;
             if (log)
-                stats.ledger.push_back({id, i, v.dx, out[i].a, before, after, left, right, 1., 1., loss,
-                                        out[i].q, corr[i], corr[i + 1], true, alpha});
+                stats.ledger.push_back(
+                    {id, i, v.dx, out[i].a, before, after, left, right, 1., 1., loss, out[i].q, corr[i],
+                     corr[i + 1], !adaptive || !low[i],
+                     mixed && !low[i] && (!i || !low[i - 1]) && (i + 1 == n || !low[i + 1]) ? 0. : alpha});
         }
         stats.networkSupply += dt * (f.front().g - f.back().g);
-        stats.limited += alpha > 0 ? n - 1 : 0;
+        if (mixed) {
+            for (size_t i = 1; i < n; i++)
+                stats.limited += low[i] || low[i - 1];
+        } else
+            stats.limited += alpha > 0 ? n - 1 : 0;
     }
     static U transport(Point from, const Law &to) {
         if (from.m == to)
@@ -208,15 +282,22 @@ struct SmoothFV {
     }
     // Publish endpoint traces in the same Q,H coordinates as the node solve.
     void reconstruct(Artery &v, std::span<const U> u, std::span<const Law> m, bool implicit = false,
-                     bool cubic = false) {
+                     bool cubic = false, bool freeze = true) {
         if (u.size() < 5)
             throw std::invalid_argument("FV4 needs M >= 5");
         cells.resize(u.size());
-        for (int i = 0; i < v.M; i++)
-            cells[i] = {interpolate(u, m, i, -1, implicit, cubic, &v),
-                        interpolate(u, m, i, 0, implicit, cubic, &v),
-                        interpolate(u, m, i, 1, implicit, cubic, &v)};
-        auto l = transport(cells.front().left, m.front()), r = transport(cells.back().right, m.back());
+        for (int i = 0; i < v.M; i++) {
+            if (!low.empty() && low[i]) {
+                Point p{u[i], m[i]};
+                cells[i] = {p, p, p};
+                continue;
+            }
+            cells[i] = {interpolate(u, m, i, -1, implicit, cubic, freeze ? &v : nullptr),
+                        interpolate(u, m, i, 0, implicit, cubic, freeze ? &v : nullptr),
+                        interpolate(u, m, i, 1, implicit, cubic, freeze ? &v : nullptr)};
+        }
+        auto l = inletFace ? cells.front().left.u : transport(cells.front().left, m.front());
+        auto r = outletFace ? cells.back().right.u : transport(cells.back().right, m.back());
         v.cellAl_hat.front() = l.a;
         v.cellQl_hat.front() = l.q;
         v.cellAr_hat.back() = r.a;
@@ -231,10 +312,14 @@ struct SmoothFV {
             faces[j] = constant(value, trace.m);
             g[j] = power(star, center);
         };
-        edge(0, cells.front().left, {v.A0Star, v.Q0Star}, m.front());
-        edge(n, cells.back().right, {v.AMStar, v.QMStar}, m.back());
+        edge(0, cells.front().left, {v.A0Star, v.Q0Star}, inletFace ? cells.front().left.m : m.front());
+        edge(n, cells.back().right, {v.AMStar, v.QMStar}, outletFace ? cells.back().right.m : m.back());
         for (size_t j = 1; j < n; j++) {
             const auto &l = cells[j - 1].right, &r = cells[j].left;
+            if (!low.empty() && (low[j - 1] || low[j])) {
+                faces[j] = entropyFace(l.u, r.u, l.m, r.m, g[j]);
+                continue;
+            }
             // One face law. The right perturbation is relative to its own A0.
             U y{l.m.a0 + (r.u.a - r.m.a0), r.u.q};
             faces[j] = entropyFace(l.u, y, l.m, l.m, g[j]);

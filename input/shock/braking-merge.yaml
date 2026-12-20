@@ -1,0 +1,19 @@
+# Two compressive right-going shocks. The stronger trailing wave catches the first.
+blood: {rho: 1000, mu: 0.01}
+solver: {scheme: godunov_piecewise, shockSpace: hybrid_weno5, Ccfl: 0.38, Period: 0.063, cycles: 1, frontTracking: {halfWidth: 10, minJump: 0.2, refine: true, accelerated: true}}
+outputDir: results-braking-merge
+network:
+  - label: tube
+    sn: 1
+    tn: 2
+    L: 0.24
+    M: 480
+    R0: 0.01
+    E: 15000
+    hR: 0.1
+    inlet: fixed
+    outletType: fixed
+    shockRegions:
+      - {from: 0, A0: 0.0001, beta: 2000, ratio: 4, u: 1.709090465169254}
+      - {from: 80, A0: 0.0001, beta: 2000, ratio: 2, u: 0.7806892520386906}
+      - {from: 160, A0: 0.0001, beta: 2000, ratio: 1}

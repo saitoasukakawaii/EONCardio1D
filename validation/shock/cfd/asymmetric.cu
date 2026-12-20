@@ -53,7 +53,10 @@ __global__ void step(const float *a, float *b, const int *src, int n, float dr, 
             g = a[opp(d) * n + i];
             if (id <= -4) {
                 const Cut link = wall[-4 - id];
-                g += link.weight * (a[link.source] - g);
+                if (link.source == -1)
+                    g += 6.f * w(d) * X * dr * link.weight;
+                else
+                    g += link.weight * (a[link.source] - g);
             } else if (id < -1) {
                 float dot = X * prev.x + Y * prev.y + Z * prev.z;
                 float mag = prev.x * prev.x + prev.y * prev.y + prev.z * prev.z;
@@ -102,17 +105,19 @@ struct Sample {
     double count = 0, s = 0, pressure = 0, u = 0, q = 0;
 };
 int main(int argc, char **argv) {
-    const bool mirror = argc == 10 && strcmp(argv[9], "mirror") == 0;
-    const bool curved = mirror || (argc == 10 && strcmp(argv[9], "curved") == 0);
+    const bool profile = argc == 10 && (!strcmp(argv[9], "profile") || !strcmp(argv[9], "fullprofile"));
+    const bool mirror = argc == 10 && (!strcmp(argv[9], "mirror") || !strcmp(argv[9], "profile"));
+    const bool curved = profile || mirror || (argc == 10 && strcmp(argv[9], "curved") == 0);
     if (argc != 9 && !curved) {
-        fprintf(stderr, "asymmetric angle1 angle2 ratio1 ratio2 R drho nu steps [curved|mirror]\n");
+        fprintf(stderr, "asymmetric angle1 angle2 ratio1 ratio2 R drho_or_Umean nu steps "
+                        "[curved|mirror|profile|fullprofile]\n");
         return 2;
     }
     double deg[] = {0., atof(argv[1]), atof(argv[2])}, rr[] = {1, atof(argv[3]), atof(argv[4])};
     double R = atof(argv[5]), dr = atof(argv[6]), nu = atof(argv[7]);
     int steps = atoi(argv[8]);
-    if (!(R >= 6 && R <= 32 && dr > 0 && dr < .02 && nu > .0001 && nu < .05 && steps >= 400 &&
-          steps % 100 == 0))
+    if (!(R >= 6 && R <= 32 && dr > 0 && dr < (profile ? .05 : .02) && nu > .0001 && nu < .05 &&
+          steps >= 400 && steps % 100 == 0))
         return 2;
     const double L = 10 * R;
     double nx[3] = {-1}, ny[3] = {0};
@@ -172,6 +177,14 @@ int main(int argc, char **argv) {
             int offset = lookup(q, d);
             int leg = locate(q).first;
             indices[d * n + i] = offset >= 0 ? offset : leg < 0 ? -1 : leg == 0 ? -2 : -3;
+            // Impose a developed axial momentum profile at the inlet plane.
+            // Evaluate it at the link midpoint to pair opposite diagonals.
+            if (profile && offset < 0 && leg == 0) {
+                double y = .5 * (p[1] + q[1]), z = .5 * (p[2] + q[2]);
+                indices[d * n + i] = -4 - int(cuts.size());
+                cuts.push_back({-1, float(2. * max(0., 1. - (y * y + z * z) / (R * R)))});
+                continue;
+            }
             if (!curved || leg >= 0)
                 continue;
             // Linear Bouzidi interpolation at the cylinder union, retaining

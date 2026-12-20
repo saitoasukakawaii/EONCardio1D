@@ -10,6 +10,7 @@ namespace eon::cardio1d::shockfv {
 // rebuilds the ports, chambers, junctions, Godunov fluxes and viscous source
 // at the same unknown midpoint. Only the final evaluation may stage events.
 class ImplicitStep {
+    friend class GaussStep;
     std::ofstream history, cells;
     struct Row {
         U initial, mid, next, left, right;

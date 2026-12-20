@@ -15,6 +15,9 @@ struct ValveCrossing {
 // Passive links + prescribed time-varying elastances. All SI. Positive port
 // flux leaves 1D and enters the attached compartment, at either end.
 class Circulation {
+    friend class GaussStep;
+    bool gaussMode = false;
+    static constexpr double offset = .28867513459481288225;
     using Vec = std::vector<double>;
     using Index = std::size_t;
     struct Chamber {
@@ -140,8 +143,10 @@ class Circulation {
         crossing(port, k, left, gap(1.), dt);
     }
     double densePressure(Index i, double t, double dt, double x) const {
-        return chambers[i].elastance((t + x * dt) / period) *
-               (std::lerp(vol[i], nextVol[i], x) - chambers[i].v0);
+        double v = std::lerp(vol[i], nextVol[i], x);
+        if (gaussMode)
+            v += dt * x * (x - 1.) * (stages[1].rate[i] - stages[0].rate[i]) / (4. * offset);
+        return chambers[i].elastance((t + x * dt) / period) * (v - chambers[i].v0);
     }
     void crossing(bool port, Index i, double left, double right, double dt) {
         if (!std::isfinite(left + right))
@@ -481,6 +486,7 @@ class Circulation {
             auto &s = stages[j];
             log << t + dt << ',' << dt << ',' << j << ','
                 << t + dt * (midpointMode ? .5
+                             : gaussMode  ? .5 + (j ? offset : -offset)
                              : j          ? 1. - gamma
                                           : gamma)
                 << ',' << s.iterations << ',' << s.residual << ',' << s.closure << ',' << blood << ','

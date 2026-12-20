@@ -80,8 +80,9 @@ std::optional<Options> options(const YAML::Node &cfg) {
     const auto name = s["scheme"].as<std::string>("legacy");
     if (name == "legacy" && s["frontTracking"])
         throw std::invalid_argument("frontTracking needs a shock scheme");
-    if (s["implicitLedger"] && s["shockTime"].as<std::string>("") != "implicit_midpoint")
-        throw std::invalid_argument("implicitLedger requires implicit_midpoint");
+    if (s["implicitLedger"] && s["shockTime"].as<std::string>("") != "implicit_midpoint" &&
+        s["shockTime"].as<std::string>("") != "implicit_gauss4")
+        throw std::invalid_argument("implicitLedger requires implicit_midpoint or implicit_gauss4");
     if (name == "legacy") {
         if (s["shockSpace"] || s["shockTime"] || s["materialInterface"] || s["shockTracer"] ||
             s["shockJunction"] || cfg["circulation"] || s["cellLedger"] || s["trackInterval"] || s["lossFit"])
@@ -109,7 +110,8 @@ std::optional<Options> options(const YAML::Node &cfg) {
         throw std::invalid_argument("lossVelocity requires flow_split");
     o.causalSplit = junction == "causal_split";
     o.lossy = junction == "lossy_split" || junction == "geometry_split" || junction == "flow_split" || fitted;
-    o.stageDrag = name == "cell_entropy_drag4";
+    o.adaptive = name == "cell_entropy_adaptive";
+    o.stageDrag = name == "cell_entropy_drag4" || o.adaptive;
     o.fourth = name == "cell_entropy_rk4" || o.stageDrag;
     o.smoothEntropy = name == "cell_entropy_smooth" || o.fourth;
     o.patchEntropy = name == "cell_entropy_patch" || o.smoothEntropy;
@@ -140,7 +142,7 @@ std::optional<Options> options(const YAML::Node &cfg) {
             throw std::invalid_argument("cell_entropy_rk4 requires native RK4 space and static terminals");
     } else if (time == "ader3")
         o.ader = true;
-    else if (time == "implicit_midpoint")
+    else if (time == "implicit_midpoint" || time == "implicit_gauss4")
         o.midpoint = true;
     else if (time != "ssprk2")
         throw std::invalid_argument("invalid shockTime");
@@ -150,6 +152,9 @@ std::optional<Options> options(const YAML::Node &cfg) {
         : o.ader || o.entropyBlend || o.networkEntropy                              ? "weno5"
                                                                                     : "characteristic");
     o.cubicPort = space == "fv4_port" && o.midpoint;
+    o.gauss = time == "implicit_gauss4";
+    if (o.gauss && !o.cubicPort)
+        throw std::invalid_argument("implicit_gauss4 requires fv4_port");
     if ((space == "fv4" && o.midpoint) || o.cubicPort)
         o.implicitFV = true;
     else if (space == "constant")
@@ -174,7 +179,7 @@ std::optional<Options> options(const YAML::Node &cfg) {
         throw std::invalid_argument("network_entropy requires high order space and ssprk2");
     if (o.midpoint &&
         (name != "godunov_piecewise" || (!o.implicitFV && o.space != Space::constant) || !cfg["circulation"]))
-        throw std::invalid_argument("implicit_midpoint requires constant or fv4 godunov_piecewise and "
+        throw std::invalid_argument("implicit_midpoint or implicit_gauss4 requires godunov_piecewise and "
                                     "circulation (fv4_port also supported)");
     if (o.cellEntropy && (o.space == Space::constant || (o.ader && !o.smoothEntropy)))
         throw std::invalid_argument("cell_entropy requires high order space and ssprk2");
@@ -615,7 +620,12 @@ void advance(const std::vector<Artery *> &vessels, const Options &opt, double dt
             return smoothBound(z.start, z.m) > 0. &&
                    std::all_of(z.m.begin(), z.m.end(), [&](const Law &m) { return m == z.m.front(); });
         }));
-    const bool rk4 = opt.fourth && std::all_of(w.begin(), w.end(), [](const Work &z) {
+    const bool rk4 = opt.fourth && std::all_of(w.begin(), w.end(), [&](const Work &z) {
+                         if (opt.adaptive) {
+                             if (z.m.size() < 5)
+                                 throw std::invalid_argument("cell_entropy_adaptive requires M >= 5");
+                             return true;
+                         }
                          if (z.m.size() < 5 || smoothBound(z.start, z.m) <= 0.)
                              return false;
                          for (size_t i = 0; i < z.m.size(); i++)
@@ -634,6 +644,8 @@ void advance(const std::vector<Artery *> &vessels, const Options &opt, double dt
         constexpr double abscissa[] = {0., .5, .5, 1.}, weight[] = {1. / 6, 1. / 3, 1. / 3, 1. / 6};
         for (auto &z : w) {
             z.mid = z.start;
+            if (opt.adaptive)
+                z.fv.low = SmoothFV::sensor(z.start, z.m);
             z.local.high.resize(z.m.size() + 1);
         }
         for (int stage = 0; stage < 4; stage++) {
@@ -666,7 +678,8 @@ void advance(const std::vector<Artery *> &vessels, const Options &opt, double dt
                         require(z.mid[j], z.m[j]);
                     }
                 } else {
-                    SmoothFV::finish(z.start, z.m, z.out, h, dt, v, k, stepAudit, opt.cellLedger, z.fv.drag);
+                    SmoothFV::finish(z.start, z.m, z.out, h, dt, v, k, stepAudit, opt.cellLedger, z.fv.drag,
+                                     z.fv.low);
                     for (int i = 0; i < v.M; i++)
                         require(z.out[i], z.m[i]);
                 }

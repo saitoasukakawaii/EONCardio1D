@@ -1,0 +1,19 @@
+# G19 drives the 1D Y. Local core extends 2 parent radii down each leg.
+blood: {rho: 1000, mu: 0.004}
+solver:
+  scheme: godunov_piecewise
+  shockJunction: asymmetric_split
+  lossFit: [0.0, 0.4099709712, 0.5892084141, 0.0, 0.0]
+  lossReRange: [1150.66, 1174.98]
+  lossVelocity: 0.0001
+  Ccfl: 0.35
+  Period: 0.006
+  cycles: 1
+outputDir: results-high-re-fit
+network:
+  - {label: parent, sn: 1, tn: 2, L: 0.04, M: 40, R0: 0.005, E: 650000, hR: 0.1, gamma_profile: 2,
+     inlet: fixed, axis: [1, 0, 0], shockInitial: {ratio: 1, u: 0.47}}
+  - {label: upper, sn: 2, tn: 3, L: 0.04, M: 40, R0: 0.0042, E: 650000, hR: 0.1, gamma_profile: 2,
+     branchAngleDeg: 60, outletType: transmissive, shockInitial: {ratio: 1, u: 0.354}}
+  - {label: lower, sn: 2, tn: 4, L: 0.04, M: 40, R0: 0.0039, E: 650000, hR: 0.1, gamma_profile: 2,
+     branchAngleDeg: 55, outletType: transmissive, shockInitial: {ratio: 1, u: 0.363}}

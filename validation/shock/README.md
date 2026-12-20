@@ -1,6 +1,12 @@
 # P0–P2 激波验证
 
-[算法选择](../../docs/shock-schemes.md) · [56 个 YAML 算例](../../input/shock) · [315 组单管基准](bench_metrics.csv) · [CLI 专项检查](shock-cli.txt) · [与原版比较](compatibility.txt)
+[算法选择](../../docs/shock-schemes.md) · [64 个 YAML 算例](../../input/shock) · [315 组单管基准](bench_metrics.csv) · [CLI 专项检查](shock-cli.txt) · [与原版比较](compatibility.txt)
+
+## 局部自适应、变速激波、匹配 Re 和全隐式 Gauss 配点
+
+[设计与限制](../../docs/shock-adaptive.md) · [网络测试](../../tests/shock_adaptive.py) · [实测记录](adaptive-checks.txt) · [绘图](plot_adaptive.py) · [三维数据](cfd/high_re_snapshots.zip) · [网格检验](cfd/high_re_gci.csv) · [配对标定](cfd/high_re_fit.csv) · [回放测试](../../tests/shock_high_re.py)
+
+![含摩擦网络、变速激波和单次或多次瓣膜开闭的收敛结果](adaptive.png)
 
 ## 含摩擦收敛、激波事件校时、网格复核和高阶端口
 

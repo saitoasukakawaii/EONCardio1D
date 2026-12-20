@@ -1,5 +1,7 @@
 # EONCardio1D（原 HEART-TFBLAB 1D 血流动力学求解程序）
 
+[局部自适应熵检查、变速激波、匹配 Re 的三维网格验证与四阶闭环](docs/shock-adaptive.md)新增 8 个可选算例。可从[含摩擦混合波](input/shock/adaptive-tree.yaml)、[分叉反射](input/shock/reflect-tree.yaml)、[高 Re 局部损失](input/shock/high-re-fit.yaml)或[含瓣膜切换的八腔树](input/shock/gauss-tree.yaml)开始。[实测图](validation/shock/adaptive.png)区分相容初值和四瓣膜压力波的收敛结果。
+
 [含摩擦高阶熵检查、波前校时、分叉网格验证与全隐式高阶端口](docs/shock-verified.md)提供 8 个可选算例。可从[三端口八腔网络](input/shock/port-tree.yaml)、[合并与透射](input/shock/fitted-front.yaml)开始。[实测图](validation/shock/verified.png)及[网格逐支判定表](validation/shock/cfd/grid_gci.csv)列出收敛范围与尚未通过的工况。
 
 [非均质网络高阶熵限制、多激波合并与跨分叉传播、非对称三维标定和高阶空间全隐式闭环](docs/shock-extended.md)新增 8 个可选算例。可直接运行[双激波追及与透射](input/shock/merge-split.yaml)或[高阶闭环](input/shock/fv4-cycle.yaml)，查看[验证图](validation/shock/extended.png)和[三维数据及重算程序](validation/shock/cfd)。

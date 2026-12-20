@@ -2,6 +2,7 @@
 #include "eoncardio1d/ShockWindkessel.hpp"
 #include "eoncardio1d/ShockCirculation.hpp"
 #include "eoncardio1d/ShockImplicit.hpp"
+#include "eoncardio1d/ShockGauss.hpp"
 #include "eoncardio1d/ShockTracker.hpp"
 #include "eoncardio1d/FrontNetwork.hpp"
 #include "eoncardio1d/JunctionDriver.hpp"
@@ -334,25 +335,35 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
                 try {
                     if (coupled) {
                         size_t macro = fixed ? cycle * clock.tmstps + index + 1 : clock.step + 1;
-                        coupled->advance(
-                            vessels, clock.tstart, dt, macro, opt,
-                            [&](bool final) {
-                                jrs::Diagnostics scratch;
-                                junctions.advance(
-                                    dt, final ? pending : scratch, clock.tstart + .5 * dt, nullptr,
-                                    opt.lossy         ? lossySplit
-                                    : opt.causalSplit ? causalSplit
-                                                      : nullptr,
-                                    final ? &pendingSplits : nullptr,
-                                    final && checkNodes ? &nodeRows : nullptr, checkNodes, true);
-                                if (final && pendingSplits && splitTime < 0.)
-                                    splitTime = clock.tstart + .5 * dt;
-                                loop->midpoint(clock.tstart, dt, final);
-                                if (final)
-                                    for (auto &b : terminals)
-                                        b.net = dt * (b.start ? -b.v->Q0Star : b.v->QMStar);
-                            },
-                            beforePublish);
+                        auto nodes = [&](double stageTime, double weight, bool final) {
+                            jrs::Diagnostics scratch;
+                            junctions.advance(weight, final ? pending : scratch, stageTime, nullptr,
+                                              opt.lossy         ? lossySplit
+                                              : opt.causalSplit ? causalSplit
+                                                                : nullptr,
+                                              final ? &pendingSplits : nullptr,
+                                              final && checkNodes ? &nodeRows : nullptr, checkNodes, true);
+                            if (final && pendingSplits && splitTime < 0.)
+                                splitTime = stageTime;
+                        };
+                        auto ports = [&](int stage, double weight) {
+                            for (auto &b : terminals)
+                                b.net =
+                                    (stage ? b.net : 0.) + weight * (b.start ? -b.v->Q0Star : b.v->QMStar);
+                        };
+                        if (opt.gauss)
+                            GaussStep::advance(*coupled, *loop, vessels, clock.tstart, dt, macro, nodes,
+                                               ports, beforePublish);
+                        else
+                            coupled->advance(
+                                vessels, clock.tstart, dt, macro, opt,
+                                [&](bool final) {
+                                    nodes(clock.tstart + .5 * dt, dt, final);
+                                    loop->midpoint(clock.tstart, dt, final);
+                                    if (final)
+                                        ports(0, dt);
+                                },
+                                beforePublish);
                     } else
                         advance(
                             vessels, method, dt,
@@ -392,14 +403,14 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
                     dt = .97 * std::min(dt, e.limit);
                     ++retries;
                 } catch (const std::domain_error &) {
-                    if (method.fourth) {
+                    if (method.fourth && !method.adaptive) {
                         method.fourth = false;
                         ++retries;
                         continue;
                     }
                     if (fixed || attempt >= 20)
                         throw;
-                    if (attempt >= 2) {
+                    if (attempt >= 2 && !method.adaptive) {
                         method.space = Space::constant;
                         method.ader = false;
                     }
@@ -424,8 +435,8 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
                 }
             for (std::size_t k = 0; k < nodeRows.size(); ++k) {
                 const auto &x = nodeRows[k];
-                const int stages =
-                    coupled ? 1 : (method.fourth && nodeRows.front().weight < .25 * dt ? 4 : 2);
+                const int stages = coupled ? (opt.gauss ? 2 : 1)
+                                           : (method.fourth && nodeRows.front().weight < .25 * dt ? 4 : 2);
                 nodeLog << clock.step + 1 << ',' << k * stages / nodeRows.size() << ',' << x.time << ','
                         << x.weight << ',' << x.node << ',' << x.vessel << ',' << x.split << ',' << x.q << ','
                         << x.referenceArea << ',' << x.head << ',' << x.common << ',' << x.drop << ','

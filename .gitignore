@@ -21,6 +21,7 @@ __pycache__/
 !validation/shock/cfd/grid_runs.csv
 !validation/shock/cfd/grid_fit.csv
 !validation/shock/cfd/grid_gci.csv
+!validation/shock/cfd/high_re_*.csv
 *.log
 .idea/*
 .vscode/*

@@ -1,0 +1,89 @@
+outputDir: results-gauss-tree
+blood: {rho: 1000, mu: 0.0035}
+solver: {scheme: godunov_piecewise, shockTime: implicit_gauss4, shockSpace: fv4_port, implicitLedger: true, nsteps: 96, Period: 1.58, cycles: 1}
+circulation:
+  eventTolerance: 1.e-10
+  eventSamples: 8
+  period: 1.58
+  chambers:
+    - {name: A, volume: 0.00018, V0: 0.00018, E: 12000000}
+    - {name: B, volume: 0.00018, V0: 0.00018, E: 9000000}
+    - {name: C, volume: 0.00018, V0: 0.00018, E: 9000000}
+    - {name: D, volume: 0.00018001, V0: 0.00018, E: 9000000}
+    - {name: E, volume: 0.00018, V0: 0.00018, E: 9000000}
+    - {name: F, volume: 0.00018, V0: 0.00018, E: 9000000}
+    - {name: G, volume: 0.00018, V0: 0.00018, E: 9000000}
+    - {name: H, volume: 0.00018, V0: 0.00018, E: 9000000}
+  links:
+    - {from: B, to: C, R: 1200000}
+    - {from: C, to: D, R: 1200000, valve: true}
+    - {from: D, to: E, R: 1200000}
+    - {from: E, to: F, R: 1200000}
+    - {from: F, to: G, R: 1200000}
+    - {from: G, to: H, R: 1200000}
+    - {from: H, to: A, R: 1200000}
+network:
+  - label: v0
+    sn: 1
+    tn: 2
+    Rp: 0.01
+    Rd: 0.008
+    L: 1
+    E: 15000.0
+    gamma_profile: 2
+    hR: 0.1
+    M: 24
+    inlet: circulation
+    proximalChamber: A
+    R_proximal: 1200000
+    shockRegions:
+      - {from: 0, A: 0.00031154672569307427, Q: 0.0}
+      - {from: 1, A: 0.000306354398792612, Q: 0.0}
+      - {from: 2, A: 0.00030120657854673866, Q: 0.0}
+      - {from: 3, A: 0.00029611060764155256, Q: 0.0}
+      - {from: 4, A: 0.0002910962788124465, Q: 0.0}
+      - {from: 5, A: 0.0002862347823662075, Q: 0.0}
+      - {from: 6, A: 0.0002816350026147474, Q: 0.0}
+      - {from: 7, A: 0.000277394280663945, Q: 0.0}
+      - {from: 8, A: 0.0002735152339978808, Q: 0.0}
+      - {from: 9, A: 0.0002698417169419891, Q: 0.0}
+      - {from: 10, A: 0.00026607513652634373, Q: 0.0}
+      - {from: 11, A: 0.00026188854843694755, Q: 0.0}
+      - {from: 12, A: 0.0002570844122171513, Q: 0.0}
+      - {from: 13, A: 0.0002516981330692985, Q: 0.0}
+      - {from: 14, A: 0.00024597759866775055, Q: 0.0}
+      - {from: 15, A: 0.00024025372535822466, Q: 0.0}
+      - {from: 16, A: 0.0002347888352332928, Q: 0.0}
+      - {from: 17, A: 0.00022969162932078138, Q: 0.0}
+      - {from: 18, A: 0.00022492860088808752, Q: 0.0}
+      - {from: 19, A: 0.0002203967590832664, Q: 0.0}
+      - {from: 20, A: 0.00021599732148260768, Q: 0.0}
+      - {from: 21, A: 0.0002116709171720665, Q: 0.0}
+      - {from: 22, A: 0.00020739422147331065, Q: 0.0}
+      - {from: 23, A: 0.00020316177912455918, Q: 0.0}
+  - label: v1
+    sn: 2
+    tn: 3
+    Rp: 0.006
+    Rd: 0.005
+    L: 1
+    E: 19837.499999999996
+    gamma_profile: 2
+    hR: 0.1
+    M: 24
+    outletType: circulation
+    distalChamber: B
+    R_distal: 4000000
+  - label: v2
+    sn: 2
+    tn: 4
+    Rp: 0.005
+    Rd: 0.004
+    L: 1
+    E: 12696.0
+    gamma_profile: 2
+    hR: 0.1
+    M: 24
+    outletType: circulation
+    distalChamber: B
+    R_distal: 4000000

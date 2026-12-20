@@ -47,12 +47,12 @@ def jobs():
             yield case(i,.0016,r,duration=4400)
 
 
-def archive(directory, output, binary=None):
+def archive(directory, output, binary=None, cases=None):
     with ZipFile(output,'w') as z:
-        for name,i,r,d,nu,steps in jobs():
+        for name,i,r,d,nu,steps in jobs() if cases is None else cases:
             file = name+'.csv'
             if binary:
-                mode = 'curved' if name.endswith('curved') else 'mirror'
+                mode = next(m for m in ('fullprofile','profile','curved','mirror') if name.endswith(m))
                 print(name,flush=True)
                 cmd = [binary.resolve(),*map(str,(*base.GEOM[i],r,d,nu,steps)),mode]
                 p = subprocess.run(cmd,capture_output=True,text=True)
@@ -73,25 +73,26 @@ def archive(directory, output, binary=None):
             z.writestr(ZipInfo(file),data.encode('ascii'),compress_type=ZIP_DEFLATED,compresslevel=9)
 
 
-def summarize(path):
+def summarize(path, cases=None, measure=base.measure):
     import zipfile
+    runs = list(jobs() if cases is None else cases)
     with ZipFile(path) as z:
-        if sorted(z.namelist())!=sorted(c[0]+'.csv' for c in jobs()):
+        if sorted(z.namelist())!=sorted(c[0]+'.csv' for c in runs):
             raise ValueError('incomplete grid manifest')
-        raw = base.reduce_sections(zipfile.Path(z),jobs())
+        raw = base.reduce_sections(zipfile.Path(z),runs)
     groups = {}
     for row in raw:
         groups.setdefault(row['case'],[]).append(row)
     stats = {}
-    for name,i,r,d,nu,steps in jobs():
+    for name,i,r,d,nu,steps in runs:
         s = dict(case=name,geometry=i,R=r,drho=d,nu=nu,steps=steps,status='incomplete',
                  Re='',mass='',mach='',drift='',K1='',K2='',split1='',split2='',ratio1='',ratio2='')
         stats[name] = s
         if name not in groups:
             continue
         rows = groups[name]
-        first,m0,x = base.measure(rows[:15])
-        re,m1,y = base.measure(rows[15:])
+        first,m0,x = measure(rows[:15])
+        re,m1,y = measure(rows[15:])
         ma = max(row['mach'] for row in rows)
         drift = max(abs(first/re-1),*(abs(a[0]/b[0]-1) for a,b in zip(x,y)))
         ok = (500<re<1500 and max(m0,m1)<.01 and ma<.14 and drift<.02
@@ -101,14 +102,14 @@ def summarize(path):
     return stats
 
 
-def convergence(c,m,f):
+def convergence(c,m,f,ratio=1.4):
     # Only monotone, contracting differences support this Richardson estimate.
     # Cap observed p at two to avoid claiming tiny uncertainties from cancellation.
     diff = abs(m/f-1)
     if (c-m)*(m-f)<=0 or abs(c-m)<=abs(m-f):
         return diff,'','',''
-    p = math.log((c-m)/(m-f))/math.log(1.4)
-    den = 1.4**min(2.,p)-1
+    p = math.log((c-m)/(m-f))/math.log(ratio)
+    den = ratio**min(2.,p)-1
     return diff,p,1.25*diff/den,f+(f-m)/den
 
 
