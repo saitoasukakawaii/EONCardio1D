@@ -17,6 +17,9 @@ struct Retry : std::runtime_error {
 // Called at both time nodes after every vessel's traces are available.
 // Boundary ledgers are trial-local; no vessel mean is written until both pass.
 using Boundaries = std::function<void(int stage, double fraction, double weight)>;
+// Endpoint means after the full trial. A rejected event must leave all
+// accepted vessel, terminal, tracer and entropy states untouched.
+using TrialCheck = std::function<void(Artery *, U, U)>;
 struct Tracer {
     struct Segment {
         std::size_t start, end;
@@ -30,6 +33,7 @@ struct Tracer {
     double inventory(const std::vector<Artery *> &vessels) const;
 };
 void advance(const std::vector<Artery *> &vessels, const Options &opt, double dt,
-             const Boundaries &boundaries, Tracer *tracer = nullptr, EntropyAudit *audit = nullptr);
+             const Boundaries &boundaries, Tracer *tracer = nullptr, EntropyAudit *audit = nullptr,
+             const TrialCheck &beforePublish = {});
 int run(const YAML::Node &config, TimeInfo clock, const Options &opt);
 } // namespace eon::cardio1d::shockfv

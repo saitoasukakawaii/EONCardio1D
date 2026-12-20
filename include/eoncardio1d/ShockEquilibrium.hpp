@@ -1,5 +1,6 @@
 #pragma once
 #include "ShockFlux.hpp"
+#include "ShockSubcell.hpp"
 #include "Artery.h"
 
 namespace eon::cardio1d::shockfv {
@@ -82,6 +83,17 @@ inline void transcriticalReference(Artery &v, const YAML::Node &s, std::vector<U
     if (sonic == s["jumpAt"].IsDefined())
         throw std::invalid_argument("choose sonicFace or jumpAt");
     const auto choice = s[sonic ? "sonicFace" : "jumpAt"];
+    if (choice.as<std::string>() == "subcell") {
+        if (sonic)
+            subcellSonic(v, s, q, values);
+        else
+            subcellJump(v, s, q, values);
+        v.steadyArea.resize(v.M);
+        v.steadyFlow = q;
+        for (int i = 0; i < v.M; ++i)
+            v.steadyArea[i] = values[i].a;
+        return;
+    }
     const bool search = choice.as<std::string>() == "auto";
     int f = search ? -1 : choice.as<int>();
     auto law = [&](int i) { return Law{v.A0[i], v.beta[i], v.Pext[i] + v.Pdiastole, v.rho, v.isVein()}; };

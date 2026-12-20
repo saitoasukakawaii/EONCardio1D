@@ -50,7 +50,8 @@ struct Terminal {
             value = def["RT"].as<double>(0.);
             if (!(std::abs(value) <= 1.))
                 throw std::invalid_argument("invalid RT");
-        } else if (kind != "transmissive" && kind != "fixed" && kind != "wall" && kind != "circulation")
+        } else if (kind != "transmissive" && kind != "fixed" && kind != "wall" && kind != "circulation" &&
+                   kind != "reservoir")
             throw std::invalid_argument(v->name + ": unsupported shock boundary " + kind);
     }
     double limit() const {
@@ -70,7 +71,7 @@ struct Terminal {
         auto j = std::size_t(it - ts.begin());
         return y[j - 1] + (t - ts[j - 1]) * (y[j] - y[j - 1]) / (ts[j] - ts[j - 1]);
     }
-    void solve(int stage, double tau, double dt, double time, double period) {
+    void solve(int stage, double tau, double dt, double time, double period, double cfl) {
         if (!stage) {
             net = change = drained = 0.;
         }
@@ -90,7 +91,16 @@ struct Terminal {
         const auto area = [&](double pressure) { return inverse(law, pressure); };
         if (kind == "fixed")
             z = initial;
-        else if (kind == "wall") {
+        else if (kind == "reservoir") {
+            // Prescribe only the exterior state. The trace and its power
+            // must respect the direction of the waves at the boundary.
+            U face{};
+            auto f = homogeneous(start ? initial : z, start ? z : initial, law, nullptr, &face);
+            double limit = cfl * v->dx / f.speed;
+            if (dt > limit * (1. + 1.e-12))
+                throw Retry("reservoir face CFL", limit);
+            z = face;
+        } else if (kind == "wall") {
             // Mirror Riemann data. The trace has u=0 on the compressive or expansive branch.
             const double target = sign * z.u();
             double lo = z.a, hi = z.a;
@@ -268,6 +278,7 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
     };
     audit();
     std::size_t retries = 0, firstOrder = 0;
+    const bool events = loop && loop->events();
     jrs::Diagnostics stats;
     for (int cycle = 0; cycle < clock.cycles; ++cycle) {
         const double end = (cycle + 1.) * clock.Period;
@@ -277,11 +288,17 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
             double cap = opt.cfl * getMinDtGlobal(plan.data(), int(vessels.size()));
             for (auto &b : terminals)
                 cap = std::min(cap, b.limit());
-            double dt = fixed ? requested : std::min(remain, .98 * cap);
+            const double target =
+                fixed && index + 1 < clock.tmstps ? cycle * clock.Period + (index + 1) * requested : end;
+            double dt = fixed ? (events ? target - clock.tstart : requested) : std::min(remain, .98 * cap);
             if (fixed && dt > cap * (1. + 1e-12))
                 throw std::runtime_error("fixed shock dt exceeds stability limit");
             Options method = opt;
-            for (int attempt = 0;; ++attempt) {
+            TrialCheck beforePublish;
+            if (events)
+                beforePublish = [&](Artery *v, U a, U b) { loop->checkPorts(v, a, b, clock.tstart, dt); };
+            int refinements = 0;
+            for (int attempt = 0;;) {
                 if (!(dt > 0 && std::isfinite(dt) && clock.tstart + dt > clock.tstart))
                     throw std::runtime_error("unrepresentable shock step");
                 auto pending = stats;
@@ -302,17 +319,22 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
                             if (loop)
                                 loop->trial(stage, clock.tstart, dt);
                             for (auto &b : terminals)
-                                b.solve(stage, fraction, dt, clock.tstart, clock.Period);
+                                b.solve(stage, fraction, dt, clock.tstart, clock.Period, opt.cfl);
                         },
-                        tracer ? &*tracer : nullptr, &entropy);
+                        tracer ? &*tracer : nullptr, &entropy, beforePublish);
                     splits = pendingSplits;
                     firstSplit = splitTime;
                     stats = pending;
                     if (method.space != opt.space)
                         ++firstOrder;
                     break;
+                } catch (const ValveCrossing &event) {
+                    if (++refinements > 50)
+                        throw std::runtime_error("valve event refinement exhausted");
+                    dt = event.step;
+                    ++retries;
                 } catch (const Retry &e) {
-                    if (fixed || attempt >= 20)
+                    if (fixed || attempt++ >= 20)
                         throw;
                     dt = .97 * std::min(dt, e.limit);
                     ++retries;
@@ -324,6 +346,7 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
                         method.ader = false;
                     }
                     dt *= .5;
+                    ++attempt;
                     ++retries;
                 }
             }
@@ -376,7 +399,9 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
             }
             clock.dt = dt;
             ++clock.step;
-            if (fixed) {
+            if (fixed && events && dt < target - clock.tstart) {
+                clock.tstart += dt;
+            } else if (fixed) {
                 // Count fixed steps exactly, avoiding a final roundoff-sized load update.
                 ++index;
                 clock.tstart = index == clock.tmstps ? end : cycle * clock.Period + index * requested;
@@ -407,6 +432,20 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
                      << v.locatedFace * v.dx << ',' << v.locationResidual << '\n';
         }
         file.close();
+        if (std::any_of(vessels.begin(), vessels.end(), [](const auto *v) { return v->cutIndex >= 0; })) {
+            std::ofstream cut(dir / "shock_subcell.csv");
+            cut.exceptions(std::ios::failbit | std::ios::badbit);
+            cut << std::setprecision(17)
+                << "vessel,j,x_m,fast_fraction,A_fast,A_slow,A_mean,head_residual_Pa,is_jump\n";
+            for (std::size_t k = 0; k < vessels.size(); ++k) {
+                auto &v = *vessels[k];
+                if (v.cutIndex >= 0)
+                    cut << k << ',' << v.cutIndex << ',' << v.locatedX << ',' << v.cutFraction << ','
+                        << v.cutUp << ',' << v.cutDown << ',' << v.steadyArea[v.cutIndex] << ',' << v.cutError
+                        << ',' << v.locatedJump << '\n';
+            }
+            cut.close();
+        }
     }
     if (opt.cellLedger)
         cellLog.close();

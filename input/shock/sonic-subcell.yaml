@@ -1,0 +1,19 @@
+# Pressure maximum around a compatible sonic throat, x=0.103 m.
+blood: {rho: 1000, mu: 0.001}
+solver: {scheme: friction_transcritical, Ccfl: 0.35, Period: 0.04, cycles: 1}
+outputDir: results-sonic-subcell
+network:
+  - label: controlled
+    sn: 1
+    tn: 2
+    M: 100
+    L: 0.2
+    R0: 0.005
+    E: 15000
+    hR: 0.1
+    gamma_profile: 2
+    inlet: transmissive
+    outletType: transmissive
+    frictionEquilibrium: {Q: 0.0001, sonicFace: subcell, pressurePolynomial: [975.1327412287184, 4898.672587712817, -25000]}
+    shockRegions:
+      - {from: 0, A0: 0.0001, beta: 2000}

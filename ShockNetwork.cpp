@@ -94,11 +94,14 @@ std::optional<Options> options(const YAML::Node &cfg) {
     Options o;
     const auto junction = s["shockJunction"].as<std::string>("jrs");
     if (junction != "jrs" && junction != "causal_split" && junction != "lossy_split" &&
-        junction != "geometry_split")
+        junction != "geometry_split" && junction != "flow_split")
         throw std::invalid_argument("unknown shockJunction");
+    if (s["lossVelocity"] && junction != "flow_split")
+        throw std::invalid_argument("lossVelocity requires flow_split");
     o.causalSplit = junction == "causal_split";
-    o.lossy = junction == "lossy_split" || junction == "geometry_split";
-    o.cellEntropy = name == "cell_entropy";
+    o.lossy = junction == "lossy_split" || junction == "geometry_split" || junction == "flow_split";
+    o.patchEntropy = name == "cell_entropy_patch";
+    o.cellEntropy = name == "cell_entropy" || o.patchEntropy;
     o.cellLedger = s["cellLedger"].as<bool>(false);
     if (o.cellLedger && !o.cellEntropy)
         throw std::invalid_argument("cellLedger requires cell_entropy");
@@ -547,7 +550,8 @@ void EntropyGuard::apply(int stage, const Law &m, std::span<const U> start, std:
 }
 
 void advance(const std::vector<Artery *> &vessels, const Options &opt, double dt,
-             const Boundaries &boundaries, Tracer *tracer, EntropyAudit *audit) {
+             const Boundaries &boundaries, Tracer *tracer, EntropyAudit *audit,
+             const TrialCheck &beforePublish) {
     if (!(dt > 0 && std::isfinite(dt)))
         throw std::invalid_argument("invalid shock dt");
     std::vector<Work> w;
@@ -693,7 +697,8 @@ void advance(const std::vector<Artery *> &vessels, const Options &opt, double dt
                         require(z.mid[i], z.m[i]);
                     }
                 } else {
-                    z.local.finish(z.start, z.m, z.out, dt, v.dx, v.Cf, v.Qold, k, stepAudit, opt.cellLedger);
+                    z.local.finish(z.start, z.m, z.out, dt, v.dx, v.Cf, v.Qold, k, stepAudit, opt.cellLedger,
+                                   opt.patchEntropy);
                     for (int i = 0; i < v.M; ++i)
                         require(z.out[i], z.m[i]);
                 }
@@ -715,6 +720,9 @@ void advance(const std::vector<Artery *> &vessels, const Options &opt, double dt
         if (tracer)
             tracerExchange += tracerStage(*tracer, vessels, w, stage, dt);
     }
+    if (beforePublish)
+        for (std::size_t k = 0; k < w.size(); ++k)
+            beforePublish(vessels[k], w[k].out.front(), w[k].out.back());
     for (std::size_t k = 0; k < w.size(); ++k) {
         publish(*vessels[k], w[k].out);
         if (tracer)

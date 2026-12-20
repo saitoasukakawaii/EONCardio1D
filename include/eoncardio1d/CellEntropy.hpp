@@ -89,7 +89,7 @@ struct LocalEntropy {
 
     void finish(std::span<const U> initial, std::span<const Law> m, std::span<U> out, double dt, double dx,
                 double drag, std::span<const double> initialQ, std::size_t vessel, EntropyAudit &stats,
-                bool log) const {
+                bool log, bool patch = false) const {
         const auto n = initial.size();
         const double lambda = dt / dx;
         std::vector<double> theta(n + 1, 1.);
@@ -112,8 +112,29 @@ struct LocalEntropy {
             tol[i] = 128. * std::numeric_limits<double>::epsilon() * dx *
                      ((law.k + std::abs(law.pe)) * law.a0 + std::abs(mechanical(initial[i], law)));
         }
+        std::vector<bool> shock;
+        if (patch) {
+            shock.resize(n);
+            for (std::size_t j = 1; j < n; ++j) {
+                if (m[j] != m[j - 1])
+                    continue;
+                if (initial[j - 1].u() - initial[j].u() >
+                    .025 * (m[j].c(initial[j - 1].a) + m[j].c(initial[j].a))) {
+                    for (std::size_t k = j > 5 ? j - 5 : 0; k < std::min(n, j + 5); ++k)
+                        shock[k] = true;
+                }
+            }
+        }
         auto good = [&](std::size_t i, double a, double b) {
             const auto z = evaluate(i, a, b);
+            if (patch && shock[i] && i > 0 && i + 1 < n && m[i - 1] == m[i] && m[i + 1] == m[i]) {
+                const auto base = evaluate(i, 0., 0.);
+                const auto [lo, hi] =
+                    std::minmax({initial[i - 1].a, initial[i].a, initial[i + 1].a, base.u.a});
+                const double slack = 128. * std::numeric_limits<double>::epsilon() * hi;
+                if (z.u.a < lo - slack || z.u.a > hi + slack)
+                    return false;
+            }
             return z.u.a >= .001 * initial[i].a && std::isfinite(z.defect) && z.defect <= tol[i];
         };
         auto bound = [&](std::size_t i, double a, double b) {
@@ -149,9 +170,59 @@ struct LocalEntropy {
                 break;
             theta.swap(next);
             if (sweep == 5) {
+                if (patch) {
+                    // Do not damp a distant front when a single face is
+                    // unresolved. Remove its two corrections and recheck the
+                    // only cells that may have lost feasibility.
+                    std::vector<std::size_t> queue;
+                    for (std::size_t i = 0; i < n; ++i)
+                        if (!good(i, theta[i], theta[i + 1]))
+                            queue.push_back(i);
+                    while (!queue.empty()) {
+                        const auto i = queue.back();
+                        queue.pop_back();
+                        if (good(i, theta[i], theta[i + 1]))
+                            continue;
+                        if (!good(i, 0., 0.))
+                            throw std::domain_error("cell entropy reference infeasible");
+                        if (i && theta[i] > 0.)
+                            queue.push_back(i - 1);
+                        if (i + 1 < n && theta[i + 1] > 0.)
+                            queue.push_back(i + 1);
+                        theta[i] = theta[i + 1] = 0.;
+                    }
+                    break;
+                }
                 for (std::size_t i = 0; i < n; ++i) {
                     theta[i] *= bound(i, 2 * theta[i], 0.);
                     theta[i + 1] *= bound(i, 0., 2 * theta[i + 1]);
+                }
+            }
+        }
+        if (patch) {
+            // A common reduction at both faces can unnecessarily damp one
+            // neighbour. Recover each correction up to the intersection of
+            // the two admissible intervals. Same-colour faces do not interact.
+            for (std::size_t colour : {1u, 2u}) {
+                for (std::size_t j = colour; j < n; j += 2) {
+                    if (theta[j] >= 1. || shock[j - 1] || shock[j])
+                        continue;
+                    auto both = [&](double t) {
+                        return good(j - 1, theta[j - 1], t) && good(j, t, theta[j + 1]);
+                    };
+                    if (both(1.)) {
+                        theta[j] = 1.;
+                        continue;
+                    }
+                    double lo = theta[j], hi = 1.;
+                    for (int k = 0; k < 22; ++k) {
+                        const double x = .5 * (lo + hi);
+                        if (both(x))
+                            lo = x;
+                        else
+                            hi = x;
+                    }
+                    theta[j] = lo;
                 }
             }
         }

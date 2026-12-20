@@ -39,7 +39,7 @@ def ledger(root, s, cells):
     last, shared = {}, {}
     defect = drag = supply = 0.
     count = 0
-    vein = root.name == 'results-J3-cell'
+    vein = root.name in ('results-J3-cell','results-J3-patch')
     for r in rows(root, 'cell_entropy'):
         step, v, j = r['step'], r['vessel'], r['j']
         key = v, j

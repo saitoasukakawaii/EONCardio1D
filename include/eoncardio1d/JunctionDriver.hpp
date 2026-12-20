@@ -21,6 +21,7 @@ class Driver {
         std::size_t id;
         std::vector<EndPoint> ends;
         double expansion;
+        double velocityScale=0.;
     };
     std::vector<Node> jobs;
     static std::array<double,3> direction(const YAML::Node &d) {
@@ -92,8 +93,15 @@ public:
 #endif
             if (job.ends.size()<2 || job.ends.size()>4)
                 throw std::invalid_argument("JRS: unsupported degree");
-            if(job.ends.size()>=3 && solver && solver["shockJunction"].as<std::string>("")=="geometry_split")
-                geometry(job,cfg);
+            if(job.ends.size()>=3 && solver) {
+                const auto mode=solver["shockJunction"].as<std::string>("");
+                if(mode=="geometry_split" || mode=="flow_split") geometry(job,cfg);
+                if(mode=="flow_split"){
+                    job.velocityScale=solver["lossVelocity"].as<double>(.1);
+                    if(!(job.velocityScale>0. && std::isfinite(job.velocityScale)))
+                        throw std::invalid_argument("flow_split requires positive lossVelocity");
+                }
+            }
             for (const auto& e:job.ends) if (e.v->visco)
                 throw std::invalid_argument("JRS requires elastic segments");
             jobs.push_back(std::move(job));
@@ -128,8 +136,34 @@ public:
                 rays[small].inflowLoss=job.expansion*std::pow(1.-rays[small].area/rays[1-small].area,2);
             }
             const std::span<const Ray> input{rays.data(),n};
-            const auto candidate=split ? split(input) : std::nullopt;
-            const auto result=candidate ? *candidate : solve(input);
+            auto candidate=split ? split(input) : std::nullopt;
+            auto result=candidate ? *candidate : solve(input);
+            if(job.velocityScale>0.){
+                // Resolve K and the signed discharges at the same RK stage.
+                // Evaluate velocity mismatch on the solved traces. Convert
+                // K to the frozen-area convention of the inner wave solver.
+                const double eps2=job.velocityScale*job.velocityScale;
+                std::array<double,4> target{};
+                for(int it=0;;++it) {
+                    const double up=-result.face[0].velocity;
+                    double error=0.;
+                    for(std::size_t j=1;j<n;++j){
+                        const double u=result.face[j].velocity;
+                        const double angle=job.ends[j].angle*std::numbers::pi/180.;
+                        const double parallel=u-up*std::cos(angle), normal=up*std::sin(angle);
+                        double ratio=rays[j].area/result.face[j].area;
+                        target[j]=ratio*ratio*(parallel*parallel+normal*normal+eps2*job.ends[j].loss)/(u*u+eps2);
+                        if(!std::isfinite(target[j]))throw std::domain_error("invalid flow-dependent K");
+                        error=std::max(error,std::abs(target[j]-rays[j].loss)/(ratio*ratio+target[j]));
+                    }
+                    if(error<1.e-11)break;
+                    if(it>=79)throw std::domain_error("flow-dependent junction did not converge");
+                    for(std::size_t j=1;j<n;++j)
+                        rays[j].loss=std::lerp(rays[j].loss,target[j],candidate?1.:.75);
+                    candidate=split ? split(input) : std::nullopt;
+                    result=candidate ? *candidate : solve(input);
+                }
+            }
             if(passive || log){
                 long double net=0.,scale=0.;
                 for(std::size_t j=0;j<n;++j) {
@@ -142,8 +176,13 @@ public:
                         ? (result.head-head-dp)*x.q : 0.;
                     net+=head*x.q;
                     scale+=std::abs(head*x.q);
-                    if(log)log->push_back({job.id,job.ends[j].vessel,bool(candidate),midpoint,dt,x.q,
-                                          r.area,head,result.head,dp,dp*x.q,constraint,loss,job.ends[j].angle,r.splitWeight});
+                    if(log) {
+                        const bool actual=job.velocityScale>0.;
+                        const double ratio=actual?x.area/r.area:1.;
+                        log->push_back({job.id,job.ends[j].vessel,bool(candidate),midpoint,dt,x.q,
+                                        actual?x.area:r.area,head,result.head,dp,dp*x.q,constraint,
+                                        loss*ratio*ratio,job.ends[j].angle,r.splitWeight});
+                    }
                 }
                 if(passive && (!std::isfinite(net) || net>1.e-10+1.e-10*scale))
                     throw std::domain_error("junction creates mechanical energy");

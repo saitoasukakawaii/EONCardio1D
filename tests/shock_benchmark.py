@@ -19,7 +19,8 @@ methods={
     'muscl':('muscl_llf','characteristic','ssprk2'),
     'fct':('entropy_fct','weno5','ssprk2'),
     'network':('network_entropy','weno5','ssprk2'),
-    'local':('cell_entropy','hybrid_weno5','ssprk2')}
+    'local':('cell_entropy','hybrid_weno5','ssprk2'),
+    'patch':('cell_entropy_patch','hybrid_weno5','ssprk2')}
 extended_methods={'hybrid2','hybrid3','muscl'}
 def case(name,n,method):
     length,gate,end,ml,mr,l,r=cases[name]
@@ -47,7 +48,7 @@ def launch(exe,cfg):
             assert 0<=audit['min_theta']<=1 and audit['max_entropy_defect']<1.e-12, audit
             if cfg['solver']['scheme']=='network_entropy':
                 assert audit['max_network_defect_J']<1.e-10, audit
-        if cfg['solver']['scheme']=='cell_entropy':
+        if cfg['solver']['scheme'] in ('cell_entropy','cell_entropy_patch'):
             with open(root/'results/cell_summary.csv') as f:
                 audit={k:float(v) for k,v in next(csv.DictReader(f)).items()}
             assert audit['max_defect_J'] < 1.e-10 and 0<=audit['min_theta']<=1, audit
@@ -69,7 +70,8 @@ def one(arg):
     except Exception as error:
         print('FAILED',name,n,m,str(error),flush=True)
         return None
-def benchmark(exe,prefix,levels,extended=False,advanced=False,network=False,local=False):
+def benchmark(exe,prefix,levels,extended=False,advanced=False,network=False,local=False,patch=False):
+    local = local or patch
     network = network or local
     advanced = advanced or network
     extended = extended or advanced
@@ -78,6 +80,7 @@ def benchmark(exe,prefix,levels,extended=False,advanced=False,network=False,loca
           and (advanced or m!='fct')
           and (network or m!='network')
           and (local or m!='local')
+          and (patch or m!='patch')
           and (m not in ('entropy','muscl','fct') or cases[c][3]==cases[c][4])]
     with ThreadPoolExecutor(4) as pool:res=list(pool.map(one,jobs))
     good=[x for x in res if x is not None]
@@ -104,4 +107,4 @@ def benchmark(exe,prefix,levels,extended=False,advanced=False,network=False,loca
 if __name__=='__main__':
     benchmark(sys.argv[1],sys.argv[2],(100,200,400) if '--full' in sys.argv else (40,80,160),
               extended='--extended' in sys.argv,advanced='--advanced' in sys.argv,network='--network' in sys.argv,
-              local='--local' in sys.argv)
+              local='--local' in sys.argv,patch='--patch' in sys.argv)

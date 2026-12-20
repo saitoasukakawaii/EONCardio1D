@@ -300,6 +300,8 @@ if(HREATS_BUILD_TESTS)
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/shock_network.py" $<TARGET_FILE:${PROJECT_NAME}>)
             add_test(NAME shock-local COMMAND "${Python3_EXECUTABLE}" -B
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/shock_local.py" $<TARGET_FILE:${PROJECT_NAME}>)
+            add_test(NAME shock-refined COMMAND "${Python3_EXECUTABLE}" -B
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/shock_refined.py" $<TARGET_FILE:${PROJECT_NAME}>)
             add_test(NAME cuff-transient COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/cuff_transient.py" $<TARGET_FILE:${PROJECT_NAME}>)
         endif()

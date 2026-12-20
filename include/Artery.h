@@ -166,6 +166,8 @@ public:
     int locatedFace = -1;
     double locatedX = 0., locationResidual = 0.;
     bool locatedJump = false;
+    int cutIndex = -1;
+    double cutFraction=0., cutUp=0., cutDown=0., cutError=0.;
     // These survive the barrier between reconstruction and the Euler update.
     std::span<double> deltaA, deltaQ;
     std::span<double> cellAl_hat, cellAr_hat, cellQl_hat, cellQr_hat;

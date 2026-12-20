@@ -1,6 +1,26 @@
 # P0–P2 激波验证
 
-[算法选择](../../docs/shock-schemes.md) · [27 个 YAML 算例](../../input/shock) · [288 组单管基准](bench_metrics.csv) · [CLI 专项检查](shock-cli.txt) · [与原版比较](compatibility.txt)
+[算法选择](../../docs/shock-schemes.md) · [34 个 YAML 算例](../../input/shock) · [315 组单管基准](bench_metrics.csv) · [CLI 专项检查](shock-cli.txt) · [与原版比较](compatibility.txt)
+
+## 单元内稳态、动态分叉和瓣膜事件
+
+[算法、输入和适用范围](../../docs/shock-refined.md) · [独立测试](../../tests/shock_refined.py) · [逐项实测值](refined-checks.txt) · [绘图脚本](plot_refined.py)
+
+![局部限幅、驻波单元均值、分叉损失系数和瓣膜打开时段](refined.png)
+
+Windows x64、GCC 12.2、严格浮点、OpenMP、纯 C++ 文本构建。降低并发后按原时限运行，69 项 CTest 全部通过。315 组单管基准均保持面积为正，全程最大相对体积残差低于 8.98×10⁻¹⁵。对照 0c38548，原有 288 组逐字段一致。对照 33dbcd2，vein、ibif、cca 共 21 份默认输出逐字节一致。
+
+J3 在 400 格时，`patch` 的过冲比 `local` 低约 92.75%，面积相对 L1 误差由 0.03824% 降至 0.03817%。100 格时两种方案均没有测出过冲，但 `patch` 的面积相对 L1 误差由 0.16672% 增至 0.16705%。200 格时波前位置绝对偏差由 0.0604 格增至 0.0611 格。选择方法时需兼顾过冲、耗散和波前位置。
+
+| 专项 | 验证结果 |
+| --- | --- |
+| 逐单元机械熵 | J3 与异质分叉合计 230380 个单元步，独立复算的最大正超额 8.59×10⁻¹⁸ J 以内。两例受限内面次数由 42927、19276 降至 39206、17720。光滑锥管波末三档自收敛阶约 1.80，低于原逐单元方法的 1.91，最细两档相对差由 8.72×10⁻⁵ 降至 7.93×10⁻⁵ |
+| J3 过冲 | 100、200、400 格分别为 0、0.000994%、0.000579% 左右。面积比和直接给面积两种输入的过冲差均小于跃幅的 10⁻⁹。图中百分数以面积跃幅为分母 |
+| J2 边界 | 100 格标准固定端点在末段有 4 步回退到常量重构。另用外部状态边界计算，重试 2 次，整步降阶 0 次。该边界对照不计入 315 组 |
+| 驻波与临界截面 | 50、100、200 格，正反向流及多个位置。用独立 RK4 从边界积分单元体积，驻波位置最大偏差 2.76×10⁻¹⁴ m，单元平均面积偏差低于 1.38×10⁻¹⁵ m²。临界点测试含反向对称性、四档网格和非对齐根，额外验证扰动能打破驻波平衡 |
+| 动态分叉 | 5° 和 7° 子支的 K 分别为 0.00760–0.03836、0.01485–0.04389，40 ms 总损失约 0.27736 mJ。三端口闭环还覆盖支路反流，两组复算系数的归一化残差小于 10⁻¹¹ |
+| 瓣膜切换 | 双端口 1.6 s 和三端口 0.8 s 分别记录 17、8 次切换。每个离散变号区间不超过 2 μs。总血量最大偏差分别为 5.21×10⁻¹⁸、5.82×10⁻¹⁷ m³ 以内。事件细分计入重试 |
+| 跨切换时间加密 | 相同 8 格网格，104 ms 内三次开闭事件。128、256、512、1024 步与 4096 步对照，事件时刻绝对误差之和为 0.515、0.129、0.0322、0.00770 μs。实测阶为切换时刻 1.99–2.07、腔室容积 1.99–2.07、管内面积 2.06–2.10、流量 2.07–2.12。此结果只适用于所验证的时间窗 |
 
 ## 逐单元熵、自动定位、几何损失与闭环模型
 
@@ -72,7 +92,9 @@ python tests/shock_cli.py "$exe"
 python -B tests/shock_advanced.py "$exe"
 python -B tests/shock_network.py "$exe"
 python -B tests/shock_local.py "$exe"
-python tests/shock_benchmark.py "$exe" build-shock/bench --full --local
+python -B tests/shock_refined.py "$exe"
+python tests/shock_benchmark.py "$exe" build-shock/bench --full --patch
+python -B validation/shock/plot_refined.py "$exe" build-shock/refined.png
 python -B validation/shock/plot_local.py "$exe" build-shock/local.png
 python validation/shock/plot.py build-shock
 python -B validation/shock/plot_advanced.py "$exe" build-shock/advanced.png
@@ -86,7 +108,7 @@ python -B validation/shock/plot_network.py "$exe" build-shock/network.png
 
 ## 扩展验证
 
-使用 `--full` 复现 150 组，`--full --extended` 复现 219 组，`--full --advanced` 复现 234 组，`--full --network` 复现 261 组，`--full --local` 复现 288 组。
+使用 `--full` 复现 150 组，`--full --extended` 复现 219 组，`--full --advanced` 复现 234 组，`--full --network` 复现 261 组，`--full --local` 复现 288 组，`--full --patch` 复现 315 组。
 
 219 组扩展版增加 54 组混合重构和 15 组 MUSCL-LLF。`hybrid2` 和 `hybrid3` 分别搭配 SSPRK2 和 ADER3，均用 Godunov 通量。表中 J3 过冲按左行激波跳幅归一化。测量窗口限于波前两侧各 10 格以内，并按解析波速避开邻近膨胀扇。初版在 100 格 EXT 上把邻近的膨胀波计入了过冲，现测量前会检查参考值是否处于跳跃两状态之间。
 

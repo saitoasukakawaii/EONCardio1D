@@ -9,6 +9,9 @@
 #include <filesystem>
 
 namespace eon::cardio1d::shockfv {
+struct ValveCrossing {
+    double step;
+};
 // Passive links + prescribed time-varying elastances. All SI. Positive port
 // flux leaves 1D and enters the attached compartment, at either end.
 class Circulation {
@@ -38,6 +41,13 @@ class Circulation {
         Law m;
         double r;
         bool valve;
+        PortSample stopTrace(U z) const {
+            const End end = start ? End::inlet : End::outlet;
+            auto inv = [&](double a) { return m.venous ? vein::invariant(a, m.a0, m.k, m.rho) : 4 * m.c(a); };
+            return solvePort(
+                end, Control::outflow, 0., z.a, z.q, m.rho, inv, [&](double a) { return m.c(a); },
+                [&](double a) { return m.p(a); }, [&](double p) { return inverse(m, p); });
+        }
         PortSample response(double pressure, bool &blocked) const {
             End end = start ? End::inlet : End::outlet;
             U z = start ? U{v->cellAl_hat.front(), v->cellQl_hat.front()}
@@ -47,8 +57,7 @@ class Circulation {
             auto wall = [&](double a) { return m.p(a); };
             blocked = false;
             if (valve) {
-                auto stop = solvePort(end, Control::outflow, 0., z.a, z.q, m.rho, inv, speed, wall,
-                                      [&](double p) { return inverse(m, p); });
+                auto stop = stopTrace(z);
                 // Valve permits the vessel's positive axial direction only.
                 if (axialSign(end) * (stop.pressure - pressure) <= 0.) {
                     blocked = true;
@@ -81,6 +90,31 @@ class Circulation {
     Stage stages[2];
     double period, initial = 0.;
     std::ofstream log;
+    struct Event {
+        bool port;
+        Index index;
+        double left, right;
+    };
+    std::vector<Event> pending;
+    std::ofstream eventLog;
+    double tolerance = 0.;
+    double pressure(Index i, double t, const Vec &volumes) const {
+        return chambers[i].elastance(t / period) * (volumes[i] - chambers[i].v0);
+    }
+    void crossing(bool port, Index i, double left, double right, double dt) {
+        if (!std::isfinite(left + right))
+            throw std::domain_error("invalid valve pressure gap");
+        if ((left > 0.) == (right > 0.))
+            return;
+        if (dt > tolerance) {
+            // Approach the earliest observed zero from the left. Re-solve
+            // both stages, never commit an interpolated state.
+            const double estimate = dt * (left / (left - right));
+            throw ValveCrossing{
+                std::clamp(.95 * estimate - .5 * tolerance, .95 * tolerance, .85 * dt + .10 * tolerance)};
+        }
+        pending.push_back({port, i, left, right});
+    }
     Index id(const YAML::Node &node) const {
         auto it = ids.find(node.as<std::string>());
         if (it == ids.end())
@@ -201,6 +235,11 @@ class Circulation {
 
   public:
     explicit Circulation(const YAML::Node &cfg) : period(cfg["period"].as<double>()) {
+        if (cfg["eventTolerance"]) {
+            tolerance = cfg["eventTolerance"].as<double>();
+            if (!(tolerance > 0. && tolerance < period && std::isfinite(tolerance)))
+                throw std::invalid_argument("eventTolerance must be positive and shorter than the cycle");
+        }
         if (!(period > 0. && std::isfinite(period)) || !cfg["chambers"].IsSequence() ||
             !cfg["links"].IsSequence())
             throw std::invalid_argument("invalid circulation definition");
@@ -268,6 +307,12 @@ class Circulation {
             if (root(vol.size() + v["sn"].as<Index>()) != root(0))
                 throw std::invalid_argument("disconnected circulation segment");
         initial = std::accumulate(vol.begin(), vol.end(), blood);
+        if (events()) {
+            eventLog.exceptions(std::ios::failbit | std::ios::badbit);
+            eventLog.open(dir / "shock_events.csv");
+            eventLog << std::setprecision(17)
+                     << "is_port,index,opens,t_left,t_right,t_root,gap_left_Pa,gap_right_Pa\n";
+        }
         log.exceptions(std::ios::failbit | std::ios::badbit);
         log.open(dir / "shock_loop.csv");
         log << std::setprecision(17)
@@ -281,6 +326,21 @@ class Circulation {
         log << '\n';
     }
     static constexpr double gamma = SDIRKLoad::gamma;
+    bool events() const { return tolerance > 0.; }
+    void checkPorts(Artery *v, U first, U last, double t, double dt) {
+        for (Index k = 0; k < ports.size(); ++k) {
+            const auto &b = ports[k];
+            if (!b.valve || b.v != v)
+                continue;
+            const int index = b.start ? 0 : v->M - 1;
+            U prev{v->Aold[index], v->Qold[index]};
+            const double sign = b.start ? -1. : 1.;
+            const double left = sign * (b.stopTrace(prev).pressure - pressure(b.i, t, vol));
+            const double right =
+                sign * (b.stopTrace(b.start ? first : last).pressure - pressure(b.i, t + dt, nextVol));
+            crossing(true, k, left, right, dt);
+        }
+    }
     void trial(int j, double t, double dt) {
         try {
             stages[j] =
@@ -304,9 +364,25 @@ class Circulation {
             if (!std::isfinite(nextFlow[k]))
                 throw std::domain_error("invalid circulation flow");
         }
+        if (events()) {
+            pending.clear();
+            for (Index k = 0; k < links.size(); ++k) {
+                const auto &a = links[k];
+                if (!a.valve)
+                    continue;
+                double left = pressure(a.i, t, vol) - pressure(a.j, t, vol);
+                double right = pressure(a.i, t + dt, nextVol) - pressure(a.j, t + dt, nextVol);
+                crossing(false, k, left, right, dt);
+            }
+        }
     }
     // Called only after the complete 1D trial, including CFL and entropy checks.
     void commit(double t, double dt, double blood) {
+        for (const auto &e : pending) {
+            double root = t + dt * e.left / (e.left - e.right);
+            eventLog << e.port << ',' << e.index << ',' << (e.right > 0.) << ',' << t << ',' << t + dt << ','
+                     << root << ',' << e.left << ',' << e.right << '\n';
+        }
         vol.swap(nextVol);
         flow.swap(nextFlow);
         double total = std::accumulate(vol.begin(), vol.end(), 0.);
@@ -324,6 +400,10 @@ class Circulation {
             log << '\n';
         }
     }
-    void close() { log.close(); }
+    void close() {
+        log.close();
+        if (events())
+            eventLog.close();
+    }
 };
 } // namespace eon::cardio1d::shockfv
