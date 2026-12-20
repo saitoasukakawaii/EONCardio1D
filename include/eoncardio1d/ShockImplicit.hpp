@@ -1,5 +1,6 @@
 #pragma once
 #include "ShockNetwork.hpp"
+#include "SmoothFV.hpp"
 #include "NewtonKrylov.hpp"
 #include <fstream>
 #include <filesystem>
@@ -49,6 +50,7 @@ class ImplicitStep {
             }
         std::vector<Row> rows(laws.size());
         std::vector<U> next(laws.size());
+        std::vector<SmoothFV> grid(opt.implicitFV ? vessels.size() : 0);
         double courant = 0.;
         auto residual = [&](const Vector &y, bool final = false) {
             Vector r(y.size());
@@ -63,19 +65,39 @@ class ImplicitStep {
                     v->cellAl_hat[i] = v->cellAr_hat[i] = u.a;
                     v->cellQl_hat[i] = v->cellQr_hat[i] = u.q;
                 }
+            if (opt.implicitFV) {
+                size_t base = 0;
+                for (size_t j = 0; j < vessels.size(); j++) {
+                    auto v = vessels[j];
+                    for (int i = 0; i < v->M; i++)
+                        next[base + i] = rows[base + i].mid;
+                    grid[j].reconstruct(*v, std::span(next).subspan(base, v->M),
+                                        std::span(laws).subspan(base, v->M), true);
+                    base += v->M;
+                }
+            }
             boundaries(final);
             k = 0;
-            for (auto v : vessels) {
-                auto left = constant({v->A0Star, v->Q0Star}, laws[k]);
+            for (size_t j = 0; j < vessels.size(); j++) {
+                auto v = vessels[j];
+                if (opt.implicitFV)
+                    grid[j].fluxes(*v, std::span(laws).subspan(k, v->M));
+                auto left =
+                    opt.implicitFV ? grid[j].faces.front() : constant({v->A0Star, v->Q0Star}, laws[k]);
                 for (int i = 0; i < v->M; i++, k++) {
                     U u = rows[k].mid, old{v->Aold[i], v->Qold[i]};
-                    auto right = i + 1 == v->M ? constant({v->AMStar, v->QMStar}, laws[k])
+                    auto right = opt.implicitFV  ? grid[j].faces[i + 1]
+                                 : i + 1 == v->M ? constant({v->AMStar, v->QMStar}, laws[k])
                                  : opt.subcriticalInterface
                                      ? face(u, rows[k + 1].mid, laws[k], laws[k + 1])
                                      : numerical(u, rows[k + 1].mid, laws[k], laws[k + 1], opt.flux);
                     courant = std::max(courant,
                                        dt / v->dx * std::max({left.speed, right.speed, laws[k].radius(u)}));
                     double source = v->Cf * u.u();
+                    if (opt.implicitFV) {
+                        const auto &z = grid[j].cells[i];
+                        source = v->Cf * (z.left.u.u() + 4 * z.mid.u.u() + z.right.u.u()) / 6.;
+                    }
                     U end = old + (dt / v->dx) * (left.r - right.l) + U{0., dt * source};
                     if (final && (!valid(end) || !std::isfinite(laws[k].radius(end) + laws[k].p(end.a))))
                         throw std::domain_error("invalid implicit endpoint");
@@ -105,7 +127,28 @@ class ImplicitStep {
         size_t k = 0;
         if (check)
             for (auto v : vessels) {
-                check(v, next[k], next[k + v->M - 1]);
+                if (opt.implicitFV) {
+                    // Valve gaps must use the same spatial traces at both
+                    // accepted endpoints as at the nonlinear midpoint.
+                    auto m = std::span(laws).subspan(k, v->M);
+                    auto end = std::span(next).subspan(k, v->M);
+                    std::vector<U> old(v->M);
+                    for (int i = 0; i < v->M; i++)
+                        old[i] = rows[k + i].initial;
+                    auto first = [&](std::span<const U> u) {
+                        return SmoothFV::transport(SmoothFV::interpolate(u, m, 0, -1, true), m.front());
+                    };
+                    auto last = [&](std::span<const U> u) {
+                        return SmoothFV::transport(SmoothFV::interpolate(u, m, v->M - 1, 1, true), m.back());
+                    };
+                    U a = first(old), b = last(old);
+                    v->cellAl_hat.front() = a.a;
+                    v->cellQl_hat.front() = a.q;
+                    v->cellAr_hat.back() = b.a;
+                    v->cellQr_hat.back() = b.q;
+                    check(v, first(end), last(end));
+                } else
+                    check(v, next[k], next[k + v->M - 1]);
                 k += v->M;
             }
         history << macro << ',' << t + dt << ',' << dt << ',' << solution.nonlinear.iterations << ','

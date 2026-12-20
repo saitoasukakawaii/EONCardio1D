@@ -2,6 +2,7 @@
 #include "eoncardio1d/ShockEquilibrium.hpp"
 #include "eoncardio1d/NetworkEntropy.hpp"
 #include "eoncardio1d/CellEntropy.hpp"
+#include "eoncardio1d/SmoothFV.hpp"
 #include <set>
 
 namespace eon::cardio1d::shockfv {
@@ -77,6 +78,8 @@ std::optional<jrs::Solution> lossySplit(std::span<const jrs::Ray> rays) {
 std::optional<Options> options(const YAML::Node &cfg) {
     const auto s = cfg["solver"];
     const auto name = s["scheme"].as<std::string>("legacy");
+    if (name == "legacy" && s["frontTracking"])
+        throw std::invalid_argument("frontTracking needs a shock scheme");
     if (s["implicitLedger"] && s["shockTime"].as<std::string>("") != "implicit_midpoint")
         throw std::invalid_argument("implicitLedger requires implicit_midpoint");
     if (name == "legacy") {
@@ -96,16 +99,18 @@ std::optional<Options> options(const YAML::Node &cfg) {
     Options o;
     const auto junction = s["shockJunction"].as<std::string>("jrs");
     if (junction != "jrs" && junction != "causal_split" && junction != "lossy_split" &&
-        junction != "geometry_split" && junction != "flow_split" && junction != "calibrated_split")
+        junction != "geometry_split" && junction != "flow_split" && junction != "calibrated_split" &&
+        junction != "asymmetric_split")
         throw std::invalid_argument("unknown shockJunction");
-    if ((junction == "calibrated_split") != s["lossFit"].IsDefined())
-        throw std::invalid_argument("lossFit must be supplied only with calibrated_split");
-    if (s["lossVelocity"] && junction != "flow_split" && junction != "calibrated_split")
+    const bool fitted = junction == "calibrated_split" || junction == "asymmetric_split";
+    if (fitted != s["lossFit"].IsDefined())
+        throw std::invalid_argument("lossFit requires calibrated_split or asymmetric_split");
+    if (s["lossVelocity"] && junction != "flow_split" && !fitted)
         throw std::invalid_argument("lossVelocity requires flow_split");
     o.causalSplit = junction == "causal_split";
-    o.lossy = junction == "lossy_split" || junction == "geometry_split" || junction == "flow_split" ||
-              junction == "calibrated_split";
-    o.smoothEntropy = name == "cell_entropy_smooth";
+    o.lossy = junction == "lossy_split" || junction == "geometry_split" || junction == "flow_split" || fitted;
+    o.fourth = name == "cell_entropy_rk4";
+    o.smoothEntropy = name == "cell_entropy_smooth" || o.fourth;
     o.patchEntropy = name == "cell_entropy_patch" || o.smoothEntropy;
     o.cellEntropy = name == "cell_entropy" || o.patchEntropy;
     o.cellLedger = s["cellLedger"].as<bool>(false);
@@ -128,8 +133,11 @@ std::optional<Options> options(const YAML::Node &cfg) {
     o.cfl = s["Ccfl"].as<double>(.45);
     if (!(o.cfl > 0 && o.cfl <= .5))
         throw std::invalid_argument("shock schemes need 0 < Ccfl <= 0.5");
-    const auto time = s["shockTime"].as<std::string>("ssprk2");
-    if (time == "ader3")
+    const auto time = s["shockTime"].as<std::string>(o.fourth ? "rk4" : "ssprk2");
+    if (o.fourth) {
+        if (time != "rk4" || cfg["circulation"] || s["shockSpace"])
+            throw std::invalid_argument("cell_entropy_rk4 requires native RK4 space and static terminals");
+    } else if (time == "ader3")
         o.ader = true;
     else if (time == "implicit_midpoint")
         o.midpoint = true;
@@ -140,7 +148,9 @@ std::optional<Options> options(const YAML::Node &cfg) {
         : o.cellEntropy                                                             ? "hybrid_weno5"
         : o.ader || o.entropyBlend || o.networkEntropy                              ? "weno5"
                                                                                     : "characteristic");
-    if (space == "constant")
+    if (space == "fv4" && o.midpoint)
+        o.implicitFV = true;
+    else if (space == "constant")
         o.space = Space::constant;
     else if (space == "weno5")
         o.space = Space::weno5;
@@ -160,8 +170,10 @@ std::optional<Options> options(const YAML::Node &cfg) {
         throw std::invalid_argument("entropy_fct needs high order space and ssprk2");
     if (o.networkEntropy && (o.space == Space::constant || o.ader))
         throw std::invalid_argument("network_entropy requires high order space and ssprk2");
-    if (o.midpoint && (name != "godunov_piecewise" || o.space != Space::constant || !cfg["circulation"]))
-        throw std::invalid_argument("implicit_midpoint requires constant godunov_piecewise and circulation");
+    if (o.midpoint &&
+        (name != "godunov_piecewise" || (!o.implicitFV && o.space != Space::constant) || !cfg["circulation"]))
+        throw std::invalid_argument(
+            "implicit_midpoint requires constant or fv4 godunov_piecewise and circulation");
     if (o.cellEntropy && (o.space == Space::constant || (o.ader && !o.smoothEntropy)))
         throw std::invalid_argument("cell_entropy requires high order space and ssprk2");
     if (o.transcritical && (o.space != Space::constant || o.ader))
@@ -229,6 +241,7 @@ U initial(const YAML::Node &r, const Law &m, U base) {
     return {a, r["u"] ? a * r["u"].as<double>() : q};
 }
 struct Work {
+    SmoothFV fv;
     LocalEntropy local;
     std::vector<double> g;
     EntropyGuard guard;
@@ -599,145 +612,191 @@ void advance(const std::vector<Artery *> &vessels, const Options &opt, double dt
             return smoothBound(z.start, z.m) > 0. &&
                    std::all_of(z.m.begin(), z.m.end(), [&](const Law &m) { return m == z.m.front(); });
         }));
-    for (int stage = 0; stage < 2; ++stage) {
-        const double tau = ader ? .5 + (stage ? 1. : -1.) * .288675134594812882 : double(stage);
-        for (std::size_t k = 0; k < w.size(); ++k) {
-            auto &v = *vessels[k];
-            auto &z = w[k];
-            const auto &u = stage && !ader ? z.mid : z.start;
-            for (int i = 0; i < v.M; ++i) {
-                auto trace = [&](int sign) {
-                    if (opt.cellEntropy && !ader) {
-                        if (i < 2 || i + 2 >= v.M || z.m[i - 1] != z.m[i] || z.m[i + 1] != z.m[i]) {
-                            if (i < 2 || i + 2 >= v.M)
-                                return u[i];
-                            for (int j : {i - 1, i + 1})
-                                if (std::abs(z.m[j].k - z.m[i].k) > .1 * z.m[i].k ||
-                                    std::abs(z.m[j].a0 - z.m[i].a0) > .1 * z.m[i].a0)
-                                    return u[i];
-                        }
-                        return headTrace(u, z.m, i, sign, opt.space);
-                    }
-                    if (opt.networkEntropy)
-                        return headTrace(u, z.m, i, sign, opt.space);
-                    if (opt.frictionBalance)
-                        return frictionTrace(u[i], z.m[i], sign * .5 * v.dx * v.Cf);
-                    auto j = reconstruct(u, z.m, i, sign, opt.space);
-                    U f = predict(j, z.m[i], ader ? tau * dt / v.dx : 0.);
-                    require(f, z.m[i]);
-                    return f;
-                };
-                auto l = trace(-1), r = trace(1);
-                v.cellAl_hat[i] = l.a;
-                v.cellQl_hat[i] = l.q;
-                v.cellAr_hat[i] = r.a;
-                v.cellQr_hat[i] = r.q;
-            }
+    const bool rk4 = opt.fourth && std::all_of(w.begin(), w.end(), [](const Work &z) {
+                         if (z.m.size() < 5 || smoothBound(z.start, z.m) <= 0.)
+                             return false;
+                         for (size_t i = 0; i < z.m.size(); i++)
+                             if (std::abs(z.start[i].u()) >= .9 * z.m[i].c(z.start[i].a))
+                                 return false;
+                         return true;
+                     });
+    if (rk4) {
+        // All legs must expose traces at the same RK stage before a node solve.
+        constexpr double abscissa[] = {0., .5, .5, 1.}, weight[] = {1. / 6, 1. / 3, 1. / 3, 1. / 6};
+        for (auto &z : w) {
+            z.mid = z.start;
+            z.local.high.resize(z.m.size() + 1);
         }
-        boundaries(stage, tau, .5 * dt);
-        for (std::size_t k = 0; k < w.size(); ++k) {
-            auto &v = *vessels[k];
-            auto &z = w[k];
-            const auto &u = stage && !ader ? z.mid : z.start;
-            auto &f = z.faces;
-            U left{v.A0Star, v.Q0Star}, right{v.AMStar, v.QMStar};
-            require(left, z.m.front());
-            require(right, z.m.back());
-            f[0] = constant(left, z.m.front());
-            f[v.M] = constant(right, z.m.back());
-            if (opt.cellEntropy)
-                z.g.resize(v.M + 1);
-            for (int i = 1; i < v.M; ++i) {
-                U l{v.cellAr_hat[i - 1], v.cellQr_hat[i - 1]}, r{v.cellAl_hat[i], v.cellQl_hat[i]};
-                f[i] = opt.cellEntropy            ? entropyFace(l, r, z.m[i - 1], z.m[i], z.g[i])
-                       : opt.transcritical        ? perturbationFace(l, r, z.m[i - 1], z.m[i])
-                       : opt.subcriticalInterface ? face(l, r, z.m[i - 1], z.m[i])
-                                                  : numerical(l, r, z.m[i - 1], z.m[i], opt.flux);
-            }
-            double vmax = 0;
-            if (opt.cellEntropy)
-                vmax = z.local.prepare(stage, z.start, z.m, f, z.g, left, right, dt / v.dx);
-            if (opt.networkEntropy)
-                vmax = z.network.prepare(stage, z.start, z.m, f.front(), f.back(), left, right, dt, v.dx);
-            for (const auto &x : f) {
-                if (!(x.speed > 0 && std::isfinite(x.speed) && std::isfinite(x.l.a) && std::isfinite(x.l.q) &&
-                      std::isfinite(x.r.q)))
-                    throw std::domain_error("invalid interface flux");
-                vmax = std::max(vmax, x.speed);
-            }
-            for (int i = 0; i < v.M; ++i)
-                vmax = std::max(vmax, z.m[i].radius(u[i]));
-            double limit = opt.cfl * v.dx / vmax;
-            if (dt > limit * (1 + 1e-12))
-                throw Retry(v.name + ": shock face CFL", limit);
-            for (int i = 0; i < v.M; ++i) {
-                U diff = (dt / v.dx) * (f[i].r - f[i + 1].l);
-                if (opt.frictionBalance) {
-                    U l{v.cellAl_hat[i], v.cellQl_hat[i]}, r{v.cellAr_hat[i], v.cellQr_hat[i]};
-                    // Flux differences from the local steady state include
-                    // the friction integral. Do not split Cf a second time.
-                    diff = (dt / v.dx) * ((f[i].r - z.m[i].flux(l)) - (f[i + 1].l - z.m[i].flux(r)));
+        for (int stage = 0; stage < 4; stage++) {
+            for (size_t k = 0; k < w.size(); k++)
+                w[k].fv.reconstruct(*vessels[k], w[k].mid, w[k].m);
+            boundaries(stage, abscissa[stage], dt * weight[stage]);
+            for (size_t k = 0; k < w.size(); k++) {
+                auto &z = w[k];
+                auto &v = *vessels[k];
+                auto &h = z.local.high;
+                const double cap = opt.cfl * v.dx / z.fv.fluxes(v, z.m);
+                if (dt > cap * (1. + 1.e-12))
+                    throw Retry("RK4 face CFL", cap);
+                for (size_t j = 0; j < h.size(); j++) {
+                    auto &f = z.fv.faces[j];
+                    h[j].l = h[j].l + weight[stage] * f.l;
+                    h[j].r = h[j].r + weight[stage] * f.r;
+                    h[j].g += weight[stage] * z.fv.g[j];
                 }
-                if (opt.transcritical) {
-                    auto &b = z.steadyFaces;
-                    diff = (dt / v.dx) * ((f[i].r - b[i].r) - (f[i + 1].l - b[i + 1].l));
-                    diff.q += dt * v.Cf * (u[i].u() - v.steadyFlow / v.steadyArea[i]);
-                }
-                if (opt.entropyBlend || opt.networkEntropy || opt.cellEntropy) {
-                    if (stage)
-                        z.out[i] = .5 * (z.start[i] + (u[i] + diff));
-                    else
-                        z.mid[i] = u[i] + diff;
-                    continue;
-                }
-                if (stage == 0) {
-                    z.mid[i] = opt.ader ? diff : u[i] + diff;
-                    if (!opt.ader)
-                        require(z.mid[i], z.m[i]);
-                } else {
-                    if (opt.ader)
-                        z.out[i] = u[i] + .5 * (z.mid[i] + diff);
-                    else {
-                        U candidate = u[i] + diff;
-                        require(candidate, z.m[i]);
-                        z.out[i] = .5 * z.start[i] + .5 * candidate;
-                    }
-                    require(z.out[i], z.m[i]);
-                    if (!opt.frictionBalance && !opt.transcritical)
-                        z.out[i].q *= std::exp(.5 * dt * v.Cf / z.out[i].a);
-                    require(z.out[i], z.m[i]);
-                }
-            }
-            if (opt.cellEntropy) {
-                if (!stage) {
-                    z.local.positivePredictor(z.mid, dt / v.dx);
-                    for (int i = 0; i < v.M; ++i) {
-                        require(z.mid[i], z.m[i]);
+                if (stage < 3) {
+                    for (int j = 0; j < v.M; j++) {
+                        z.mid[j] = z.start[j] + (abscissa[stage + 1] * dt / v.dx) *
+                                                    (z.fv.faces[j].r - z.fv.faces[j + 1].l);
+                        require(z.mid[j], z.m[j]);
                     }
                 } else {
-                    z.local.finish(z.start, z.m, z.out, dt, v.dx, v.Cf, v.Qold, k, stepAudit, opt.cellLedger,
-                                   opt.patchEntropy, opt.smoothEntropy);
-                    for (int i = 0; i < v.M; ++i)
+                    SmoothFV::finish(z.start, z.m, z.out, h, dt, v, k, stepAudit, opt.cellLedger);
+                    for (int i = 0; i < v.M; i++)
                         require(z.out[i], z.m[i]);
                 }
             }
-            if (opt.entropyBlend) {
-                auto &dest = stage ? z.out : z.mid;
-                z.guard.apply(stage, z.m.front(), z.start, dest, f.front(), f.back(), dt, v.dx, opt.cfl,
-                              stepAudit);
-                for (auto &cell : dest) {
-                    require(cell, z.m.front());
-                    if (stage)
-                        cell.q *= std::exp(.5 * dt * v.Cf / cell.a);
-                    require(cell, z.m.front());
+        }
+    } else
+        for (int stage = 0; stage < 2; ++stage) {
+            const double tau = ader ? .5 + (stage ? 1. : -1.) * .288675134594812882 : double(stage);
+            for (std::size_t k = 0; k < w.size(); ++k) {
+                auto &v = *vessels[k];
+                auto &z = w[k];
+                const auto &u = stage && !ader ? z.mid : z.start;
+                for (int i = 0; i < v.M; ++i) {
+                    auto trace = [&](int sign) {
+                        if (opt.cellEntropy && !ader) {
+                            if (i < 2 || i + 2 >= v.M || z.m[i - 1] != z.m[i] || z.m[i + 1] != z.m[i]) {
+                                if (i < 2 || i + 2 >= v.M)
+                                    return u[i];
+                                for (int j : {i - 1, i + 1})
+                                    if (std::abs(z.m[j].k - z.m[i].k) > .1 * z.m[i].k ||
+                                        std::abs(z.m[j].a0 - z.m[i].a0) > .1 * z.m[i].a0)
+                                        return u[i];
+                            }
+                            return headTrace(u, z.m, i, sign, opt.space);
+                        }
+                        if (opt.networkEntropy)
+                            return headTrace(u, z.m, i, sign, opt.space);
+                        if (opt.frictionBalance)
+                            return frictionTrace(u[i], z.m[i], sign * .5 * v.dx * v.Cf);
+                        auto j = reconstruct(u, z.m, i, sign, opt.space);
+                        U f = predict(j, z.m[i], ader ? tau * dt / v.dx : 0.);
+                        require(f, z.m[i]);
+                        return f;
+                    };
+                    auto l = trace(-1), r = trace(1);
+                    v.cellAl_hat[i] = l.a;
+                    v.cellQl_hat[i] = l.q;
+                    v.cellAr_hat[i] = r.a;
+                    v.cellQr_hat[i] = r.q;
                 }
             }
+            boundaries(stage, tau, .5 * dt);
+            for (std::size_t k = 0; k < w.size(); ++k) {
+                auto &v = *vessels[k];
+                auto &z = w[k];
+                const auto &u = stage && !ader ? z.mid : z.start;
+                auto &f = z.faces;
+                U left{v.A0Star, v.Q0Star}, right{v.AMStar, v.QMStar};
+                require(left, z.m.front());
+                require(right, z.m.back());
+                f[0] = constant(left, z.m.front());
+                f[v.M] = constant(right, z.m.back());
+                if (opt.cellEntropy)
+                    z.g.resize(v.M + 1);
+                for (int i = 1; i < v.M; ++i) {
+                    U l{v.cellAr_hat[i - 1], v.cellQr_hat[i - 1]}, r{v.cellAl_hat[i], v.cellQl_hat[i]};
+                    f[i] = opt.cellEntropy            ? entropyFace(l, r, z.m[i - 1], z.m[i], z.g[i])
+                           : opt.transcritical        ? perturbationFace(l, r, z.m[i - 1], z.m[i])
+                           : opt.subcriticalInterface ? face(l, r, z.m[i - 1], z.m[i])
+                                                      : numerical(l, r, z.m[i - 1], z.m[i], opt.flux);
+                }
+                double vmax = 0;
+                if (opt.cellEntropy)
+                    vmax = z.local.prepare(stage, z.start, z.m, f, z.g, left, right, dt / v.dx);
+                if (opt.networkEntropy)
+                    vmax = z.network.prepare(stage, z.start, z.m, f.front(), f.back(), left, right, dt, v.dx);
+                for (const auto &x : f) {
+                    if (!(x.speed > 0 && std::isfinite(x.speed) && std::isfinite(x.l.a) &&
+                          std::isfinite(x.l.q) && std::isfinite(x.r.q)))
+                        throw std::domain_error("invalid interface flux");
+                    vmax = std::max(vmax, x.speed);
+                }
+                for (int i = 0; i < v.M; ++i)
+                    vmax = std::max(vmax, z.m[i].radius(u[i]));
+                double limit = opt.cfl * v.dx / vmax;
+                if (dt > limit * (1 + 1e-12))
+                    throw Retry(v.name + ": shock face CFL", limit);
+                for (int i = 0; i < v.M; ++i) {
+                    U diff = (dt / v.dx) * (f[i].r - f[i + 1].l);
+                    if (opt.frictionBalance) {
+                        U l{v.cellAl_hat[i], v.cellQl_hat[i]}, r{v.cellAr_hat[i], v.cellQr_hat[i]};
+                        // Flux differences from the local steady state include
+                        // the friction integral. Do not split Cf a second time.
+                        diff = (dt / v.dx) * ((f[i].r - z.m[i].flux(l)) - (f[i + 1].l - z.m[i].flux(r)));
+                    }
+                    if (opt.transcritical) {
+                        auto &b = z.steadyFaces;
+                        diff = (dt / v.dx) * ((f[i].r - b[i].r) - (f[i + 1].l - b[i + 1].l));
+                        diff.q += dt * v.Cf * (u[i].u() - v.steadyFlow / v.steadyArea[i]);
+                    }
+                    if (opt.entropyBlend || opt.networkEntropy || opt.cellEntropy) {
+                        if (stage)
+                            z.out[i] = .5 * (z.start[i] + (u[i] + diff));
+                        else
+                            z.mid[i] = u[i] + diff;
+                        continue;
+                    }
+                    if (stage == 0) {
+                        z.mid[i] = opt.ader ? diff : u[i] + diff;
+                        if (!opt.ader)
+                            require(z.mid[i], z.m[i]);
+                    } else {
+                        if (opt.ader)
+                            z.out[i] = u[i] + .5 * (z.mid[i] + diff);
+                        else {
+                            U candidate = u[i] + diff;
+                            require(candidate, z.m[i]);
+                            z.out[i] = .5 * z.start[i] + .5 * candidate;
+                        }
+                        require(z.out[i], z.m[i]);
+                        if (!opt.frictionBalance && !opt.transcritical)
+                            z.out[i].q *= std::exp(.5 * dt * v.Cf / z.out[i].a);
+                        require(z.out[i], z.m[i]);
+                    }
+                }
+                if (opt.cellEntropy) {
+                    if (!stage) {
+                        z.local.positivePredictor(z.mid, dt / v.dx);
+                        for (int i = 0; i < v.M; ++i) {
+                            require(z.mid[i], z.m[i]);
+                        }
+                    } else {
+                        z.local.finish(z.start, z.m, z.out, dt, v.dx, v.Cf, v.Qold, k, stepAudit,
+                                       opt.cellLedger, opt.patchEntropy, opt.smoothEntropy);
+                        for (int i = 0; i < v.M; ++i)
+                            require(z.out[i], z.m[i]);
+                    }
+                }
+                if (opt.entropyBlend) {
+                    auto &dest = stage ? z.out : z.mid;
+                    z.guard.apply(stage, z.m.front(), z.start, dest, f.front(), f.back(), dt, v.dx, opt.cfl,
+                                  stepAudit);
+                    for (auto &cell : dest) {
+                        require(cell, z.m.front());
+                        if (stage)
+                            cell.q *= std::exp(.5 * dt * v.Cf / cell.a);
+                        require(cell, z.m.front());
+                    }
+                }
+            }
+            if (opt.networkEntropy)
+                limitGraph(w, vessels, stage, dt, stepAudit);
+            if (tracer)
+                tracerExchange += tracerStage(*tracer, vessels, w, stage, dt);
         }
-        if (opt.networkEntropy)
-            limitGraph(w, vessels, stage, dt, stepAudit);
-        if (tracer)
-            tracerExchange += tracerStage(*tracer, vessels, w, stage, dt);
-    }
     if (beforePublish)
         for (std::size_t k = 0; k < w.size(); ++k)
             beforePublish(vessels[k], w[k].out.front(), w[k].out.back());

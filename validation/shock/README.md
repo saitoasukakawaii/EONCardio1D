@@ -1,6 +1,22 @@
 # P0–P2 激波验证
 
-[算法选择](../../docs/shock-schemes.md) · [40 个 YAML 算例](../../input/shock) · [315 组单管基准](bench_metrics.csv) · [CLI 专项检查](shock-cli.txt) · [与原版比较](compatibility.txt)
+[算法选择](../../docs/shock-schemes.md) · [48 个 YAML 算例](../../input/shock) · [315 组单管基准](bench_metrics.csv) · [CLI 专项检查](shock-cli.txt) · [与原版比较](compatibility.txt)
+
+## 非均质网络、多激波、非对称分叉标定与高阶空间闭环
+
+[方法和复现命令](../../docs/shock-extended.md) · [专项测试](../../tests/shock_extended.py) · [实测结果](extended-checks.txt) · [绘图脚本](plot_extended.py) · [三维截面快照](cfd/asymmetric_snapshots.zip) · [两窗均值](cfd/asymmetric_sections.csv) · [拟合结果](cfd/asymmetric_fit.csv) · [排除清单](cfd/asymmetric_excluded.csv)
+
+![渐缩分叉的自收敛、双激波合并与透射、非对称分叉损失及瓣膜事件误差](extended.png)
+
+| 验证 | 结果 |
+|---|---|
+| 渐缩三管分叉 | 面积扰动与流量末段自收敛阶分别为 4.785、4.776，21,600 次逐单元熵检查的最大正残差为 5.56×10⁻²⁰ J |
+| 双激波合并后分叉 | 追踪到两条子支，开关追踪得到相同的终态。240、480、960 单元的合并时刻绝对误差为 3.05、1.56、0.77 ms |
+| 三维非对称 Y 管 | 50 组试算，37 组入选。留出几何的平均绝对百分比误差为 7.38%，加密网格为 23.32%，尚有网格依赖 |
+| 全隐式闭环 | 简单波面积末段观测阶 4.819。完整心动周期 432 个接受子步、8 次切换，最大容积漂移 4.77×10⁻¹⁷ m³ |
+| 短脉冲 | 12 ms 单宏步内 6 次切换。激活时段分成 192 段后，较 4096 宏步同模型参考解的最大偏差为 9.25 ns |
+
+Windows x64、GCC 12.2、严格浮点、OpenMP、纯 C++ 文本构建。71 项 CTest 全部通过。相对 95485c9，315 组单管基准逐字段相同。相对 33dbcd2，vein、ibif 和 cca 共 21 份默认输出逐字节相同。以下各节保留此前各轮验证记录。
 
 ## 光滑区、运动激波、三维标定与全隐式闭环
 

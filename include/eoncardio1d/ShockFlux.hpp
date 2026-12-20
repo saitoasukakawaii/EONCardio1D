@@ -7,7 +7,9 @@
 namespace eon::cardio1d::shockfv {
 enum class Flux { godunov, ghrHll, dot, entropy };
 enum class Space { constant, characteristic, weno5, hybridWeno5 };
-inline bool usesWeno(Space s) { return s == Space::weno5 || s == Space::hybridWeno5; }
+inline bool usesWeno(Space s) {
+    return s == Space::weno5 || s == Space::hybridWeno5;
+}
 struct Options {
     Flux flux = Flux::godunov;
     Space space = Space::characteristic;
@@ -16,8 +18,9 @@ struct Options {
     bool subcriticalInterface = false;
     bool entropyBlend = false, frictionBalance = false, causalSplit = false;
     bool networkEntropy = false, transcritical = false, lossy = false;
-    bool cellEntropy=false, cellLedger=false, patchEntropy=false;
-    bool smoothEntropy=false, midpoint=false;
+    bool cellEntropy = false, cellLedger = false, patchEntropy = false;
+    bool smoothEntropy = false, midpoint = false;
+    bool fourth = false, implicitFV = false;
 };
 inline double inverse(const Law &m, double p) {
     const double z = (p - m.pe) / m.k;

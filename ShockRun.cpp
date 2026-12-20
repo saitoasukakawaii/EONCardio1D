@@ -3,6 +3,7 @@
 #include "eoncardio1d/ShockCirculation.hpp"
 #include "eoncardio1d/ShockImplicit.hpp"
 #include "eoncardio1d/ShockTracker.hpp"
+#include "eoncardio1d/FrontNetwork.hpp"
 #include "eoncardio1d/JunctionDriver.hpp"
 #include "eoncardio1d/Port.hpp"
 #include "RunOutput.h"
@@ -220,7 +221,7 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
             auto &b = terminals.emplace_back(vessels[k], start,
                                              test ? YAML::Load("{inlet: fixed, outletType: fixed}") : v, &n,
                                              clock.Period);
-            if (b.hasWK() && opt.ader)
+            if (b.hasWK() && (opt.ader || opt.fourth))
                 throw std::invalid_argument("dynamic WK3 requires shockTime: ssprk2");
             if ((b.kind == "circulation") != loop.has_value())
                 throw std::invalid_argument(
@@ -233,6 +234,7 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
     const auto dir = files.stage(config["outputDir"].as<std::string>("results/"));
     VesselOutput output(config, vessels, dir);
     ShockTracker tracker(config, vessels, dir);
+    FrontNetwork fronts(config, vessels, dir);
     std::optional<ImplicitStep> coupled;
     if (opt.midpoint)
         coupled.emplace(dir, s["implicitLedger"].as<bool>(false));
@@ -243,13 +245,15 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
         std::any_of(terminals.begin(), terminals.end(), [](const auto &x) { return x.kind == "wk3_sdirk2"; });
     const bool checkNodes = opt.lossy || opt.networkEntropy || opt.cellEntropy;
     const bool calibrated = s["lossFit"].IsDefined();
+    const bool asymmetric = s["shockJunction"].as<std::string>("") == "asymmetric_split";
     std::ofstream cellLog;
     if (opt.cellLedger) {
         cellLog.exceptions(std::ios::failbit | std::ios::badbit);
         cellLog.open(dir / "cell_entropy.csv");
         cellLog << std::setprecision(17)
                 << "step,vessel,j,dt,dx,A,eta0,eta1,Gleft,Gright,thetaL,thetaR,drag_J,Q"
-                << (opt.smoothEntropy ? ",correctionL_W,correctionR_W\n" : "\n");
+                << (opt.smoothEntropy ? ",correctionL_W,correctionR_W" : "")
+                << (opt.fourth ? ",integrated,viscosity\n" : "\n");
     }
     std::ofstream stageLog, nodeLog;
     std::vector<jrs::NodeFlux> nodeRows;
@@ -300,12 +304,16 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
             const double target =
                 fixed && index + 1 < clock.tmstps ? cycle * clock.Period + (index + 1) * requested : end;
             double dt = fixed ? (events ? target - clock.tstart : requested) : std::min(remain, .98 * cap);
+            if (events)
+                dt = loop->eventStep(clock.tstart, dt);
             if (fixed && !coupled && dt > cap * (1. + 1e-12))
                 throw std::runtime_error("fixed shock dt exceeds stability limit");
             Options method = opt;
             TrialCheck beforePublish;
             if (events)
-                beforePublish = [&](Artery *v, U a, U b) { loop->checkPorts(v, a, b, clock.tstart, dt); };
+                beforePublish = [&](Artery *v, U a, U b) {
+                    loop->checkPorts(v, a, b, clock.tstart, dt, opt.implicitFV);
+                };
             int refinements = 0;
             for (int attempt = 0;;) {
                 if (!(dt > 0 && std::isfinite(dt) && clock.tstart + dt > clock.tstart))
@@ -350,8 +358,12 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
                                     splitTime = clock.tstart + dt * fraction;
                                 if (loop)
                                     loop->trial(stage, clock.tstart, dt);
-                                for (auto &b : terminals)
+                                for (auto &b : terminals) {
+                                    double prev = stage ? b.net : 0.;
                                     b.solve(stage, fraction, dt, clock.tstart, clock.Period, opt.cfl);
+                                    if (method.fourth)
+                                        b.net = prev + weight * (b.start ? -b.v->Q0Star : b.v->QMStar);
+                                }
                             },
                             tracer ? &*tracer : nullptr, &entropy, beforePublish);
                     splits = pendingSplits;
@@ -371,6 +383,11 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
                     dt = .97 * std::min(dt, e.limit);
                     ++retries;
                 } catch (const std::domain_error &) {
+                    if (method.fourth) {
+                        method.fourth = false;
+                        ++retries;
+                        continue;
+                    }
                     if (fixed || attempt >= 20)
                         throw;
                     if (attempt >= 2) {
@@ -392,18 +409,23 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
                             << x.discharge;
                     if (opt.smoothEntropy)
                         cellLog << ',' << x.correctionL << ',' << x.correctionR;
+                    if (opt.fourth)
+                        cellLog << ',' << x.integrated << ',' << x.viscosity;
                     cellLog << '\n';
                 }
             for (std::size_t k = 0; k < nodeRows.size(); ++k) {
                 const auto &x = nodeRows[k];
-                nodeLog << clock.step + 1 << ',' << (!coupled && k >= nodeRows.size() / 2) << ',' << x.time
-                        << ',' << x.weight << ',' << x.node << ',' << x.vessel << ',' << x.split << ',' << x.q
-                        << ',' << x.referenceArea << ',' << x.head << ',' << x.common << ',' << x.drop << ','
+                const int stages =
+                    coupled ? 1 : (method.fourth && nodeRows.front().weight < .25 * dt ? 4 : 2);
+                nodeLog << clock.step + 1 << ',' << k * stages / nodeRows.size() << ',' << x.time << ','
+                        << x.weight << ',' << x.node << ',' << x.vessel << ',' << x.split << ',' << x.q << ','
+                        << x.referenceArea << ',' << x.head << ',' << x.common << ',' << x.drop << ','
                         << x.power << ',' << x.constraint << ',' << x.coefficient << ',' << x.angle << ','
                         << x.fraction;
                 if (calibrated)
                     nodeLog << ',' << x.effectiveRe << ','
-                            << (x.effectiveRe >= 2.929 && x.effectiveRe <= 14.591);
+                            << (asymmetric ? (x.effectiveRe >= 608.16 && x.effectiveRe <= 1018.66)
+                                           : (x.effectiveRe >= 2.929 && x.effectiveRe <= 14.591));
                 nodeLog << '\n';
             }
             for (auto &b : terminals) {
@@ -450,6 +472,7 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
                     remain - dt <= 8 * std::numeric_limits<double>::epsilon() * end ? end : clock.tstart + dt;
             audit();
             tracker.sample(clock.step, clock.tstart);
+            fronts.sample(clock.step, clock.tstart);
             maxResidual = std::max(maxResidual, std::abs(volume(vessels) - initial + outward));
             if (tracer)
                 maxTracerError = std::max(
@@ -460,6 +483,7 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
     }
     output.finish();
     tracker.close();
+    fronts.close();
     if (coupled)
         coupled->close();
     if (loop)

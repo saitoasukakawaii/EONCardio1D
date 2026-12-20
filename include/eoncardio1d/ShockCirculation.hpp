@@ -99,6 +99,7 @@ class Circulation {
     std::ofstream eventLog;
     double tolerance = 0.;
     int samples = 1;
+    int subdivisions = 0;
     bool midpointMode = false;
     // Dense screening only. A sign reversal forces a fresh coupled solve.
     // Include activation extrema independently of the uniform probe grid.
@@ -110,6 +111,17 @@ class Circulation {
                     const double value = gap(x);
                     if (!std::isfinite(value))
                         throw std::domain_error("invalid dense valve gap");
+                    if (subdivisions && (left > 0) != (value > 0)) {
+                        double lo = 0., hi = x;
+                        for (int j = 0; j < 48 && (hi - lo) * dt > .125 * tolerance; j++) {
+                            double mid = .5 * (lo + hi);
+                            if ((gap(mid) > 0) == (left > 0))
+                                lo = mid;
+                            else
+                                hi = mid;
+                        }
+                        throw ValveCrossing{std::max(.5 * tolerance, lo * dt - .25 * tolerance)};
+                    }
                     if ((left > 0) != (value > 0))
                         throw ValveCrossing{x * dt};
                 }
@@ -265,6 +277,11 @@ class Circulation {
 
   public:
     explicit Circulation(const YAML::Node &cfg) : period(cfg["period"].as<double>()) {
+        if (cfg["eventSubdivisions"]) {
+            subdivisions = cfg["eventSubdivisions"].as<int>();
+            if (subdivisions < 4 || subdivisions > 4096 || !cfg["eventSamples"])
+                throw std::invalid_argument("eventSubdivisions requires eventSamples and 4..4096 segments");
+        }
         if (cfg["eventSamples"]) {
             samples = cfg["eventSamples"].as<int>();
             if (samples < 2 || samples > 4096 || !cfg["eventTolerance"])
@@ -362,13 +379,35 @@ class Circulation {
     }
     static constexpr double gamma = SDIRKLoad::gamma;
     bool events() const { return tolerance > 0.; }
-    void checkPorts(Artery *v, U first, U last, double t, double dt) {
+    double eventStep(double t, double dt) const {
+        if (!subdivisions)
+            return dt;
+        // Align activation onsets and resolve short activations even with
+        // identical gap signs at the two macro endpoints.
+        for (const auto &c : chambers)
+            if (c.emax > c.emin) {
+                double x = t / period - c.phase;
+                x -= std::floor(x);
+                double eps = 64 * std::numeric_limits<double>::epsilon() * (1. + std::abs(t / period));
+                if (1. - x < eps)
+                    x = 0.;
+                if (x < c.duration - eps)
+                    dt = std::min(dt, period * std::min(c.duration / subdivisions, c.duration - x));
+                else
+                    dt = std::min(dt, period * (1. - x));
+            }
+        return dt;
+    }
+    void checkPorts(Artery *v, U first, U last, double t, double dt, bool reconstructed = false) {
         for (Index k = 0; k < ports.size(); ++k) {
             const auto &b = ports[k];
             if (!b.valve || b.v != v)
                 continue;
             const int index = b.start ? 0 : v->M - 1;
             U prev{v->Aold[index], v->Qold[index]};
+            if (reconstructed)
+                prev = b.start ? U{v->cellAl_hat.front(), v->cellQl_hat.front()}
+                               : U{v->cellAr_hat.back(), v->cellQr_hat.back()};
             const double sign = b.start ? -1. : 1.;
             U end = b.start ? first : last;
             screen(true, k, t, dt, [&](double x) {

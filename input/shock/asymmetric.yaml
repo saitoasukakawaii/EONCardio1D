@@ -1,0 +1,18 @@
+# G4 is held out. Local core extends 2 parent radii down each leg.
+blood: {rho: 1000, mu: 0.004}
+solver:
+  scheme: godunov_piecewise
+  shockJunction: asymmetric_split
+  lossFit: [0.1305439205, 0.34011906, 0.8524642573, 0.9830705386, 0.0]
+  lossVelocity: 0.0001
+  Ccfl: 0.35
+  Period: 0.006
+  cycles: 1
+outputDir: results-asymmetric
+network:
+  - {label: parent, sn: 1, tn: 2, L: 0.04, M: 40, R0: 0.005, E: 650000, hR: 0.1, gamma_profile: 2,
+     inlet: fixed, axis: [1, 0, 0], shockInitial: {ratio: 1, u: 0.32}}
+  - {label: upper, sn: 2, tn: 3, L: 0.04, M: 40, R0: 0.0042, E: 650000, hR: 0.1, gamma_profile: 2,
+     branchAngleDeg: 35, outletType: transmissive, shockInitial: {ratio: 1, u: 0.30}}
+  - {label: lower, sn: 2, tn: 4, L: 0.04, M: 40, R0: 0.0034, E: 650000, hR: 0.1, gamma_profile: 2,
+     branchAngleDeg: 70, outletType: transmissive, shockInitial: {ratio: 1, u: 0.23}}

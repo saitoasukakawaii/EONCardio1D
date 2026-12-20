@@ -1,0 +1,14 @@
+case,reason,Re,mass,mach,drift
+run-0-0.0042,incomplete,,,,
+run-1-0.003,incomplete,,,,
+run-1-0.0042,incomplete,,,,
+run-2-0.0042,incomplete,,,,
+run-3-0.0042,incomplete,,,,
+run-4-0.0042,incomplete,,,,
+run-5-0.0042,incomplete,,,,
+fast-0-0.0024,incomplete,,,,
+fast-3-0.0024,incomplete,,,,
+fast-4-0.0024,incomplete,,,,
+fast-5-0.0024,quality,1027.582936512,0.001477578817407732,0.08434562006,0.08561561857560951
+fast-6-0.0024,incomplete,,,,
+fast-7-0.0024,incomplete,,,,

@@ -1,5 +1,7 @@
 # EONCardio1D（原 HEART-TFBLAB 1D 血流动力学求解程序）
 
+[非均质网络高阶熵限制、多激波合并与跨分叉传播、非对称三维标定和高阶空间全隐式闭环](docs/shock-extended.md)新增 8 个可选算例。可直接运行[双激波追及与透射](input/shock/merge-split.yaml)或[高阶闭环](input/shock/fv4-cycle.yaml)，查看[验证图](validation/shock/extended.png)和[三维数据及重算程序](validation/shock/cfd)。
+
 [光滑区高阶熵限制、运动激波、三维分叉标定和全隐式闭环](docs/shock-coupled.md)新增 6 个可选算例。可直接运行[完整心动周期](input/shock/implicit-cycle.yaml)或[单步多次瓣膜切换](input/shock/multi-switch.yaml)，查看[验证图与逐项结果](validation/shock/README.md)和[三维 CFD 数据及重算程序](validation/shock/cfd)。
 
 [激波局部限幅、单元内临界点与驻波、动态分叉损失、瓣膜事件定位](docs/shock-refined.md)提供 7 个可选算例。可从[四心腔三端口联合算例](input/shock/flow-tree.yaml)开始，查看[验证图和复现步骤](validation/shock/README.md)。
