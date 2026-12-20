@@ -1,0 +1,22 @@
+# Shock ratio 4, c0=1 m/s. Reference areas split 60:40.
+blood: {rho: 1000, mu: 0}
+solver: {scheme: godunov_piecewise, frontTracking: {halfWidth: 10, minJump: 0.2, refine: true}, shockJunction: flow_split, lossVelocity: 0.1, splitExponent: 2, Ccfl: 0.35, Period: 0.04, cycles: 1}
+outputDir: results-aligned-front
+network:
+  - label: parent
+    sn: 1
+    tn: 2
+    L: 0.1
+    M: 100
+    R0: 0.01
+    E: 15000
+    hR: 0.1
+    axis: [1, 0, 0]
+    inlet: fixed
+    shockRegions:
+      - {from: 0, A0: 0.0001, beta: 2000, ratio: 4, u: 1.8708286933869707}
+      - {from: 50, A0: 0.0001, beta: 2000, ratio: 1}
+  - {label: large, branchAngleDeg: 0, sn: 2, tn: 3, L: 0.1, M: 100, R0: 0.005, E: 15000, hR: 0.1, outletType: transmissive,
+     shockInitial: {A0: 0.00006, beta: 2000, ratio: 1}}
+  - {label: small, axis: [1, 0, 0], sn: 2, tn: 4, L: 0.1, M: 100, R0: 0.005, E: 15000, hR: 0.1, outletType: transmissive,
+     shockInitial: {A0: 0.00004, beta: 2000, ratio: 1}}

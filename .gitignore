@@ -18,6 +18,9 @@ __pycache__/
 !validation/shock/cfd/asymmetric_sections.csv
 !validation/shock/cfd/asymmetric_fit.csv
 !validation/shock/cfd/asymmetric_excluded.csv
+!validation/shock/cfd/grid_runs.csv
+!validation/shock/cfd/grid_fit.csv
+!validation/shock/cfd/grid_gci.csv
 *.log
 .idea/*
 .vscode/*

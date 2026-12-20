@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
+#include <map>
 #include <set>
 
 namespace eon::cardio1d::shockfv {
@@ -30,6 +31,7 @@ class FrontNetwork {
         int node;
         double t, uncertainty, expire;
         std::set<size_t> sent;
+        double fitted = 0;
     };
     std::vector<Tube> tubes;
     std::vector<Track> live;
@@ -38,6 +40,107 @@ class FrontNetwork {
     int width = 10;
     double threshold = .08;
     std::ofstream history, links, segments;
+    // Keep the raw detector streams unchanged. Only use isolated RH samples
+    // to estimate events after the two numerical shock profiles overlap.
+    struct Knot {
+        double t = 0, x = 0, s = 0;
+    };
+    struct Curve {
+        Knot last;
+        std::vector<Knot> clean;
+        Knot project(double t) const {
+            std::vector<double> x, s;
+            for (auto &a : clean) {
+                x.push_back(a.x + a.s * (t - a.t));
+                s.push_back(a.s);
+            }
+            auto median = [](auto &v) {
+                auto m = v.begin() + v.size() / 2;
+                std::nth_element(v.begin(), m, v.end());
+                return *m;
+            };
+            return {t, median(x), median(s)};
+        }
+    };
+    bool refine = false;
+    std::map<size_t, Curve> curves;
+    std::ofstream events, paths;
+
+    void line(size_t id, size_t nextId, size_t vessel, Knot b, const char *kind) {
+        auto &a = curves.at(id).last;
+        if (b.t < a.t)
+            throw std::logic_error("backward fitted front");
+        if (b.t > a.t)
+            paths << id << ',' << nextId << ',' << vessel << ',' << a.t << ',' << b.t << ',' << a.x << ','
+                  << b.x << ',' << kind << '\n';
+        a = b;
+    }
+    void isolated(const Track &a, const std::vector<Front> &obs) {
+        auto &f = a.f;
+        auto &tube = tubes[f.vessel];
+        double w = width * tube.v->dx;
+        auto &curve = curves.at(a.id);
+        const double upstream = f.s > 0 ? f.x : tube.length - f.x;
+        if (a.t < curve.last.t || upstream < 2 * w || std::min(f.x, tube.length - f.x) < w || f.err > .03)
+            return;
+        for (const auto &b : obs)
+            if (b.vessel == f.vessel && b.x != f.x && std::abs(b.x - f.x) < 2 * w)
+                return;
+        Knot p{a.t, f.x, f.s};
+        if (!curve.clean.empty() &&
+            (curve.clean.back().s * f.s <= 0 || std::abs(f.s) * (a.t - curve.clean.back().t) > w))
+            curve.clean.clear();
+        line(a.id, a.id, f.vessel, p, "sample");
+        if (curve.clean.size() == 31)
+            curve.clean.erase(curve.clean.begin());
+        curve.clean.push_back(p);
+    }
+    double endpoint(const Track &a, double x, double raw) {
+        if (!refine)
+            return raw;
+        auto &c = curves.at(a.id);
+        double at = raw;
+        const double dx = tubes[a.f.vessel].v->dx;
+        if (c.clean.size() >= 7) {
+            auto z = c.project(raw);
+            double dt = (x - z.x) / z.s;
+            if (z.s * a.f.s > 0 && raw + dt >= a.t && std::abs(dt * a.f.s) < 3 * dx &&
+                (raw - c.last.t) * std::abs(z.s) < 2 * width * dx)
+                at += dt;
+        }
+        at = std::max(at, c.last.t);
+        events << "arrival," << a.id << ",0,0," << a.f.vessel << ',' << raw << ',' << at << ',' << x << ','
+               << c.clean.size() << '\n';
+        line(a.id, a.id, a.f.vessel, {at, x}, "arrival");
+        curves.erase(a.id);
+        return at;
+    }
+    void intersection(const Track &a, const Track &b, const Front &f, double t, size_t id) {
+        auto &u = curves.at(a.id);
+        auto &v = curves.at(b.id);
+        const auto &tube = tubes[f.vessel];
+        const double w = width * tube.v->dx;
+        Knot hit{std::max({t, u.last.t, v.last.t}), f.x};
+        auto count = std::min(u.clean.size(), v.clean.size());
+        if (count >= 7 && hit.t == t) {
+            auto l = u.project(t), r = v.project(t);
+            double ds = l.s - r.s;
+            if (std::abs(ds) > .01 * std::max(std::abs(l.s), std::abs(r.s))) {
+                double dt = (r.x - l.x) / ds, x = l.x + l.s * dt;
+                if (x > 0 && x < tube.length && std::abs(x - f.x) < 2 * w && std::abs(ds * dt) < w &&
+                    t + dt > std::max(u.last.t, v.last.t) && (t - u.last.t) * std::abs(l.s) < 6 * w &&
+                    (t - v.last.t) * std::abs(r.s) < 6 * w)
+                    hit = {t + dt, x};
+            }
+        }
+        events << "merge," << a.id << ',' << b.id << ',' << id << ',' << f.vessel << ',' << t << ',' << hit.t
+               << ',' << hit.x << ',' << count << '\n';
+        line(a.id, id, f.vessel, hit, "merge");
+        line(b.id, id, f.vessel, hit, "merge");
+        curves.erase(a.id);
+        curves.erase(b.id);
+        curves[id].last = hit;
+    }
 
     void peaks(size_t k, std::vector<Front> &result) const {
         const auto &v = *tubes[k].v;
@@ -125,6 +228,11 @@ class FrontNetwork {
             if (best) {
                 best->sent.insert(f.vessel);
                 const double at = best->t;
+                if (refine) {
+                    curves[id].last = {best->fitted, x};
+                    events << "transmit," << best->id << ",0," << id << ',' << f.vessel << ',' << at << ','
+                           << best->fitted << ',' << x << ",0\n";
+                }
                 links << "transmit," << at << ',' << best->id << ",0," << id << ',' << node << ',' << f.vessel
                       << ',' << x << ',' << time << '\n';
                 Front start = f;
@@ -133,6 +241,8 @@ class FrontNetwork {
                 return id;
             }
         }
+        if (refine)
+            curves[id].last = {time, f.x};
         links << "birth," << time << ",0,0," << id << ",0," << f.vessel << ',' << f.x << ',' << time << '\n';
         return id;
     }
@@ -162,6 +272,12 @@ class FrontNetwork {
         open(history, "shock_fronts.csv", "step,time,id,vessel,x_m,s_RH,momentum_error,jump_A,family");
         open(links, "shock_lineage.csv", "kind,time,parent,other,child,node,vessel,x_m,observed_at");
         open(segments, "shock_segments.csv", "id,next_id,vessel,t0,t1,x0,x1,kind,node");
+        refine = conf["refine"].as<bool>(false);
+        if (refine) {
+            open(events, "shock_fitted_events.csv",
+                 "kind,parent,other,child,vessel,raw_time,time,x_m,samples");
+            open(paths, "shock_fitted_paths.csv", "id,next_id,vessel,t0,t1,x0,x1,kind");
+        }
         sample(0, 0.);
     }
     void sample(size_t step, double t) {
@@ -200,6 +316,7 @@ class FrontNetwork {
                 int node = a.f.s > 0 ? v.tn : v.sn;
                 double dt = v.v->dx / std::abs(a.f.s), at = a.t + distance / std::abs(a.f.s);
                 arrivals.push_back({a.id, a.f.vessel, node, at, 4 * dt, at + 4 * width * dt, {}});
+                arrivals.back().fitted = endpoint(a, x, at);
                 Front end = a.f;
                 end.x = x;
                 edge(a, end, at, a.id, "node_in", node);
@@ -221,6 +338,8 @@ class FrontNetwork {
                 if ((a.f.x - b.f.x) * (a.f.s - b.f.s) < 0. && f.jump > 1.08 * std::max(a.f.jump, b.f.jump)) {
                     id = next++;
                     used[near[0]] = used[near[1]] = true;
+                    if (refine)
+                        intersection(a, b, f, t, id);
                     links << "merge," << t << ',' << a.id << ',' << b.id << ',' << id << ",0," << f.vessel
                           << ',' << f.x << ',' << t << '\n';
                     edge(a, f, t, id, "merge");
@@ -238,6 +357,8 @@ class FrontNetwork {
             if (!id)
                 id = born(f, t);
             fresh.push_back({f, id, t});
+            if (refine)
+                isolated(fresh.back(), obs);
             emit(fresh.back(), step);
         }
         for (size_t i = 0; i < live.size(); i++)
@@ -245,13 +366,22 @@ class FrontNetwork {
                 auto &a = live[i];
                 if (++a.missed <= 12)
                     fresh.push_back(a);
-                else
+                else {
+                    curves.erase(a.id);
                     links << "lost," << a.t << ',' << a.id << ",0,0,0," << a.f.vessel << ',' << a.f.x << ','
                           << t << '\n';
+                }
             }
         live.swap(fresh);
     }
     void close() {
+        if (refine) {
+            for (auto &a : live)
+                if (a.t > curves.at(a.id).last.t)
+                    line(a.id, a.id, a.f.vessel, {a.t, a.f.x}, "last");
+            events.close();
+            paths.close();
+        }
         if (!tubes.empty()) {
             history.close();
             links.close();

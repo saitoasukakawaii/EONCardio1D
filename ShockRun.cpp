@@ -246,6 +246,15 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
     const bool checkNodes = opt.lossy || opt.networkEntropy || opt.cellEntropy;
     const bool calibrated = s["lossFit"].IsDefined();
     const bool asymmetric = s["shockJunction"].as<std::string>("") == "asymmetric_split";
+    double reLo = 608.16, reHi = 1018.66;
+    if (const auto range = s["lossReRange"]) {
+        if (!asymmetric || !range.IsSequence() || range.size() != 2)
+            throw std::invalid_argument("lossReRange requires asymmetric_split and two bounds");
+        reLo = range[0].as<double>();
+        reHi = range[1].as<double>();
+        if (!(0. < reLo && reLo < reHi && std::isfinite(reHi)))
+            throw std::invalid_argument("invalid lossReRange");
+    }
     std::ofstream cellLog;
     if (opt.cellLedger) {
         cellLog.exceptions(std::ios::failbit | std::ios::badbit);
@@ -424,7 +433,7 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
                         << x.fraction;
                 if (calibrated)
                     nodeLog << ',' << x.effectiveRe << ','
-                            << (asymmetric ? (x.effectiveRe >= 608.16 && x.effectiveRe <= 1018.66)
+                            << (asymmetric ? (x.effectiveRe >= reLo && x.effectiveRe <= reHi)
                                            : (x.effectiveRe >= 2.929 && x.effectiveRe <= 14.591));
                 nodeLog << '\n';
             }

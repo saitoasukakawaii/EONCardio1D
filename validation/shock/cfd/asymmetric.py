@@ -55,9 +55,9 @@ def read_sections(source):
     return reduce_sections(source)
 
 
-def reduce_sections(directory):
+def reduce_sections(directory, cases=None):
     records = []
-    for name, i, R, d, nu, steps in jobs():
+    for name, i, R, d, nu, steps in jobs() if cases is None else cases:
         path = directory/(name+'.csv')
         lines = list(csv.reader(path.read_text(encoding='ascii').splitlines())) if path.exists() else []
         if len(lines) != 750:

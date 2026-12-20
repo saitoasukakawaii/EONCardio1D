@@ -21,6 +21,7 @@ struct Options {
     bool cellEntropy = false, cellLedger = false, patchEntropy = false;
     bool smoothEntropy = false, midpoint = false;
     bool fourth = false, implicitFV = false;
+    bool stageDrag = false, cubicPort = false;
 };
 inline double inverse(const Law &m, double p) {
     const double z = (p - m.pe) / m.k;

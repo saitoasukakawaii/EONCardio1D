@@ -15,7 +15,7 @@ def area(v, x):
     return math.pi*(p+(d-p)*x)**2
 
 
-def network(n, scheme, ledger=False):
+def network(n, scheme, ledger=False, pulse=None):
     # Cell averages of the disturbance, point samples of the static wall.
     lines = ['outputDir: results-smooth-tree', 'blood: {rho: 1000, mu: 0}',
              f'solver: {{scheme: {scheme}, cellLedger: {str(ledger).lower()}, '
@@ -29,6 +29,8 @@ def network(n, scheme, ledger=False):
         lines.append('    shockRegions:')
         for i in range(n):
             def val(x):
+                if pulse is not None:
+                    return pulse(x,area(v,x))
                 a = .005*math.sin(2*math.pi*(x-.15))**8 if .15 < x < .65 else 0.
                 return area(v,x)*((1+a)**4-1), area(v,x)*(1+a)**4*4*a
             z = [val((i+.5+s*x)/n) for x in (.4305681557970263,.1699905217924281) for s in (-1,1)]

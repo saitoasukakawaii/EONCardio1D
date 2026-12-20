@@ -109,7 +109,8 @@ std::optional<Options> options(const YAML::Node &cfg) {
         throw std::invalid_argument("lossVelocity requires flow_split");
     o.causalSplit = junction == "causal_split";
     o.lossy = junction == "lossy_split" || junction == "geometry_split" || junction == "flow_split" || fitted;
-    o.fourth = name == "cell_entropy_rk4";
+    o.stageDrag = name == "cell_entropy_drag4";
+    o.fourth = name == "cell_entropy_rk4" || o.stageDrag;
     o.smoothEntropy = name == "cell_entropy_smooth" || o.fourth;
     o.patchEntropy = name == "cell_entropy_patch" || o.smoothEntropy;
     o.cellEntropy = name == "cell_entropy" || o.patchEntropy;
@@ -148,7 +149,8 @@ std::optional<Options> options(const YAML::Node &cfg) {
         : o.cellEntropy                                                             ? "hybrid_weno5"
         : o.ader || o.entropyBlend || o.networkEntropy                              ? "weno5"
                                                                                     : "characteristic");
-    if (space == "fv4" && o.midpoint)
+    o.cubicPort = space == "fv4_port" && o.midpoint;
+    if ((space == "fv4" && o.midpoint) || o.cubicPort)
         o.implicitFV = true;
     else if (space == "constant")
         o.space = Space::constant;
@@ -172,8 +174,8 @@ std::optional<Options> options(const YAML::Node &cfg) {
         throw std::invalid_argument("network_entropy requires high order space and ssprk2");
     if (o.midpoint &&
         (name != "godunov_piecewise" || (!o.implicitFV && o.space != Space::constant) || !cfg["circulation"]))
-        throw std::invalid_argument(
-            "implicit_midpoint requires constant or fv4 godunov_piecewise and circulation");
+        throw std::invalid_argument("implicit_midpoint requires constant or fv4 godunov_piecewise and "
+                                    "circulation (fv4_port also supported)");
     if (o.cellEntropy && (o.space == Space::constant || (o.ader && !o.smoothEntropy)))
         throw std::invalid_argument("cell_entropy requires high order space and ssprk2");
     if (o.transcritical && (o.space != Space::constant || o.ader))
@@ -586,9 +588,10 @@ void advance(const std::vector<Artery *> &vessels, const Options &opt, double dt
         auto &z = w.emplace_back(v->M);
         for (int i = 0; i < v->M; ++i) {
             z.m[i] = material(*v, i);
-            z.start[i] = {v->Aold[i], (opt.frictionBalance || opt.transcritical)
-                                          ? v->Qold[i]
-                                          : v->Qold[i] * std::exp(.5 * dt * v->Cf / v->Aold[i])};
+            z.start[i] = {v->Aold[i],
+                          (opt.frictionBalance || opt.transcritical || (opt.stageDrag && opt.fourth))
+                              ? v->Qold[i]
+                              : v->Qold[i] * std::exp(.5 * dt * v->Cf / v->Aold[i])};
             require(z.start[i], z.m[i]);
         }
         if (opt.transcritical) {
@@ -620,6 +623,12 @@ void advance(const std::vector<Artery *> &vessels, const Options &opt, double dt
                                  return false;
                          return true;
                      });
+    if (!rk4 && opt.fourth && opt.stageDrag) {
+        // The two-stage fallback needs its first half of the Strang split.
+        for (size_t k = 0; k < w.size(); k++)
+            for (auto &u : w[k].start)
+                u.q *= std::exp(.5 * dt * vessels[k]->Cf / u.a);
+    }
     if (rk4) {
         // All legs must expose traces at the same RK stage before a node solve.
         constexpr double abscissa[] = {0., .5, .5, 1.}, weight[] = {1. / 6, 1. / 3, 1. / 3, 1. / 6};
@@ -636,6 +645,12 @@ void advance(const std::vector<Artery *> &vessels, const Options &opt, double dt
                 auto &v = *vessels[k];
                 auto &h = z.local.high;
                 const double cap = opt.cfl * v.dx / z.fv.fluxes(v, z.m);
+                if (opt.stageDrag) {
+                    for (const auto &u : z.mid)
+                        if (-dt * v.Cf > 1.5 * u.a)
+                            throw std::domain_error("stiff drag requires split update");
+                    z.fv.addDrag(v, dt * weight[stage]);
+                }
                 if (dt > cap * (1. + 1.e-12))
                     throw Retry("RK4 face CFL", cap);
                 for (size_t j = 0; j < h.size(); j++) {
@@ -651,7 +666,7 @@ void advance(const std::vector<Artery *> &vessels, const Options &opt, double dt
                         require(z.mid[j], z.m[j]);
                     }
                 } else {
-                    SmoothFV::finish(z.start, z.m, z.out, h, dt, v, k, stepAudit, opt.cellLedger);
+                    SmoothFV::finish(z.start, z.m, z.out, h, dt, v, k, stepAudit, opt.cellLedger, z.fv.drag);
                     for (int i = 0; i < v.M; i++)
                         require(z.out[i], z.m[i]);
                 }

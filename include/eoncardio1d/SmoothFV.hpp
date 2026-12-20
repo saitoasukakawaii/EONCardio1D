@@ -33,6 +33,21 @@ struct SmoothFV {
     std::vector<Cell> cells;
     std::vector<Pair> faces;
     std::vector<double> g;
+    std::vector<double> drag;
+    // Use the same space-time quadrature for momentum and mechanical work.
+    // Only the right state update at face i belongs to cell i.
+    void addDrag(const Artery &v, double weight) {
+        drag.resize(cells.size(), 0.);
+        for (size_t i = 0; i < cells.size(); ++i) {
+            const auto &[l, b, r] = cells[i];
+            const double a = l.u.u(), c = b.u.u(), d = r.u.u();
+            double tau = -v.Cf * v.dx;
+            if (tau < 0)
+                throw std::invalid_argument("positive Cf in drag4");
+            faces[i].r.q -= tau * (a + 4 * c + d) / 6.;
+            drag[i] += weight * v.rho * tau * (a * a + 4 * c * c + d * d) / 6.;
+        }
+    }
     static double entropy(std::span<const U> u, std::span<const Law> m, int i) {
         double sum = 0.;
         for (int j : {-1, 0, 1}) {
@@ -45,7 +60,7 @@ struct SmoothFV {
     // Add dissipation proportional to entropy-variable jumps only if needed.
     static void finish(std::span<const U> start, std::span<const Law> m, std::span<U> out,
                        std::vector<CellFlux> &f, double dt, Artery &v, size_t id, EntropyAudit &stats,
-                       bool log) {
+                       bool log, std::span<const double> drag) {
         const size_t n = start.size();
         std::vector<U> old(n), base(n), dir(n);
         std::vector<double> e0(n), diff(n), r(n), corr(n + 1);
@@ -83,6 +98,8 @@ struct SmoothFV {
             for (size_t i = 0; i < n; i++) {
                 diff[i] = entropy(out, m, int(i)) - e0[i];
                 r[i] = v.dx * diff[i] + dt * (f[i + 1].g - f[i].g);
+                if (!drag.empty())
+                    r[i] += drag[i];
                 sum += r[i];
                 amp += std::abs(r[i]);
             }
@@ -102,11 +119,12 @@ struct SmoothFV {
             if (std::abs(corr[i]) > cap + tol / dt)
                 throw std::domain_error("FV4 power correction");
         }
-        for (auto &u : out)
-            u.q *= std::exp(.5 * dt * v.Cf / u.a);
+        if (drag.empty())
+            for (auto &u : out)
+                u.q *= std::exp(.5 * dt * v.Cf / u.a);
         for (size_t i = 0; i < n; i++) {
             double before = entropy(old, m, int(i)), after = entropy(out, m, int(i));
-            double loss = v.Cf == 0 ? 0. : v.dx * (diff[i] + before - after);
+            double loss = !drag.empty() ? drag[i] : v.Cf == 0 ? 0. : v.dx * (diff[i] + before - after);
             double left = f[i].g + corr[i], right = f[i + 1].g + corr[i + 1];
             double defect = v.dx * (after - before) + loss + dt * (right - left);
             double local = 128 * std::numeric_limits<double>::epsilon() * v.dx *
@@ -130,7 +148,7 @@ struct SmoothFV {
         return equilibrium(to, from.u.q, from.m.head(from.u));
     }
     static Point interpolate(std::span<const U> u, std::span<const Law> m, int i, int side,
-                             bool implicit = false) {
+                             bool implicit = false, bool cubic = false, const Artery *lag = nullptr) {
         static constexpr auto table = []() {
             std::array<Weights, 11> a{};
             for (int j = 0; j < 11; j++)
@@ -156,6 +174,32 @@ struct SmoothFV {
             double t = (i ? -.5 : .5) * side;
             da = u[i].a - m[i].a0 + t * ((u[k].a - m[k].a0) - (u[i].a - m[i].a0));
             q = u[i].q + t * (u[k].q - u[i].q);
+            if (cubic) {
+                // Invert the cell mean of a cubic. Dampen its extrapolation
+                // for unresolved valve pulses. The normalized third difference
+                // is O(dx^3), so the smooth-weight defect is O(dx^6).
+                const double linearA = da, linearQ = q;
+                constexpr double c[3][3] = {{-92, 52, -12}, {10, -8, 2}, {52, -20, 4}};
+                const auto &row = c[1 + (i ? -side : side)];
+                da = u[i].a - m[i].a0;
+                q = u[i].q;
+                double d3a = 0., d3q = 0.;
+                for (int j = 1; j <= 3; ++j) {
+                    int a = i ? i - j : i + j;
+                    double x = (u[a].a - m[a].a0) - (u[i].a - m[i].a0), y = u[a].q - u[i].q;
+                    double z = j == 1 ? 3. : (j == 2 ? -3. : 1.);
+                    // Freeze only the smoothness indicator during Newton.
+                    // The polynomial and every port unknown remain implicit.
+                    d3a += z * (lag ? (lag->Aold[a] - m[a].a0) - (lag->Aold[i] - m[i].a0) : x);
+                    d3q += z * (lag ? lag->Qold[a] - lag->Qold[i] : y);
+                    da += row[j - 1] * x / 48.;
+                    q += row[j - 1] * y / 48.;
+                }
+                const double speed = m[i].c(lag ? lag->Aold[i] : u[i].a), scale = .002 * m[i].a0;
+                const double blend = 1. / (1. + (d3a * d3a + d3q * d3q / (speed * speed)) / (scale * scale));
+                da = std::lerp(linearA, da, blend);
+                q = std::lerp(linearQ, q, blend);
+            }
         }
         U state{law.a0 + da, q};
         if (!(law.k > 0 && law.a0 > 0 && valid(state) && std::abs(state.u()) < law.c(state.a)))
@@ -163,13 +207,15 @@ struct SmoothFV {
         return {state, law};
     }
     // Publish endpoint traces in the same Q,H coordinates as the node solve.
-    void reconstruct(Artery &v, std::span<const U> u, std::span<const Law> m, bool implicit = false) {
+    void reconstruct(Artery &v, std::span<const U> u, std::span<const Law> m, bool implicit = false,
+                     bool cubic = false) {
         if (u.size() < 5)
             throw std::invalid_argument("FV4 needs M >= 5");
         cells.resize(u.size());
         for (int i = 0; i < v.M; i++)
-            cells[i] = {interpolate(u, m, i, -1, implicit), interpolate(u, m, i, 0, implicit),
-                        interpolate(u, m, i, 1, implicit)};
+            cells[i] = {interpolate(u, m, i, -1, implicit, cubic, &v),
+                        interpolate(u, m, i, 0, implicit, cubic, &v),
+                        interpolate(u, m, i, 1, implicit, cubic, &v)};
         auto l = transport(cells.front().left, m.front()), r = transport(cells.back().right, m.back());
         v.cellAl_hat.front() = l.a;
         v.cellQl_hat.front() = l.q;

@@ -18,12 +18,12 @@ def rows(root, name):
             yield r
 
 
-def simulate(name, text=None, audit=None):
+def simulate(name, text=None, audit=None, timeout=90):
     with tempfile.TemporaryDirectory() as work:
         root = Path(work)
         (root/'in.yaml').write_text(text or fixture(name), encoding='utf8')
         r = subprocess.run([exe, '-i', 'in.yaml'], cwd=work, text=True, capture_output=True,
-                           env=dict(os.environ, OMP_NUM_THREADS='1'), timeout=90)
+                           env=dict(os.environ, OMP_NUM_THREADS='1'), timeout=timeout)
         check(r.returncode == 0, r.stderr)
         dest = root/('results-'+name)
         s, = rows(dest, 'shock_summary')

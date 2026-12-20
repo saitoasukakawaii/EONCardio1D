@@ -72,7 +72,7 @@ class ImplicitStep {
                     for (int i = 0; i < v->M; i++)
                         next[base + i] = rows[base + i].mid;
                     grid[j].reconstruct(*v, std::span(next).subspan(base, v->M),
-                                        std::span(laws).subspan(base, v->M), true);
+                                        std::span(laws).subspan(base, v->M), true, opt.cubicPort);
                     base += v->M;
                 }
             }
@@ -136,10 +136,12 @@ class ImplicitStep {
                     for (int i = 0; i < v->M; i++)
                         old[i] = rows[k + i].initial;
                     auto first = [&](std::span<const U> u) {
-                        return SmoothFV::transport(SmoothFV::interpolate(u, m, 0, -1, true), m.front());
+                        return SmoothFV::transport(SmoothFV::interpolate(u, m, 0, -1, true, opt.cubicPort),
+                                                   m.front());
                     };
                     auto last = [&](std::span<const U> u) {
-                        return SmoothFV::transport(SmoothFV::interpolate(u, m, v->M - 1, 1, true), m.back());
+                        return SmoothFV::transport(
+                            SmoothFV::interpolate(u, m, v->M - 1, 1, true, opt.cubicPort), m.back());
                     };
                     U a = first(old), b = last(old);
                     v->cellAl_hat.front() = a.a;
