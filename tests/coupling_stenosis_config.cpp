@@ -25,15 +25,20 @@ template<class F> void rejects(F modify){
     try{(void)parse(cfg);}catch(const std::exception&){failed=true;}
     require(failed,"invalid stenosis configuration accepted");
 }
-void verify(const NetNode& n,double radius,double rate){
+void verify(const NetNode& n,double radius,double rate,bool inertia=true){
     const double a0=std::numbers::pi*radius*radius,a=a0*(1.-rate);
     const double l=8*std::numbers::pi*.004*(.83*.006+1.64*2*std::sqrt(a/std::numbers::pi))/(a*a);
     const double q=.76*1060*std::pow(1/a-1/a0,2),m=1.2*1060*.006/a0;
     require(n.boundaryType==NodeBase::STENOSIS&&n.Qold==0.,"stenosis initialization/dispatch");
-    require(std::abs(n.coef1/l-1)<2e-14&&std::abs(n.coef2/q-1)<2e-14&&std::abs(n.coef3/m-1)<2e-14,"configured coefficients");
+    require(std::abs(n.coef1/l-1)<2e-14&&std::abs(n.coef2/q-1)<2e-14&&(inertia ? std::abs(n.coef3/m-1)<2e-14 : n.coef3==0.),"configured coefficients");
 }
 int main()try{
     auto cfg=config();verify(parse(cfg).at(1),.003,.8);
+    for(bool enabled:{true,false}) {
+        cfg["network"][0]["stenosis_inertia"]=enabled;
+        verify(parse(cfg).at(1),.003,.8,enabled);
+    }
+    cfg=config();
     cfg["network"][0].remove("stenosis rate");
     cfg["network"][0]["As"]=.2*std::numbers::pi*.003*.003;
     verify(parse(cfg).at(1),.003,.8);
@@ -50,6 +55,10 @@ int main()try{
     rejects([](auto& c){c["network"][1]["R_proximal"]=1e6;});
     rejects([](auto& c){c["network"][0]["vesselType"]="vein";});
     rejects([](auto& c){c["network"][1]["vesselType"]="vein";});
+    rejects([](auto& c){c["network"][0]["stenosis_inertia"]="maybe";});
+    rejects([](auto& c){c["network"][1]["stenosis_inertia"]=false;});
+    rejects([](auto& c){c["network"][0]["stenosis"]=false;c["network"][0]["stenosis_inertia"]=true;});
+    rejects([](auto& c){c["network"][0]["stenosis"]="invalid";});
     // The second vessel is terminal in config(). Add a third vessel and
     // all loss parameters before expecting the downstream stenosis to work.
     auto downstreamOnly=config();
@@ -76,6 +85,6 @@ int main()try{
     try{n.initialStenosis(invalid,invalid["network"][0]);}catch(const std::exception&){failed=true;}
     require(failed&&n.Qold==2e-6&&n.coef1==k1&&n.coef2==k2&&n.coef3==k3&&n.boundaryType==NodeBase::STENOSIS,
             "failed reinitialization changed state");
-    std::cout<<"stenosis configuration: four valid forms, 13 invalid configurations, atomic initialization\n";
+    std::cout<<"stenosis configuration: signed loss modes, invalid configurations and atomic initialization\n";
     return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

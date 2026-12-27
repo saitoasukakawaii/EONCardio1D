@@ -119,7 +119,8 @@ public:
     enum radiusType
     {
         LINEAR,
-        EXPONENTIAL
+        EXPONENTIAL,
+        LINEAR_AREA
     };
     radiusType rType;
 

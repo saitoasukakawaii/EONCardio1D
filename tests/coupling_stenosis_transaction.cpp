@@ -32,8 +32,8 @@ std::array<PortCommand,2> commands(int direction){
     return {{{1,Control::pressure,direction>0?300.:0.},{4,Control::pressure,direction>0?0.:300.}}};
 }
 using History=std::array<double,2>;
-constexpr double k3=1.2*1060.*.006/(std::numbers::pi*.003*.003);
-History audit(const StepResult& s,const History& before,bool single){
+constexpr double transientK3=1.2*1060.*.006/(std::numbers::pi*.003*.003);
+History audit(const StepResult& s,const History& before,bool single,bool mixed){
     check(s.stenoses.size()==2&&s.substeps>=1,"missing stenosis receipt");
     check(std::abs(s.volumeResidual)<1e-15,"transaction volume balance");
     History after{};
@@ -44,6 +44,9 @@ History audit(const StepResult& s,const History& before,bool single){
         if(single)check(s.substeps==1&&v.previousFlow==before[k],"wrong previous accepted flow");
         check(v.dissipatedWork>=0.&&v.backwardEulerDefect>=0.&&a.dissipatedWork>=0.&&a.backwardEulerDefect>=0.,
               "negative physical or numerical dissipation");
+        // A single network can combine a purely resistive lesion and a
+        // transient lesion. Independently reconstruct both work balances.
+        const double k3=mixed&&k==0?0.:transientK3;
         const double severity=k==0?.5:.8,a0=std::numbers::pi*.003*.003,as=(1.-severity)*a0;
         const double ds=2.*std::sqrt(as/std::numbers::pi);
         const double k1=32.*(.83*.006+1.64*ds)/as*.004*std::numbers::pi/(4.*as);
@@ -92,14 +95,15 @@ void same(const StepResult& a,const StepResult& b){
               "transaction replay stenosis history/work");
     }
 }
-void run(int direction,bool parallel){
+void run(int direction,bool parallel,bool mixed){
     auto cfg=config(direction,parallel);
+    if(mixed)cfg["network"][0]["stenosis_inertia"]=false;
     CoupledNetwork n(cfg);
     check(!n.supportsLocalTime(),"stateful LTS advertised");
     const auto initial=n.checkpointCommitted();
     check(initial.rfind("EON1D 2 ",0)==0&&initial.find("STENOSIS 2 ")!=std::string::npos,"missing v2 history");
     const auto cmd=commands(direction);const double h=.2*n.maxDt();
-    const auto first=n.trialStep(h,cmd);auto history=audit(first,{},true);
+    const auto first=n.trialStep(h,cmd);auto history=audit(first,{},true,mixed);
     check(history[0]*direction>0.&&history[1]*direction>0.,"signed initial flow");
     rejected([&]{n.cloneCommitted();},"pending clone accepted");
     n.rollback();check(n.checkpointCommitted()==initial,"first trial history rollback");
@@ -108,7 +112,7 @@ void run(int direction,bool parallel){
     check(committed!=initial&&n.time()==h,"stateful commit missing");
     const double dt=2.1*n.maxDt();
     const auto window=n.trialWindow(dt,cmd,.3);
-    const auto after=audit(window,history,false);
+    const auto after=audit(window,history,false,mixed);
     check(window.substeps>1,"not a multi-step window");
     // Force a failure AFTER one successful micro-step, which has already
     // advanced the two histories. The next trial must start from the same state.
@@ -138,15 +142,15 @@ void run(int direction,bool parallel){
     const double wfDt=.6*n.maxDt();
     PressureWaveform wf{{cmd[0].value,cmd[1].value},{10.,-10.}};
     auto wa=n.trialPressureWaveform(wfDt,wf,4,.5),wb=restart.trialPressureWaveform(wfDt,wf,4,.5);
-    audit(wa,after,false);same(wa,wb);n.commit();restart.commit();
+    audit(wa,after,false,mixed);same(wa,wb);n.commit();restart.commit();
     check(n.checkpointCommitted()==restart.checkpointCommitted(),"waveform restart equivalence");
-    std::cout<<"stenosis transactions: direction="<<direction<<" parallel="<<parallel<<" substeps="<<window.substeps<<" PASS\n";
+    std::cout<<"stenosis transactions: direction="<<direction<<" parallel="<<parallel<<" mixed="<<mixed<<" substeps="<<window.substeps<<" PASS\n";
 }
 }
 int main(int argc,char** argv)try{
     check(argc==2,"usage: coupling-stenosis-transaction-check serial|parallel");
     std::string lane=argv[1];check(lane=="serial"||lane=="parallel","invalid lane");
-    run(1,lane=="parallel");run(-1,lane=="parallel");
+    for(bool mixed:{false,true})for(int sign:{1,-1})run(sign,lane=="parallel",mixed);
     auto cfg=config(1,false);cfg["solver"]["couplingStenosis"]=false;
     rejected([&]{CoupledNetwork n(cfg);},"implicit activation accepted");
     cfg=config(1,false);cfg["network"][1]["R_proximal"]=0.;

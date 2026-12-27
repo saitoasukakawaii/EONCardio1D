@@ -138,8 +138,11 @@ void NetNode::initialStenosis(const YAML::Node &config, const YAML::Node &node){
     const double area=node["stenosis rate"]?
         stenosisAreaFromReduction(a0,node["stenosis rate"].as<double>()):node["As"].as<double>();
     const auto k=stenosisCoefficients(a0,area,node["Ls"].as<double>(),density,viscosity);
+    // Fossan et al. (2018), Eq. 2.4, retains the full viscous length
+    // correction but omits unsteady inertia. Legacy configurations include it.
+    const bool inertia=configValue(node,"stenosis_inertia",true,"network");
     // Publish the initialized history and model only after all checks pass.
-    rho=density;mu=viscosity;coef1=k.linear;coef2=k.quadratic;coef3=k.inertial;
+    rho=density;mu=viscosity;coef1=k.linear;coef2=k.quadratic;coef3=inertia?k.inertial:0.;
     Qold=0.;boundaryType=NodeBase::STENOSIS;
 }
 
@@ -581,7 +584,11 @@ void setJunctionsType(const YAML::Node &config, std::vector<NetNode> &NetNodeLis
     // that the former conjunction-only loop silently ignored.
     for(std::size_t k=0;k<network.size();++k) {
         const auto up=network[k];
-        if(!up["stenosis"].as<bool>(false))continue;
+        if(!configValue(up,"stenosis",false,"network")) {
+            if(up["stenosis_inertia"])
+                throw std::invalid_argument("stenosis_inertia requires stenosis: true");
+            continue;
+        }
         const int id=up["tn"].as<int>();
         if(id<=0||static_cast<std::size_t>(id)>NetNodeLists.size())
             throw std::invalid_argument("stenosis requires a valid distal junction");

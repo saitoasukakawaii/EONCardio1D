@@ -185,6 +185,11 @@ Artery::Artery(const YAML::Node& config, const YAML::Node& node,
         {
             rType = radiusType::LINEAR;
         }
+        else if (rTypeStr=="LINEAR_AREA" || rTypeStr=="linear_area")
+        {
+            if (node["xLists"]) invalid("linear_area requires analytic geometry, not xLists/RLists");
+            rType = radiusType::LINEAR_AREA;
+        }
         else if (rTypeStr=="EXP" || rTypeStr=="exp" ||
                  rTypeStr=="EXPONENTIAL" || rTypeStr=="exponential")
         {
@@ -245,7 +250,8 @@ Artery::Artery(const YAML::Node& config, const YAML::Node& node,
     } else if (!node["E"])
     {
         EType = StiffnessType::OLUFSEN;
-        rType = radiusType::EXPONENTIAL;
+        // Preserve the historical Olufsen default while respecting explicit geometry.
+        if (!node["radiusType"]) rType = radiusType::EXPONENTIAL;
     }else
     {
         EType = StiffnessType::DEFAULT;
@@ -321,6 +327,20 @@ Artery::Artery(const YAML::Node& config, const YAML::Node& node,
                     R0Interface[i] = getExpRadius(xInterface[i], Rp, Rd, Length);
                     radius_slopeInterface[i] = dR0ExpDx(xInterface[i], Rp, Rd, Length);
                 }
+                break;
+            }
+        case radiusType::LINEAR_AREA:
+            {
+                // STARFiSh cone geometry interpolates reference area. Sample the
+                // same analytic profile and its derivative on both staggered grids.
+                const double slope = (Rd-Rp)*(Rd+Rp)/(2.*Length);
+                const auto sample = [&](double x, double& r, double& dr) {
+                    r = std::sqrt(std::lerp(Rp*Rp, Rd*Rd, x/Length));
+                    dr = slope/r;
+                    if (!positive(r) || !std::isfinite(dr)) invalid("invalid linear_area geometry");
+                };
+                for (int i=0;i<M;++i) sample(x0[i], R0[i], radius_slope[i]);
+                for (int i=0;i<=M;++i) sample(xInterface[i], R0Interface[i], radius_slopeInterface[i]);
                 break;
             }
         default: // radiusType::LINEAR

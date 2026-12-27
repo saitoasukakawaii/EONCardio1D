@@ -175,7 +175,7 @@
         "published_disease_reference"
       ],
       "state": "partial",
-      "notes": "Periodic synthetic resistance and arterial modulus sweeps with independent refinement in closed-loop-refinement.json. Published disease reference still required."
+      "notes": "Periodic synthetic resistance and arterial modulus sweeps with independent refinement in closed-loop-refinement.json. Fossan 2018 includes an author baseline comparison, 92 cases and 9 independent balance replays. Disease comparisons use published plots. Original disease time series and inlet data remain unavailable. See fossan.md."
     },
     {
       "id": "LITVAL-16",

@@ -1,5 +1,7 @@
 # EONCardio1D（原 HEART-TFBLAB 1D 血流动力学求解程序）
 
+[Fossan 96 段动脉网络](validation/literature/fossan.md)包含 92 组基线、病变、心率与降阶对照。[eon-budget](docs/arterial-budget.md)可逐步核算弹性动脉的动量、机械能与狭窄做功。
+
 [三元 Windkessel 标定](docs/windkessel.md)支持可选的周期初压估计、Broyden 更新和多出口分流校正。[四套网络的长程复验](validation/literature/windkessel.md)记录了通过短程压力检查后又超限的案例，给出各出口结果及复算方法。
 
 [Xiao 20 段主动脉](input/xiao20/xiao20.yaml)可直接运行。[论文图 13、14 的对照](validation/literature/xiao.md)分别比较原表负载和压力再标定，覆盖 8 个测点、腹主动脉内部位置及舒张期解析压力。

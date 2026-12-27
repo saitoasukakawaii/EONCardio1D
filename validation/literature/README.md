@@ -2,6 +2,8 @@
 
 **Local follow-up.** [Boileau 2015 results and reproduction](boileau-results.md) and [per-site results](boileau-results.json) supersede the initial data-availability notes below for B1–B6. The local suite checks all six author packages and three grids, including pressure drops and aortic bifurcation end states. A separate [measured silicone wall viscosity study](../../docs/kelvin-voigt.md) compares 8 in vitro sites and checks numerical integrity only. Neither run issues release receipts.
 
+[Fossan 2018 systemic network](fossan.md) compares the 96-artery author fixture with native simulations, reduced networks and published waveforms. The report separates healthy, coarctation, ageing and altered inflow conditions.
+
 [Xiao 2014 full aorta](xiao.md) covers the 20-segment model in Tables IV and V, 16 panels in Fig. 13, the anatomical and analytical comparisons in Fig. 14, and independent space and time refinements. [Windkessel calibration](windkessel.md) contrasts four networks with cold restarts and held-out cycles. All figure data here are measured from the author manuscript. No release gate or clinical claim follows from these comparisons.
 
 [Characteristic reconstruction](characteristic-csl.md) compares the opt-in elastic artery and vein method with MC on independent nonlinear simple waves and all six Boileau packages. See the [per-run results](boileau-csl.json) for differences by reference and site.

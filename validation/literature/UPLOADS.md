@@ -11,7 +11,7 @@
 ## Optional, after inspecting Boileau
 - Matthys et al. 2007, doi:10.1016/j.jbiomech.2007.05.027; additional raw 37-branch experimental traces if absent in benchmark.
 - Blanco et al. 2015, doi:10.1109/TBME.2014.2364522, original detailed ADAN model/parameter files if extending beyond the reduced benchmark; not interchangeable with the Boileau network or the current 77-segment repository case.
-- LITVAL-15: a pathological benchmark requires a paper with original healthy/pathological inputs and independent observations. A 25% synthetic perturbation is not a reproduced disease.
+- LITVAL-15 has [Fossan baseline and disease comparisons](fossan.md). Original prescribed inlet files, coarctation placement and disease-state time series would allow independent waveform verification beyond the published figures.
 
 ## Offline intake
 Run `python3 validation/literature/inspect_upload.py source.zip intake.json`. The script inventories ZIP and one nested ZIP level, checks CRC through reading, records SHA256, rejects unsafe paths, duplicate names, encryption and oversized members, and does not extract or execute entries. It deliberately reports publisher_verified=false. Compare exact bytes with trusted publisher metadata before constructing the existing author-comparator manifest. Do not commit non-redistributable source files to the public repository. The online fetch workflow remains the preferred path when it succeeds.
