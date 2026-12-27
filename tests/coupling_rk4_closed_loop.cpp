@@ -1,5 +1,6 @@
 #include "eoncardio1d/WaveformCoupling.hpp"
 #include "eoncardio1d/CycleMonitor.hpp"
+#include "eoncardio1d/TimeGrid.hpp"
 #include <yaml-cpp/yaml.h>
 #include <fstream>
 #include <iomanip>
@@ -95,11 +96,7 @@ network:
     Vector minOpening(4,1.),maxOpening(4,0.);
     while(one.time()<stop&&steps<500000){
         const double t=one.time(),target=std::min(stop,monitor.nextTime());
-        const double remaining=target-t,limit=std::min(cap,1.2*one.maxDt());
-        // Land on phase/final endpoints instead of leaving a roundoff-sized
-        // tail that cannot be subdivided into representable waveform steps.
-        const double eps=8*std::numeric_limits<double>::epsilon()*std::max(std::abs(t),std::abs(target));
-        const double h=remaining<=limit+eps?remaining:limit;
+        const double h=stepToPhase(t,target,std::min(cap,1.2*one.maxDt()));
         const auto policy=RetryPolicy{std::min(1e-12,h),.5,20};
         AdaptiveResult<PressureCoupledStep> r;
         if(waveform){

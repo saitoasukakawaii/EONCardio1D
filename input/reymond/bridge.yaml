@@ -1,0 +1,79 @@
+# Synthetic six-vessel stress case, all units SI.
+# The amplitudes and coronary compression are illustrative.
+project_name: reymond-bridge
+outputDir: results-reymond
+solver:
+  scheme: reymond
+  Period: 0.8
+  steps_per_cycle: 1600
+  max_cycles: 32
+  min_cycles: 5
+  cycle_tolerance: 0.0001
+  junction: total_head
+  creep: true
+  shear: womersley
+  convection: womersley
+  flow_history: quadratic
+  write_interior: true
+blood:
+  rho: 1050
+  mu: 0.004
+reymond:
+  inlet_node: 0
+  initial_pressure: 13332.2368
+  initial_flow: 0
+  venous_pressure: 0
+  heart:
+    dead_volume: 0.000015
+    initial_volume: 0.00019
+    filling_pressure: 1866.513152
+    filling_resistance: 399967.10400
+    kappa: 500
+    maximum_elastance: 346638156.80000
+    elastance:
+      - [0, 10665789.44000]
+      - [0.0625, 59867803.49422]
+      - [0.125, 178651973.12000]
+      - [0.1875, 297436142.74578]
+      - [0.25, 346638156.80000]
+      - [0.3125, 297436142.74578]
+      - [0.375, 178651973.12000]
+      - [0.4375, 59867803.49422]
+      - [0.5, 10665789.44000]
+      - [1, 10665789.44000]
+network:
+  - {label: inlet, sn: 0, tn: 1, L: 0.06, Rp: 0.012, Rd: 0.011, M: 4, D: 0.000030002467402919213, creep: 0.05}
+  - {label: left, sn: 1, tn: 2, L: 0.09, Rp: 0.008, Rd: 0.007, M: 6, D: 0.00001875154212682451, creep: 0.10}
+  - {label: right, sn: 1, tn: 3, L: 0.12, Rp: 0.007, Rd: 0.006, M: 8, D: 0.000018001480441751527, creep: 0.10}
+  - label: bridge
+    sn: 2
+    tn: 3
+    L: 0.03
+    Rp: 0.003
+    Rd: 0.002
+    M: 3
+    D: 0.000009000740220875763
+    external_pressure: 1999.835520
+    creep: 0.23
+  - label: A
+    sn: 2
+    tn: 4
+    L: 0.07
+    Rp: 0.008
+    Rd: 0.007
+    M: 5
+    D: 0.00001725141875667855
+    creep: 0.12
+    wk3: {Z: 40000000, R: 180000000, C: 3.0e-9}
+    compression: {epsilon: 0.2, alpha: 0.1, beta: 1.5, follow_Z: true}
+  - label: B
+    sn: 3
+    tn: 5
+    L: 0.08
+    Rp: 0.007
+    Rd: 0.006
+    M: 6
+    D: 0.00001650135707160557
+    creep: 0.14
+    wk3: {Z: 60000000, R: 250000000, C: 2.0e-9}
+    compression: {epsilon: 0.4, alpha: 0.3, beta: 2.0, follow_Z: false}

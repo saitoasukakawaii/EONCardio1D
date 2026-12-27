@@ -100,12 +100,46 @@ inline Vector solveDense(Matrix A, Vector b) {
     finiteVector(x,n); return x;
 }
 struct NewtonResult { Vector x; double residual; std::size_t iterations; };
-// No solver commits inside this routine. Re-evaluate the returned x and
-// commit both domains only after all caller-side acceptance checks pass.
+struct InterfaceSolveStats {
+    std::size_t evaluations=0, jacobians=0, backtracks=0;
+    bool reused=false, fallbackNewton=false;
+};
+
+namespace interface_detail {
+// Good Broyden update of the scaled Jacobian, using the *actual* damped
+// displacement and two responses to the SAME window (Broyden, 1965).
+// Drop unresolvable secants. A bad approximation is cheaper to rebuild
+// than to propagate through subsequent windows.
+inline bool updateSecant(Matrix& J,const Vector& x,const Vector& y,
+                         const Vector& r,const Vector& next,
+                         const Vector& xScale,const Vector& rScale) {
+    const auto n=x.size();
+    Vector s(n);
+    double norm2=0., size=1.;
+    for(std::size_t j=0;j<n;++j) {
+        s[j]=(y[j]-x[j])/xScale[j];
+        norm2+=s[j]*s[j];
+        size=std::max(size,std::abs(x[j]/xScale[j]));
+    }
+    if(!std::isfinite(norm2) || std::sqrt(norm2)<=32*std::numeric_limits<double>::epsilon()*size)
+        return false;
+    for(std::size_t i=0;i<n;++i) {
+        double error=(next[i]-r[i])/rScale[i];
+        for(std::size_t j=0;j<n;++j) error-=J[i][j]*s[j];
+        for(std::size_t j=0;j<n;++j) {
+            J[i][j]+=error*(s[j]/norm2);
+            if(!std::isfinite(J[i][j])) return false;
+        }
+    }
+    return true;
+}
+
+// Both methods use the same SI perturbations, scaling, partial pivoting,
+// admissibility checks, tolerance and strict decrease in the infinity norm.
 template<class Evaluate>
-NewtonResult interfaceNewton(Vector x, const Vector& xScale, const Vector& rScale,
-                             Evaluate evaluate, double tolerance=1e-8,
-                             std::size_t maxIterations=20) {
+NewtonResult solve(Vector x, const Vector& xScale, const Vector& rScale,
+                   Evaluate& evaluate, double tolerance, std::size_t maxIterations,
+                   Matrix* approximation, InterfaceSolveStats& stats) {
     const auto n=x.size(); finiteVector(x,n); finiteVector(xScale,n); finiteVector(rScale,n);
     if (!n || !std::isfinite(tolerance) || tolerance<=0 || !maxIterations)
         throw std::invalid_argument("invalid Newton controls");
@@ -113,27 +147,85 @@ NewtonResult interfaceNewton(Vector x, const Vector& xScale, const Vector& rScal
         throw std::invalid_argument("nonpositive Newton scale");
     auto norm=[&](const Vector& r){finiteVector(r,n); double m=0;
         for(std::size_t j=0;j<n;++j) m=std::max(m,std::abs(r[j]/rScale[j]));
+        if(!std::isfinite(m)) throw std::runtime_error("nonfinite scaled interface residual");
         return m;};
-    auto r=evaluate(x); double err=norm(r);
-    for(std::size_t it=0;it<=maxIterations;++it) {
-        if(err<=tolerance) return {x,err,it};
-        if(it==maxIterations) break;
-        auto J=responseJacobian(x,xScale,evaluate);
-        Vector b(n);
-        for(std::size_t i=0;i<n;++i) {
-            b[i]=-r[i]/rScale[i];
-            for(std::size_t j=0;j<n;++j) J[i][j]*=xScale[j]/rScale[i];
+    auto trial=[&](const Vector& p) {
+        ++stats.evaluations;
+        auto value=evaluate(p);
+        if(value.size()!=n) throw std::logic_error("changed interface response dimension");
+        return value;
+    };
+    auto r=trial(x); double err=norm(r);
+    Matrix J;
+    if(approximation && !approximation->empty()) {
+        if(approximation->size()!=n) throw std::invalid_argument("invalid secant matrix size");
+        for(const auto& row:*approximation) finiteVector(row,n);
+        J=*approximation;
+        stats.reused=err>tolerance;
+    }
+    std::size_t it=0;
+    while(err>tolerance) {
+        if(it==maxIterations) throw std::runtime_error("interface Newton iteration limit");
+        const bool fresh=J.empty();
+        if(fresh) {
+            ++stats.jacobians;
+            J=responseJacobian(x,xScale,trial);
+            for(std::size_t i=0;i<n;++i)
+                for(std::size_t j=0;j<n;++j) J[i][j]*=xScale[j]/rScale[i];
         }
-        const auto dx=solveDense(J,b); bool accepted=false;
+        Vector b(n),dx;
+        for(std::size_t i=0;i<n;++i) b[i]=-r[i]/rScale[i];
+        try {dx=solveDense(J,b);}
+        catch(const std::runtime_error&) {
+            if(fresh) throw;
+            J.clear();continue;
+        }
+        bool accepted=false;
         for(int ls=0;ls<24;++ls) {
             auto y=x; for(std::size_t j=0;j<n;++j) y[j]+=std::ldexp(dx[j]*xScale[j],-ls);
             Vector ry; double ey;
-            try { ry=evaluate(y); ey=norm(ry); }
-            catch(const std::runtime_error&) { continue; }
-            if(ey<err) { x=std::move(y); r=std::move(ry); err=ey; accepted=true; break; }
+            try { finiteVector(y,n); ry=trial(y); ey=norm(ry); }
+            catch(const std::runtime_error&) {++stats.backtracks;continue;}
+            if(ey<err) {
+                if(!approximation || !updateSecant(J,x,y,r,ry,xScale,rScale)) J.clear();
+                x=std::move(y); r=std::move(ry); err=ey; accepted=true; ++it; break;
+            }
+            ++stats.backtracks;
         }
-        if(!accepted) throw std::runtime_error("interface Newton line search failed");
+        if(!accepted) {
+            if(fresh) throw std::runtime_error("interface Newton line search failed");
+            J.clear(); // retry at the same iterate with a local finite difference
+        }
     }
-    throw std::runtime_error("interface Newton iteration limit");
+    if(approximation) *approximation=std::move(J);
+    return {std::move(x),err,it};
+}
+} // namespace interface_detail
+
+// No solver commits inside these routines. Re-evaluate the returned x and
+// commit both domains only after all caller-side acceptance checks pass.
+template<class Evaluate>
+NewtonResult interfaceNewton(Vector x, const Vector& xScale, const Vector& rScale,
+                             Evaluate evaluate, double tolerance=1e-8,
+                             std::size_t maxIterations=20, InterfaceSolveStats* report=nullptr) {
+    InterfaceSolveStats stats;
+    auto result=interface_detail::solve(std::move(x),xScale,rScale,evaluate,tolerance,
+                                        maxIterations,nullptr,stats);
+    if(report) *report=stats;
+    return result;
+}
+
+// Caller owns the scaled approximation. An empty matrix requests a cold
+// start. Never reuse residuals across windows. On failure neither the given
+// matrix nor the previous statistics are overwritten.
+template<class Evaluate>
+NewtonResult interfaceBroyden(Vector x, const Vector& xScale, const Vector& rScale,
+                              Evaluate evaluate, Matrix& approximation, double tolerance=1e-8,
+                              std::size_t maxIterations=20, InterfaceSolveStats* report=nullptr) {
+    InterfaceSolveStats stats;
+    auto result=interface_detail::solve(std::move(x),xScale,rScale,evaluate,tolerance,
+                                        maxIterations,&approximation,stats);
+    if(report) *report=stats;
+    return result;
 }
 } // namespace eon::cardio1d

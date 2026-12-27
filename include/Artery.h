@@ -16,8 +16,10 @@
 #pragma once
 #include "NetworkStorage.h"
 #include "DeviceMath.h"
+#include "TreeHistory.h"
 #include "VeinLaw.h"
 #include "eoncardio1d/CuffLaw.hpp"
+#include "eoncardio1d/WomersleyMomentum.hpp"
 #include "Workspace.h"
 #include "eoncardio1d/LocalTime.hpp"
 #include <yaml-cpp/yaml.h>
@@ -25,6 +27,7 @@
 #include <cmath>
 #include <iostream>
 #include <fstream>
+#include <limits>
 #include <memory>
 #include <limiters.h>
 #include <set>
@@ -53,6 +56,7 @@ Wang, Xiaofei, Jose-Maria Fullana, and Pierre-Yves Lagrée.
 "Verification and comparison of four numerical schemes for a 1D viscoelastic blood flow model." 
 Computer methods in biomechanics and biomedical engineering 18.15 (2015): 1704-1725.
 */
+struct LegacyTreeCache;
 class Artery{
 public:
 
@@ -66,10 +70,11 @@ public:
     {
         OLUFSEN,
         VENOUS,
-        DEFAULT, CUFF
+        DEFAULT, CUFF, REFERENCE_SPEED
     };
     StiffnessType EType;
-    bool mcReconstruction=false; // opt-in symmetric slope, legacy is default
+    bool mcReconstruction=false; // symmetric slopes by default for non-transport veins
+    bool cslReconstruction=false; // characteristic tracing for elastic arteries and veins
     eon::cardio1d::CuffLaw cuff;
     // Boundary solvers read the adjacent cell's Pext at either endpoint.
     double cuffFacePressure(int face) const {
@@ -79,13 +84,31 @@ public:
     }
     bool isCuff() const { return EType == CUFF; }
     bool isVein() const { return EType == VENOUS; }
+    std::unique_ptr<eon::cardio1d::womersley::Profile> womersley;
+    bool unsteadyWall() const { return womersley && womersley->unsteadyWall(); }
+    double cellVariance(int cell) const {
+        return womersley ? womersley->variance[cell] : 0.;
+    }
+    double endVariance(int face) const {
+        if (!womersley) return 0.;
+        return face == 0 ? womersley->left.front() : womersley->right.back();
+    }
+    double areaFromProfileInvariant(double value, int face) const;
+    double checkedProfileSpeed(double area, double flow, double a0, double beta,
+                               double variance, double dt) const;
     // For a vein the beta fields hold K, in pascals.
     double characteristic(double area, int face) const {
         if (isCuff()) return cuff.invariant(area, A0Interface[face], rho);
         if (isVein()) return vein::invariant(area, A0Interface[face], betaInterface[face], rho);
+        if (womersley) return eon::cardio1d::womersley::invariant(
+            arterialWaveSpeed(area, A0Interface[face], betaInterface[face], rho),
+            c0Interface[face], endVariance(face));
         return 4.0*(getWaveSpeed(area, A0Interface[face], betaInterface[face], rho) - c0Interface[face]);
     }
     double characteristicDerivative(double area, int face) const {
+        if (womersley) return eon::cardio1d::womersley::speed(
+            arterialWaveSpeed(area, A0Interface[face], betaInterface[face], rho),
+            endVariance(face)) / area;
         return getWaveSpeed(area, A0Interface[face], betaInterface[face], rho) / area;
     }
 
@@ -97,7 +120,8 @@ public:
     enum radiusType
     {
         LINEAR,
-        EXPONENTIAL
+        EXPONENTIAL,
+        LINEAR_AREA
     };
     radiusType rType;
 
@@ -116,12 +140,18 @@ public:
     double Rc_in, Rc_out;
     double C0D;
 
-    double Pc, R_TOT, R1, R2, Cc, Pout; // use for wk3
+    enum class WK3Integration { explicitEuler, exponentialMean };
+    WK3Integration wk3Integration = WK3Integration::explicitEuler;
+    double Pc = 0., R_TOT = 0., R1 = 0., R2 = 0., Cc = 0., Pout = 0.;
 
     double RT; // relection coefficent
 
     struct StructureTreeState {
         std::vector<double> yy, pL;
+        // Centered [angular frequency, real Z, imag Z], released after staging.
+        std::vector<double> spectrum;
+        std::unique_ptr<eon::cardio1d::legacy::TreeHistory> tail;
+        std::uint64_t completed=0;
         std::ofstream output;
     };
     std::unique_ptr<StructureTreeState> tree;
@@ -139,8 +169,9 @@ public:
 
     struct ViscoelasticState {
         std::vector<double> previousArea, Cv;
-        explicit ViscoelasticState(std::span<const double> area)
-            : previousArea(area.begin(), area.end()), Cv(area.size()) {}
+        bool kelvinVoigt, gradientEnds=false;
+        ViscoelasticState(std::span<const double> area, bool kv)
+            : previousArea(area.begin(), area.end()), Cv(area.size()), kelvinVoigt(kv) {}
     };
     std::unique_ptr<ViscoelasticState> visco;
     // bool ifSolved;
@@ -208,10 +239,16 @@ public:
     int badCell = -1;
     // P and WSS are diagnostic snapshots. The text writer only samples selected cells.
     void sampleDerived(double dt);
-    double pressureAt(int i, double dt) {
-        double value = getPressure(Aold[i], A0[i], beta[i], Pext[i], Pdiastole);
-        if (visco)
-            value += rho*visco->Cv[i]/Aold[i]*(Aold[i]-visco->previousArea[i])/dt;
+    double pressureAt(int i, double dt, bool transmural=false) const {
+        // Skip the addition of Pext when reporting the pressure difference
+        // so small wall stresses survive a large external offset.
+        double value = getPressure(Aold[i], A0[i], beta[i], transmural ? 0. : Pext[i], Pdiastole);
+        // There is no initial rate sample. Subsequent diagnostics use the
+        // actual last substep, including a shortened step at a cycle boundary.
+        if (visco && dt>0.) {
+            const double denom = visco->kelvinVoigt ? std::sqrt(A0[i]*Aold[i]) : Aold[i];
+            value += rho*visco->Cv[i]/denom*(Aold[i]-visco->previousArea[i])/dt;
+        }
         return value;
     }
     double getMinDtLocal();
@@ -228,7 +265,12 @@ public:
     // void solverSSPRK33(double dt);
     void solverEuler(double dt, Workspace::Euler& work,
                      const eon::cardio1d::BoundaryFluxAverage* integrated=nullptr);
-    void solveVisco(double dt, Workspace::Euler& work);
+    double endViscousPressure(bool right) const;
+    double boundaryOffset(int adjacentCell) const {
+        if (!visco || !visco->gradientEnds) return Pext[adjacentCell];
+        return Pext[adjacentCell]+endViscousPressure(adjacentCell!=0);
+    }
+    void solveVisco(double dt, Workspace::Euler& work, double left=0., double right=0.);
     void reconstructCellBoundaryValue(std::span<const double> Q,
             std::span<const double> A,
             #ifdef USE_TRANSPORT
@@ -239,9 +281,9 @@ public:
     void initialReflection(const YAML::Node &node);
     void initialResistance(const YAML::Node &node);
     void initialWK3(const YAML::Node &node);
-    void initialSST(const YAML::Node &node, int _tmstps, double _Period);
+    void initialSST(const YAML::Node& node, int n, double period, LegacyTreeCache* cache = nullptr);
     void writeST(const TimeInfo &timeInfo);
-    void initialSTOutput();
+    void initialSTOutput(bool roundTrip=false);
 
 #ifdef USE_ADIOS2
     void printResults(double t) {
@@ -276,13 +318,30 @@ double dR0ExpDx(double x, double Rp, double Rd, double Length)
     return getExpRadius(x, Rp, Rd, Length) * std::log(Rd/Rp) / Length;
 }
 
-/*!
- *   \brief wall shear stress
-            WSS = \mu \frac{\partial U}{\partial r}|_{r=R}
- *   \param
- */
-double get_WSS(double Q, double A){
+// Signed axial stress exerted by the fluid on the wall, -mu*du/dr at R.
+double get_WSS(double Q, double A) const {
+    if (unsteadyWall())
+        throw std::logic_error("unsteady WSS requires a cell history, use wallShearAt");
     return WSS_Coef*Q/A/sqrt(A/M_PI);
+}
+double wallShearAt(int i) const {
+    if (!unsteadyWall()) return get_WSS(Qold[i],Aold[i]);
+    const double u=Qold[i]/Aold[i];
+    return mu*womersley->history[i].shearVelocity(u)/std::sqrt(Aold[i]/M_PI);
+}
+// Instantaneous source in dQ/dt. The integrator uses its step average.
+double wallFrictionAt(int i) const {
+    return -2.*M_PI*std::sqrt(Aold[i]/M_PI)*wallShearAt(i)/rho;
+}
+double wallDragScale() const { return 2.*M_PI*mu/rho; }
+eon::cardio1d::womersley::WallStep wallStep(int i, double dt, double q, double a,
+                                          double da, double freeDQ) const {
+    if (!unsteadyWall())
+        throw std::logic_error("Womersley wall step requires unsteady wall friction");
+    const double impulse=dt*wallDragScale();
+    if (a+da>0. && 4.*impulse>(a+da)*(1.+1.e-12))
+        throw std::domain_error(name + ": Womersley wall damping limit exceeded at cell "+std::to_string(i));
+    return {womersley->history[i],q/a,a+da,da,freeDQ,0.5*impulse/A0[i],impulse};
 }
 /*!
  *   \brief Compute wall thickness based on local lumen radius as
@@ -363,7 +422,7 @@ double StiffnessDx(double E, double sigma, double A0, double h0, double dh0dx, d
     // double tmp2 = -dA0dx*sqrt(M_PI) * E * h0 / (1. - sigma*sigma) / A0 / A0 ;
     // return tmp1+tmp2;
 }
-double getPhi(double A, double A0, double beta, double rho){
+double getPhi(double A, double A0, double beta, double rho) const {
     if (isCuff()) return cuff.phi(A,A0,rho);
     if (isVein()) return vein::phi(A, A0, beta, rho);
     return arterialPhi(A, A0, beta, rho);
@@ -371,9 +430,19 @@ double getPhi(double A, double A0, double beta, double rho){
 static double arterialPhi(double A, double A0, double beta, double rho) {
     return eon::cardio1d::arterial::phi(A, A0, beta, rho);
 }
-double getFluxMomentum(double Q, double A, double A0, double beta, double rho){
-    return Q * Q / A + getPhi(A,A0,beta,rho);
-    // return Q * Q / A + beta*std::pow(A,1.5) / 3 / rho;
+// Integral of u^2 over the section, including when oppositely directed
+// layers have zero net discharge. Both states at a face need their own D.
+static double convectiveMomentum(double flow, double area, double variance) {
+    return flow*flow/area + area*variance;
+}
+double getFluxMomentum(double q, double a, double a0, double b, double density,
+                       double variance) const {
+    return convectiveMomentum(q,a,variance) + getPhi(a,a0,b,density);
+}
+double getFluxMomentum(double q, double a, double a0, double b, double density) const {
+    if (womersley)
+        throw std::logic_error("Womersley momentum flux requires the local velocity variance");
+    return getFluxMomentum(q,a,a0,b,density,0.);
 }
 double getPressure(double A, double A0, double beta, double Pext, double Pdiastole) const {
     if (isCuff()) return Pext + cuff.pressure(A,A0);
@@ -390,8 +459,12 @@ double getDPressureDA(double A, double A0, double beta){
 double getAfromP(double P, double A0, double beta, double Pext, double Pdiastole){
     if (isCuff()) return cuff.area(P-Pext,A0);
     if (isVein()) return A0 * vein::ratioFromPressure((P-Pext)/beta);
-    return std::pow( (P-Pext-Pdiastole)/beta+1.0, 2) * A0;
-    // return std::pow( (P-Pext-Pdiastole)/beta+std::sqrt(A0), 2);
+    // The radius ratio is a positive square root. Squaring a negative
+    // value would silently map an impossible pressure to a valid area.
+    const double ratio = (P-Pext-Pdiastole)/beta + 1.;
+    if (!(beta > 0. && ratio > 0.) || !std::isfinite(beta))
+        return std::numeric_limits<double>::quiet_NaN();
+    return std::pow(ratio, 2) * A0;
 }
 // olufsen1998
 double getStiffnessCoefficientOlufsen(double sigma, double R0, double ff1, double ff2, double ff3)

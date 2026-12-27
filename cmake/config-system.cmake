@@ -1,40 +1,15 @@
-if(MACOSX)
-    include_directories(${HOMEBREW_PREFIX}/include)
-endif()
-
-
-
-# Find OpenMP
-if(APPLE AND USE_OpenMP)
-    set(CMAKE_C_COMPILER "/opt/homebrew/opt/llvm/bin/clang")
-    set(CMAKE_CXX_COMPILER "/opt/homebrew/opt/llvm/bin/clang++")
-    set(LIBOMP_ROOT "/opt/homebrew/opt/libomp")
-    include_directories(${LIBOMP_ROOT}/include)
-    link_directories(${LIBOMP_ROOT}/lib)
-    if(CMAKE_C_COMPILER_ID MATCHES "Clang")
-        set(OpenMP_C "${CMAKE_C_COMPILER}")
-        set(OpenMP_C_FLAGS "-fopenmp=libomp -Wno-unused-command-line-argument")
-        set(OpenMP_C_LIB_NAMES "libomp" "libgomp" "libiomp5")
-        set(OpenMP_libomp_LIBRARY ${OpenMP_C_LIB_NAMES})
-        set(OpenMP_libgomp_LIBRARY ${OpenMP_C_LIB_NAMES})
-        set(OpenMP_libiomp5_LIBRARY ${OpenMP_C_LIB_NAMES})
+if(USE_OpenMP AND NOT TARGET OpenMP::OpenMP_CXX)
+    # Homebrew's libomp is keg-only. Give FindOpenMP search hints while
+    # leaving the selected compiler and any explicit prefixes in control.
+    if(APPLE AND CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+        foreach(_prefix IN ITEMS "${HOMEBREW_PREFIX}" "$ENV{HOMEBREW_PREFIX}"
+                                 "/opt/homebrew" "/usr/local")
+            if(_prefix AND IS_DIRECTORY "${_prefix}/opt/libomp")
+                list(APPEND CMAKE_PREFIX_PATH "${_prefix}/opt/libomp")
+            endif()
+        endforeach()
     endif()
-    if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-        set(OpenMP_CXX "${CMAKE_CXX_COMPILER}")
-        set(OpenMP_CXX_FLAGS "-fopenmp=libomp -Wno-unused-command-line-argument")
-        set(OpenMP_CXX_LIB_NAMES "libomp" "libgomp" "libiomp5")
-        set(OpenMP_libomp_LIBRARY ${OpenMP_CXX_LIB_NAMES})
-        set(OpenMP_libgomp_LIBRARY ${OpenMP_CXX_LIB_NAMES})
-        set(OpenMP_libiomp5_LIBRARY ${OpenMP_CXX_LIB_NAMES})
-    endif()
+    # Only C++ uses OpenMP. The imported target carries both the compiler
+    # options and the actual runtime library selected by the link probe.
+    find_package(OpenMP REQUIRED COMPONENTS CXX)
 endif()
-
-if(USE_OpenMP)
-    find_package(OpenMP REQUIRED)
-endif(USE_OpenMP)
-
-if (OpenMP_FOUND)
-    set (CMAKE_C_FLAGS "${CMAKE_C_FLAGS} ${OpenMP_C_FLAGS}")
-    set (CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${OpenMP_CXX_FLAGS}")
-    # set (CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} ${OpenMP_EXE_LINKER_FLAGS}")
-endif(OpenMP_FOUND)

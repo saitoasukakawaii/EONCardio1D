@@ -1,4 +1,5 @@
 #pragma once
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <limits>
@@ -37,6 +38,28 @@ public:
     void validateVector(std::span<const double> x)const{
         if(x.size()!=size_)throw std::invalid_argument("cell residual vector shape mismatch");
         for(double v:x)if(!std::isfinite(v))throw std::invalid_argument("nonfinite cell residual vector");
+    }
+    // FixedFieldStep groups every vessel's areas before any axial flows.
+    // This permutation also applies to signed directions and residuals.
+    std::vector<double> toFixedFields(std::span<const double> x) const {
+        validateVector(x);
+        std::vector<double> y(size_);
+        for(const auto& b:blocks_){
+            const auto start=b.areaOffset/2;
+            std::copy_n(x.begin()+b.areaOffset,b.cells,y.begin()+start);
+            std::copy_n(x.begin()+b.flowOffset,b.cells,y.begin()+size_/2+start);
+        }
+        return y;
+    }
+    std::vector<double> fromFixedFields(std::span<const double> x) const {
+        validateVector(x);
+        std::vector<double> y(size_);
+        for(const auto& b:blocks_){
+            const auto start=b.areaOffset/2;
+            std::copy_n(x.begin()+start,b.cells,y.begin()+b.areaOffset);
+            std::copy_n(x.begin()+size_/2+start,b.cells,y.begin()+b.flowOffset);
+        }
+        return y;
     }
     void validateState(std::span<const double> x)const{
         validateVector(x);

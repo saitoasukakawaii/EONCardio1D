@@ -42,7 +42,14 @@ VesselPlan::VesselPlan(const YAML::Node& config) {
             eon::cardio1d::shockfv::initialize(config,vessels,*storage,*method);
     }
 #ifdef EONCARDIO1D_HAS_CUDA
-    if (backend == "cuda") device = eon::cardio1d::makeCudaStepper(vessels, *storage);
+    if (backend == "cuda") {
+        for (const auto* v : vessels) {
+            if (v->cslReconstruction || v->womersley || (v->visco && v->visco->kelvinVoigt))
+                throw std::invalid_argument(v->name +
+                    ": characteristic_csl, Womersley and Kelvin-Voigt require solver.backend: cpu");
+        }
+        device = eon::cardio1d::makeCudaStepper(vessels, *storage);
+    }
 #endif
 }
 

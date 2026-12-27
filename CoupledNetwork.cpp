@@ -3,6 +3,7 @@
 #include "eoncardio1d/ShockNetwork.hpp"
 #include "eoncardio1d/CuffDriver.hpp"
 #include "eoncardio1d/JunctionDriver.hpp"
+#include "ArterialWindowTangent.hpp"
 #include "eoncardio1d/JunctionAudit.hpp"
 #include "eoncardio1d/JunctionHistory.hpp"
 #include "eoncardio1d/JunctionTangent.hpp"
@@ -55,6 +56,9 @@ struct SavedVessel {
 };
 void validateConfig(const YAML::Node& cfg) {
     const auto net=cfg["network"];
+    if (cfg["dissection"] || (cfg["solver"].IsMap() &&
+        cfg["solver"]["scheme"].as<std::string>("")=="dissection"))
+        throw std::invalid_argument("use dissection::Network for paired arterial networks");
     if (!net.IsSequence() || net.size()==0 || net.size()>INT_MAX/2)
         throw std::invalid_argument("expected nonempty network");
     if (!cfg["solver"].IsMap() || cfg["Pressurization"] || cfg["tuneWindKessel"] ||
@@ -69,6 +73,10 @@ void validateConfig(const YAML::Node& cfg) {
         if (name.empty() || !labels.insert(name).second || sn==tn || sn<1 || tn<1 ||
             sn>=static_cast<int>(degree.size()) || tn>=static_cast<int>(degree.size()))
             throw std::invalid_argument("invalid vessel label or node IDs");
+        if (v["tree_convolution"])
+            throw std::invalid_argument("tree_convolution requires an ordinary structured-tree outlet");
+        if (v["inlet_sampling"])
+            throw std::invalid_argument("inlet_sampling is only available on prescribed file inlets");
         if (v["pressurization"].as<bool>(false))
             throw std::invalid_argument("coupling does not support dynamic pressurization");
         if (v["stenosis"].as<bool>(false) && !cfg["solver"]["couplingStenosis"].as<bool>(false))
@@ -87,6 +95,7 @@ void validateConfig(const YAML::Node& cfg) {
     for (const auto& v : net) {
         const int sn=v["sn"].as<int>(), tn=v["tn"].as<int>();
         if ((v["viscoelastic"].as<bool>(false) || v["phi_visco"]) &&
+            v["viscoelastic_boundary"].as<std::string>("")!="interior_gradient" &&
             !cfg["solver"]["couplingElasticViscoPorts"].as<bool>(false))
             throw std::invalid_argument("viscoelastic coupling requires explicit elastic-interface opt-in");
         if ((degree[sn][0]==0 && v["inlet"].as<std::string>("")!="external") ||
@@ -96,10 +105,16 @@ void validateConfig(const YAML::Node& cfg) {
 }
 // Legacy junction kernels only print some root failures. Independently
 // check the actual numerical-flux states before the finite-volume update.
-void auditInternalNodes(const VesselPlan& plan,const std::vector<NetNode>& nodes,double dt,double cfl) {
+void auditInternalNodes(const VesselPlan& plan,const std::vector<NetNode>& nodes,double dt,double cfl,
+    StepResult* receipt=nullptr) {
+    if(receipt){receipt->lastJunctionTangents.clear();receipt->lastJunctionTangentsComplete=true;}
+    bool record=receipt!=nullptr;
+    std::size_t nodeId=0;
     for(const auto& node:nodes) {
+        ++nodeId;
         if(node.boundaryType==NodeBase::COUPLED || node.boundaryType==NodeBase::STENOSIS) continue;
         std::array<JunctionFace,4> faces{};
+        std::vector<JunctionLinearizationFace> linearFaces;
         std::size_t count=0;
         auto add=[&](int id,bool inlet) {
             auto& v=*plan.view().at(id);
@@ -111,19 +126,90 @@ void auditInternalNodes(const VesselPlan& plan,const std::vector<NetNode>& nodes
             const double ai=inlet?v.cellAl_hat[cell]:v.cellAr_hat[cell];
             const double qi=sign*(inlet?v.cellQl_hat[cell]:v.cellQr_hat[cell]);
             const double c=v.getWaveSpeed(a,v.A0Interface[face],v.betaInterface[face],v.rho);
-            const double p=v.getPressure(a,v.A0Interface[face],v.betaInterface[face],v.Pext[cell],v.Pdiastole);
+            const double p=v.getPressure(a,v.A0Interface[face],v.betaInterface[face],v.boundaryOffset(cell),v.Pdiastole);
             const double r=node.boundaryType==NodeBase::JUNCTIONRESISTANCE?(inlet?v.R_proximal:v.R_distal):0.;
             const double head=(p-r*q)/v.rho+0.5*(q/a)*(q/a);
             const double speed=std::abs(q/a)+c;
             if(!std::isfinite(speed) || speed<=0 || dt>cfl*v.dx/speed)
                 throw std::runtime_error("internal junction face CFL violation");
             faces.at(count++)={a,q,c,q/a+v.characteristic(a,face),qi/ai+v.characteristic(ai,face),head};
+            if(record){
+                const double ci=v.getWaveSpeed(ai,v.A0Interface[face],v.betaInterface[face],v.rho);
+                try{
+                    // For venous faces differentiate the very quadrature
+                    // used by the native nonlinear root, not its continuum
+                    // wave-speed approximation. A switching panel is a
+                    // tangent refusal, never a physical trial failure.
+                    const double s=v.isVein()?arterial_tangent::invariant(v,{a,a},face).d:c;
+                    if(!std::isfinite(s)||s<=0.)throw arterial_tangent::Unavailable{};
+                    linearFaces.push_back({faces[count-1],v.rho,r,ai,qi,ci,v.name,
+                                           inlet?End::inlet:End::outlet,s});
+                }catch(const arterial_tangent::Unavailable&){
+                    receipt->lastJunctionTangents.clear();receipt->lastJunctionTangentsComplete=false;record=false;
+                }
+            }
         };
         for(int id:node.fatherArteries) add(id,false);
         for(int id:node.daughterArteries) add(id,true);
         auditJunction(std::span<const JunctionFace>(faces.data(),count));
+        if(record)try{
+            receipt->lastJunctionTangents.push_back(linearizeJunction(nodeId,std::move(linearFaces)));
+        }catch(const std::runtime_error&){
+            receipt->lastJunctionTangents.clear();receipt->lastJunctionTangentsComplete=false;record=false;
+        }
     }
 }
+// Both native tangent paths consume the same implicit junction response.
+// A frozen viscous pressure increment dP changes the common head by
+// dP/rho at fixed area and characteristic. Absorb it in the linear
+// solve using dw_eff = dw + (s-u)/(c^2-u^2) dP/rho, then correct dA
+// to recover the original w. Here s = A dI/dA. The primal solve and the
+// reported Jacobian with respect to w alone retain their usual meaning.
+template<class Set>
+void propagateJunction(const std::vector<Artery*>& vessels,
+                       const std::vector<arterial_tangent::Step>& shadow,
+                       const JunctionTangent& receipt, Set&& set) {
+    namespace ad=arterial_tangent;
+    const auto n=receipt.faces.size();
+    if(n<2 || n>4) throw ad::Unavailable{};
+    std::array<double,4> dw{},areaCorrection{};
+    std::array<std::size_t,4> ids{};
+    std::array<int,4> ends{};
+    for(std::size_t k=0;k<n;++k) {
+        const auto& f=receipt.faces[k];
+        const auto it=std::find_if(vessels.begin(),vessels.end(),
+            [&](const auto* v){return v->name==f.vessel;});
+        if(it==vessels.end()) throw ad::Unavailable{};
+        ids[k]=static_cast<std::size_t>(it-vessels.begin());
+        const auto& v=**it;
+        const auto& s=shadow[ids[k]];
+        const int e=ends[k]=f.end==End::outlet?1:0,face=e?v.M:0,cell=e?v.M-1:0;
+        const double sign=e?1.:-1.;
+        const auto ai=e?s.ar[cell]:s.al[cell],qi=e?s.qr[cell]:s.ql[cell];
+        if(!ad::close(ai.v,f.interiorArea,1e-15) ||
+           !ad::close(sign*qi.v,f.interiorOutflow,1e-13)) throw ad::Unavailable{};
+        dw[k]=(sign*qi/ai+ad::invariant(v,ai,face)).d;
+        if(s.endStress[e].d!=0.) {
+            const auto& z=f.state;
+            const double u=z.outflow/z.area,c=z.waveSpeed;
+            const double slope=f.characteristicSlope==0.?c:f.characteristicSlope;
+            const double scale=s.endStress[e].d/(f.rho*(c-u)*(c+u));
+            dw[k]+=(slope-u)*scale;
+            areaCorrection[k]=-z.area*scale;
+        }
+    }
+    for(std::size_t k=0;k<n;++k) {
+        double da=0.,dq=0.;
+        for(std::size_t l=0;l<n;++l) {
+            da+=receipt.area[k][l]*dw[l];
+            dq+=receipt.outflow[k][l]*dw[l];
+        }
+        const auto& z=receipt.faces[k].state;
+        set(ids[k],ends[k],ad::Boundary{ad::checked({z.area,da+areaCorrection[k]}),
+                                        ad::checked({z.outflow,dq}),true});
+    }
+}
+
 // Read-only characteristic sampling: a rejected Newton stencil must not publish a face.
 PortSample samplePort(Artery& v, End end, const PortCommand& command) {
     const bool inlet=end==End::inlet;
@@ -132,8 +218,8 @@ PortSample samplePort(Artery& v, End end, const PortCommand& command) {
     const double q=inlet?v.cellQl_hat[cell]:v.cellQr_hat[cell];
     const auto invariant=[&](double x){return v.characteristic(x,face);};
     const auto speed=[&](double x){return v.getWaveSpeed(x,v.A0Interface[face],v.betaInterface[face],v.rho);};
-    const auto pressure=[&](double x){return v.getPressure(x,v.A0Interface[face],v.betaInterface[face],v.Pext[cell],v.Pdiastole);};
-    const auto inverse=[&](double p){return v.getAfromP(p,v.A0Interface[face],v.betaInterface[face],v.Pext[cell],v.Pdiastole);};
+    const auto pressure=[&](double x){return v.getPressure(x,v.A0Interface[face],v.betaInterface[face],v.boundaryOffset(cell),v.Pdiastole);};
+    const auto inverse=[&](double p){return v.getAfromP(p,v.A0Interface[face],v.betaInterface[face],v.boundaryOffset(cell),v.Pdiastole);};
     const auto inverseInvariant=[&](double x){
         if(v.isVein())return vein::areaFromInvariant(x,v.A0Interface[face],v.betaInterface[face],v.rho);
         const double c=x/4.+v.c0Interface[face];
@@ -541,17 +627,30 @@ std::vector<VesselSnapshot> CoupledNetwork::trialFields() const {
 }
 std::vector<VesselSnapshot> CoupledNetwork::sampleFields() const {
     std::vector<VesselSnapshot> snapshots;snapshots.reserve(impl->plan->view().size());
+    const double dt=impl->trial ? impl->trial->next.dt : impl->clock.dt;
     for(const auto* v:impl->plan->view()) {
         VesselSnapshot s{v->name,Vector(v->Aold.begin(),v->Aold.end()),Vector(v->Qold.begin(),v->Qold.end()),{},
-                         Vector(v->x0.begin(),v->x0.end()),{}};
+                         Vector(v->x0.begin(),v->x0.end()),{},{},{}};
         if(s.positionM.size()!=s.area.size())throw std::logic_error("committed field coordinate mismatch");
-        if(v->visco)s.previousArea=v->visco->previousArea;
-        else {
+        if(v->visco) {
+            s.previousArea=v->visco->previousArea;
+            s.viscoelasticPressurePa.reserve(s.area.size());
+            for(int k=0;k<v->M;++k) {
+                const double p=v->pressureAt(k,dt);
+                if(!std::isfinite(p)||!std::isfinite(s.positionM[k]))
+                    throw std::runtime_error("nonfinite viscoelastic field");
+                s.viscoelasticPressurePa.push_back(p);
+            }
+        } else {
             s.staticPressurePa.reserve(s.area.size());
+            s.waveSpeedMPerS.reserve(s.area.size());
             for(std::size_t k=0;k<s.area.size();++k){
                 const double p=v->getPressure(s.area[k],v->A0[k],v->beta[k],v->Pext[k],v->Pdiastole);
                 if(!std::isfinite(p)||!std::isfinite(s.positionM[k]))throw std::runtime_error("nonfinite committed field");
+                const double c=v->getWaveSpeed(s.area[k],v->A0[k],v->beta[k],v->rho);
+                if(!(c>0.)||!std::isfinite(c))throw std::runtime_error("invalid elastic wave speed");
                 s.staticPressurePa.push_back(p);
+                s.waveSpeedMPerS.push_back(c);
             }
         }
         snapshots.push_back(std::move(s));
@@ -575,6 +674,213 @@ void CoupledNetwork::commitPrepared() noexcept {
     i.clock=i.trial->next; i.acceptedVolume=i.trial->volume; i.acceptedDt=i.trial->maxDt;
     i.trial.reset();
 }
+bool CoupledNetwork::supportsFixedFields()const noexcept{
+#if defined(HREATS_HLL_ALGEBRA) || defined(USE_TRANSPORT)
+    return false;
+#else
+    const auto& i=*impl;
+    // Never substitute the smooth Hancock derivative for an active
+    // discontinuity, local valve, dynamic lesion, or stateful boundary.
+    if(i.shockMethod || i.plan->accelerator() || !i.valves.empty() || !i.stenoses.empty() || i.cuff->enabled() ||
+       i.junctions->enabled() || i.conservativeJunctions) return false;
+    if(i.plan->view().empty()||i.ports.empty()||i.ports.size()>64)return false;
+    std::size_t cells=0;
+    for(const auto* v:i.plan->view()){
+        if(v->M<2||static_cast<std::size_t>(v->M)>100000-cells)return false;
+        cells+=static_cast<std::size_t>(v->M);
+    }
+    return cells>0;
+#endif
+}
+// Install only physical cells and derived CFL data. The caller retains
+// its own trial/history bookkeeping, reconstruction and native face roots.
+static void installFixedCells(Artery& v,const Vector& x,std::size_t offset,std::size_t cells){
+    double speed=0.;
+    for(int k=0;k<v.M;++k){
+        const double a=x[offset+k],q=x[cells+offset+k];
+        if(!(a>0.)||!std::isfinite(a)||!std::isfinite(q))
+            throw std::runtime_error("Invalid arbitrary fixed-field cell");
+        v.Aold[k]=a;v.Qold[k]=q;v.U[k]=q/a;
+        v.c[k]=v.getWaveSpeed(a,v.A0[k],v.beta[k],v.rho);
+        const double wave=std::abs(v.U[k])+v.c[k];
+        if(!std::isfinite(wave)||!(wave>0.))throw std::runtime_error("Invalid fixed-field characteristic speed");
+        speed=std::max(speed,wave);
+    }
+    v.maxCharacteristicSpeed=speed;v.badCell=-1;
+}
+FixedFieldStep CoupledNetwork::fixedFieldStep(double dt,const Vector& previous,const Vector& pressure,
+    const Vector& previousDirection,const Vector& pressureDirection,double fraction)const{
+    if(hasTrial()||!supportsFixedFields()||!std::isfinite(dt)||dt<=0.||
+       !std::isfinite(fraction)||fraction<=0.||fraction>1.)
+        throw std::invalid_argument("Unsupported fixed-field native 1D step");
+    const auto& i=*impl;
+    const auto& vessels=i.plan->view();
+    // Preserve the existing fast arbitrary-field path for the qualified
+    // single arterial tube. General networks use actual native junction
+    // roots at the candidate predecessor, then differentiate the local
+    // flux map with the audited implicit junction response.
+    if(vessels.size()!=1||vessels.front()->isVein()||i.ports.size()!=2||
+       i.ports[0].end!=End::inlet||i.ports[1].end!=End::outlet){
+        namespace ad=arterial_tangent;
+        const auto nv=vessels.size(),np=i.ports.size();
+        std::vector<std::size_t> offsets{0};
+        for(const auto* v:vessels)offsets.push_back(offsets.back()+v->M);
+        const auto cells=offsets.back();
+        finiteVector(previous,2*cells);finiteVector(previousDirection,2*cells);
+        finiteVector(pressure,np);finiteVector(pressureDirection,np);
+        auto candidate=cloneCommitted();
+        auto& native=*candidate->impl;
+        try{
+            for(std::size_t k=0;k<nv;++k)
+                installFixedCells(*native.plan->view()[k],previous,offsets[k],cells);
+            native.acceptedVolume=native.currentVolume();native.acceptedDt=native.limit();
+            if(dt>fraction*native.acceptedDt)throw ad::Unavailable{};
+            std::vector<ad::Step> shadow;shadow.reserve(nv);
+            for(std::size_t k=0;k<nv;++k){
+                const auto& v=*vessels[k];
+                std::vector<ad::Dual> a(v.M),q(v.M);
+                for(int j=0;j<v.M;++j){
+                    const auto id=offsets[k]+j;
+                    a[j]={previous[id],previousDirection[id]};
+                    q[j]={previous[cells+id],previousDirection[cells+id]};
+                }
+                shadow.push_back(ad::predict_fields(v,a,q,{dt,0.},true));
+            }
+            std::vector<PortCommand> commands;
+            for(std::size_t k=0;k<np;++k)
+                commands.push_back({i.ports[k].node,Control::pressure,pressure[k]});
+            // One explicit native FV step on a private candidate, no
+            // subcycling or condensed window solve. Request root receipts
+            // without computing the unused full port tangent columns.
+            const auto result=candidate->trialImpl(dt,commands,false,1.,1,false,nullptr,true);
+            if(!result.lastJunctionTangentsComplete||result.ports.size()!=np)
+                throw ad::Unavailable{};
+            std::vector<std::array<ad::Boundary,2>> boundary(nv);
+            auto set=[&](std::size_t k,int e,ad::Boundary z){
+                if(boundary.at(k).at(e).filled||!z.filled)throw ad::Unavailable{};
+                boundary[k][e]=z;
+            };
+            for(std::size_t k=0;k<np;++k){
+                const auto v=static_cast<std::size_t>(i.vesselIds[k]);
+                const int e=i.ports[k].end==End::outlet?1:0;
+                auto z=ad::pressure_boundary(*vessels[v],shadow[v],e,{pressure[k],pressureDirection[k]});
+                const auto& p=result.ports[k].fluxState;
+                if(!ad::close(z.area.v,p.area,1e-15)||!ad::close(z.outflow.v,p.outflow,1e-13))
+                    throw ad::Unavailable{};
+                // Freeze the native primal root exactly, retain its
+                // consistent directional characteristic derivative.
+                z.area.v=p.area;z.outflow.v=p.outflow;set(v,e,z);
+            }
+            for(const auto& receipt:result.lastJunctionTangents)
+                propagateJunction(vessels,shadow,receipt,set);
+            FixedFieldStep out;
+            out.state.resize(2*cells);out.stateDirection.resize(2*cells);
+            for(std::size_t k=0;k<nv;++k){
+                const auto& v=*vessels[k];auto& s=shadow[k];
+                ad::finish(v,s,{dt,0.},boundary[k]);
+                const auto& actual=*native.plan->view()[k];
+                for(int j=0;j<v.M;++j){
+                    const auto id=offsets[k]+j;
+                    if(!(s.area[j].v>0.)||!ad::close(s.area[j].v,actual.Aold[j],1e-15)||
+                       !ad::close(s.flow[j].v,actual.Qold[j],1e-13))throw ad::Unavailable{};
+                    out.state[id]=actual.Aold[j];out.state[cells+id]=actual.Qold[j];
+                    out.stateDirection[id]=s.area[j].d;out.stateDirection[cells+id]=s.flow[j].d;
+                }
+            }
+            for(std::size_t k=0;k<np;++k){
+                const auto v=static_cast<std::size_t>(i.vesselIds[k]);
+                const int e=i.ports[k].end==End::outlet?1:0;
+                const auto q=shadow[v].out[e];
+                if(!ad::close(q.v,result.ports[k].fluxState.outflow,1e-13))throw ad::Unavailable{};
+                out.outwardVolume.push_back(result.ports[k].outwardVolume);
+                out.outwardVolumeDirection.push_back(dt*q.d);
+            }
+            finiteVector(out.state,2*cells);finiteVector(out.stateDirection,2*cells);
+            finiteVector(out.outwardVolume,np);finiteVector(out.outwardVolumeDirection,np);
+            return out;
+        }catch(const ad::Unavailable&){
+            throw std::runtime_error("Fixed network FV map left supported native junction/linearization branch");
+        }
+    }
+    const auto& v=*vessels.front();
+    const auto n=static_cast<std::size_t>(v.M);
+    finiteVector(previous,2*n);finiteVector(previousDirection,2*n);
+    finiteVector(pressure,2);finiteVector(pressureDirection,2);
+    namespace ad=arterial_tangent;
+    try{
+        std::vector<ad::Dual> a(n),q(n);double speed=0.;
+        for(std::size_t k=0;k<n;++k){
+            if(!(previous[k]>0.))throw ad::Unavailable{};
+            a[k]={previous[k],previousDirection[k]};q[k]={previous[n+k],previousDirection[n+k]};
+            const auto c=v.getWaveSpeed(a[k].v,v.A0[k],v.beta[k],v.rho);
+            const double wave=std::abs(q[k].v/a[k].v)+c;
+            if(!std::isfinite(wave)||!(wave>0.))throw ad::Unavailable{};
+            speed=std::max(speed,wave);
+        }
+        if(dt>fraction*i.clock.CFL*(v.dx/speed))throw ad::Unavailable{};
+        // Frozen branch derivative on limiter ties; exact existing shadow
+        // remains strict on other unsupported switching branches.
+        auto s=ad::predict_fields(v,a,q,{dt,0.},true);
+        std::array<ad::Boundary,2> boundary;
+        for(int k=0;k<2;++k){
+            const int f=k?v.M:0,c=k?v.M-1:0;
+            const auto ai=k?s.ar[c]:s.al[c],qi=k?s.qr[c]:s.ql[c];
+            if(!(ai.v>0.))throw ad::Unavailable{};
+            const double ci=v.getWaveSpeed(ai.v,v.A0Interface[f],v.betaInterface[f],v.rho);
+            if(!(ci>0.)||std::abs(qi.v/ai.v)>=ci)throw ad::Unavailable{};
+            auto b=ad::pressure_boundary(v,s,k,{pressure[k],pressureDirection[k]});
+            const double cb=v.getWaveSpeed(b.area.v,v.A0Interface[f],v.betaInterface[f],v.rho);
+            const double ub=std::abs(b.outflow.v/b.area.v);
+            if(!(cb>0.)||ub>=cb||dt>i.clock.CFL*v.dx/(ub+cb))throw ad::Unavailable{};
+            boundary[k]=b;
+        }
+        ad::finish(v,s,{dt,0.},boundary);
+        FixedFieldStep out;
+        for(const auto* f:{&s.area,&s.flow})for(const auto& z:*f){
+            if(!std::isfinite(z.v)||!std::isfinite(z.d))throw ad::Unavailable{};
+            out.state.push_back(z.v);out.stateDirection.push_back(z.d);
+        }
+        for(const auto& z:s.area)if(!(z.v>0.))throw ad::Unavailable{};
+        for(const auto& z:s.out){out.outwardVolume.push_back(dt*z.v);out.outwardVolumeDirection.push_back(dt*z.d);}
+        finiteVector(out.outwardVolume,2);finiteVector(out.outwardVolumeDirection,2);return out;
+    }catch(const ad::Unavailable&){throw std::runtime_error("Fixed-field FV map left supported CFL/material/linearization branch");}
+}
+StepResult CoupledNetwork::acceptFixedFieldStep(double dt,const Vector& state,const Vector& pressure,double fraction){
+    if(hasTrial()||!supportsFixedFields()||!std::isfinite(fraction)||fraction<=0.||fraction>1.||
+       !std::isfinite(dt)||dt<=0.||dt>fraction*maxDt())
+        throw std::invalid_argument("Invalid fixed-field acceptance interval");
+    auto& i=*impl;const auto& vessels=i.plan->view();
+    std::vector<std::size_t> offsets{0};
+    for(const auto* v:vessels)offsets.push_back(offsets.back()+v->M);
+    const auto cells=offsets.back();
+    finiteVector(state,2*cells);finiteVector(pressure,i.ports.size());
+    std::vector<PortCommand> commands;
+    for(std::size_t k=0;k<i.ports.size();++k)
+        commands.push_back({i.ports[k].node,Control::pressure,pressure[k]});
+    try{
+        auto r=trialStep(dt,commands);
+        for(std::size_t k=0;k<vessels.size();++k){
+            const auto& v=*vessels[k];
+            for(int j=0;j<v.M;++j){
+                const auto id=offsets[k]+j;
+                if(!(state[id]>0.)||!arterial_tangent::close(v.Aold[j],state[id],1e-15)||
+                   !arterial_tangent::close(v.Qold[j],state[cells+id],1e-13))
+                    throw std::runtime_error("Solved fixed-field state differs from native FV update");
+            }
+        }
+        // Commit the globally solved cells, preserving native reconstruction
+        // and previousArea derived by the independent explicit audit.
+        for(std::size_t k=0;k<vessels.size();++k){
+            auto& v=*vessels[k];installFixedCells(v,state,offsets[k],cells);
+            if(v.trackC0D){v.updateC0D();v.C0D=std::min(i.trial->saved[k].c0d,v.C0D);}
+        }
+        i.plan->validateState(i.trial->next);
+        r.volumeAfter=i.currentVolume();r.volumeResidual=r.volumeAfter-r.volumeBefore+r.outwardVolume;
+        if(!std::isfinite(r.volumeResidual)||std::abs(r.volumeResidual)>1e-16+1e-10*std::max(r.volumeAfter,r.volumeBefore))
+            throw std::runtime_error("Solved FV storage conservation failed");
+        i.trial->volume=r.volumeAfter;i.trial->maxDt=i.limit();commit();return r;
+    }catch(...){rollback();throw;}
+}
 StepResult CoupledNetwork::trialStep(double dt, std::span<const PortCommand> commands) {
     return trialImpl(dt,commands,false,1.,1);
 }
@@ -588,10 +894,18 @@ StepResult CoupledNetwork::trialPressureWaveform(double dt,const PressureWavefor
     if(substeps<2||substeps>10000)throw std::invalid_argument("invalid 1D waveform substep count");
     std::vector<PortCommand> commands;commands.reserve(ports().size());
     for(std::size_t k=0;k<ports().size();++k)commands.push_back({ports()[k].node,Control::pressure,pressure.center[k]});
-    return trialImpl(dt,commands,true,cflFraction,substeps,&pressure);
+    return trialImpl(dt,commands,true,cflFraction,substeps,false,nullptr,false,&pressure);
+}
+StepResult CoupledNetwork::trialWindowLinearized(double dt,std::span<const PortCommand> commands,
+    double cflFraction,std::size_t maxSubsteps){
+    return trialImpl(dt,commands,true,cflFraction,maxSubsteps,true);
+}
+StepResult CoupledNetwork::trialRampLinearized(double dt,std::span<const PortCommand> endpoint,
+    const Vector& startPressure,double cflFraction,std::size_t maxSubsteps){
+    return trialImpl(dt,endpoint,true,cflFraction,maxSubsteps,true,&startPressure);
 }
 StepResult CoupledNetwork::trialImpl(double dt, std::span<const PortCommand> commands,
-    bool subcycle,double cflFraction,std::size_t maxSubsteps,const PressureWaveform* waveform) {
+    bool subcycle,double cflFraction,std::size_t maxSubsteps,bool linearize,const Vector* startPressure,bool recordJunctions,const PressureWaveform* waveform) {
     rollback(); // all trials start from the same accepted state
     auto& i=*impl;
     const double target=time()+dt;
@@ -609,6 +923,18 @@ StepResult CoupledNetwork::trialImpl(double dt, std::span<const PortCommand> com
             throw std::invalid_argument("impedance requires a single CFL step and nonnegative finite coefficient");
         ordered[pos-i.ports.begin()]=&command;
     }
+    if ((linearize || recordJunctions) && (!supportsFixedFields() || waveform))
+        throw std::invalid_argument("Window tangent unavailable for this network or waveform");
+    const bool ramp=startPressure!=nullptr;
+    if(ramp){
+        if(!subcycle||startPressure->size()!=i.ports.size())
+            throw std::invalid_argument("invalid native ramp pressure shape");
+        for(std::size_t k=0;k<ordered.size();++k)
+            if(ordered[k]->control!=Control::pressure||!std::isfinite((*startPressure)[k]))
+                throw std::invalid_argument("native ramp requires finite pressure commands");
+    }
+    const double duration=target-time();
+    const double stepFraction=ramp?.9*cflFraction:cflFraction;
     Impl::Trial saved;
     saved.next=i.clock;
     saved.saved.reserve(i.plan->view().size());
@@ -624,13 +950,44 @@ StepResult CoupledNetwork::trialImpl(double dt, std::span<const PortCommand> com
         if (monitor) i.cuff->beginWindow(*monitor);
         i.plan->beginDeviceWindow();
         double limit=i.acceptedDt;
+        namespace ad=arterial_tangent;
+        const auto& vessels=i.plan->view();
+        const auto nv=vessels.size(),np=i.ports.size();
+        bool tangent=linearize&&np>0&&np<=64&&
+            std::all_of(ordered.begin(),ordered.end(),[](const auto* p){return p->control==Control::pressure;});
+#if defined(HREATS_HLL_ALGEBRA) || defined(USE_TRANSPORT)
+        tangent=false; // this shadow corresponds to the pinned strict non-transport HLL path
+#endif
+        // All supported vessel materials use the same native root receipt;
+        // venous junctions include the actual discrete characteristic slope.
+        std::size_t cells=0;
+        for(const auto* v:vessels){
+            if(v->M<=0||static_cast<std::size_t>(v->M)>1000000-cells){tangent=false;break;}
+            cells+=static_cast<std::size_t>(v->M);
+        }
+        if(cells>1000000/std::max<std::size_t>(1,np))tangent=false;
+        std::vector<std::vector<ad::Direction>> directions;
+        Vector dtime(np),dlimit(np);
+        if(tangent){
+            directions.resize(np,std::vector<ad::Direction>(nv));
+            for(auto& column:directions)for(std::size_t k=0;k<nv;++k){
+                auto& d=column[k];d.area.resize(vessels[k]->M);d.flow.resize(vessels[k]->M);
+                if(vessels[k]->visco)d.previous_area.resize(vessels[k]->M);
+            }
+            result.outwardVolumeJacobian.assign(np,Vector(np));
+            result.outwardWorkJacobian.assign(np,Vector(np));
+        }
+        auto abandon=[&]{tangent=false;result.outwardVolumeJacobian.clear();result.outwardWorkJacobian.clear();};
         while (i.trial->next.tstart<target) {
             auto& next=i.trial->next;
             if (result.substeps>=maxSubsteps || next.step==std::numeric_limits<std::uint64_t>::max())
                 throw std::runtime_error("substep limit reached");
             const double remaining=target-next.tstart;
-            double h=subcycle?std::min(remaining,cflFraction*limit):dt;
-            double end=(!subcycle || h>=remaining)?target:next.tstart+h;
+            const double proposed=subcycle?std::min(remaining,stepFraction*limit):dt;
+            const bool finalStep=!subcycle||proposed>=remaining;
+            double end=finalStep?target:next.tstart+proposed;
+            // Match the adapter's actual representable subwindow duration.
+            double h=ramp?end-next.tstart:proposed;
             double coordinate=0.;
             if(waveform) {
                 end=windowEndpoint(time(),dt,result.substeps+1,maxSubsteps);
@@ -639,7 +996,8 @@ StepResult CoupledNetwork::trialImpl(double dt, std::span<const PortCommand> com
                 const double eps=4*std::numeric_limits<double>::epsilon()*std::max(std::abs(end),std::abs(next.tstart));
                 if(h>cflFraction*limit+eps)throw std::runtime_error("shared waveform grid violates 1D CFL limit");
             }
-            if (!std::isfinite(h) || h<=0 || end<=next.tstart)
+            if (!std::isfinite(h) || h<=0 || end<=next.tstart || end>target ||
+                (ramp&&h>cflFraction*limit))
                 throw std::runtime_error("substep time failed to advance");
             if (i.shockMethod) {
                 // A trial uses the same constant/midpoint port commands as the
@@ -693,6 +1051,35 @@ StepResult CoupledNetwork::trialImpl(double dt, std::span<const PortCommand> com
                 ++result.substeps;
                 continue;
             }
+            const double alpha=ramp?((next.tstart-result.startTime)+.5*h)/duration:1.;
+            std::vector<PortCommand> stage;
+            stage.reserve(ordered.size());
+            for(std::size_t k=0;k<ordered.size();++k){
+                auto c=*ordered[k];
+                if(waveform)c.value=waveform->at(k,coordinate);
+                if(ramp)c.value=std::lerp((*startPressure)[k],c.value,alpha);
+                if(!std::isfinite(c.value))throw std::runtime_error("nonfinite ramp pressure");
+                stage.push_back(c);
+            }
+            std::vector<std::vector<ad::Step>> shadow;Vector dh(np);
+            std::vector<std::vector<ad::Dual>> pressureDirections;
+            if(tangent)try{
+                shadow.resize(np);pressureDirections.resize(np,std::vector<ad::Dual>(np));
+                for(std::size_t j=0;j<np;++j){
+                    if(remaining==stepFraction*limit&&-dtime[j]!=stepFraction*dlimit[j])throw ad::Unavailable{};
+                    dh[j]=finalStep?-dtime[j]:stepFraction*dlimit[j];
+                    const double da=ramp?(dtime[j]+.5*dh[j])/duration:0.;
+                    auto& pressures=pressureDirections[j];
+                    for(std::size_t k=0;k<np;++k){
+                        const double dp=(k==j?alpha:0.)+
+                            (ramp?da*(ordered[k]->value-(*startPressure)[k]):0.);
+                        pressures[k]=ad::checked({stage[k].value,dp});
+                    }
+                    shadow[j].reserve(nv);
+                    for(std::size_t k=0;k<nv;++k)
+                        shadow[j].push_back(ad::predict(*vessels[k],directions[j][k],{h,dh[j]}));
+                }
+            }catch(const ad::Unavailable&){abandon();}
             next.dt=h; next.tstart=end; ++next.step;
             if (i.cuff->enabled()) i.cuff->apply(end-.5*h);
             auto boundaries=[&] {
@@ -708,7 +1095,7 @@ StepResult CoupledNetwork::trialImpl(double dt, std::span<const PortCommand> com
                 solveNodesInTeam(i.plan->data(),i.nodes,next,{},true,i.legacyActive);
                 i.junctions->advance(h,result.junctions,end-.5*h,monitor);
                 if(i.conservativeJunctions)refineInternalNodes(*i.plan,i.nodes);
-                auditInternalNodes(*i.plan,i.nodes,h,i.clock.CFL);
+                auditInternalNodes(*i.plan,i.nodes,h,i.clock.CFL,(linearize||recordJunctions)?&result:nullptr);
                 for(std::size_t k=0;k<i.stenoses.size();++k) {
                     const auto id=i.stenoses[k];auto& n=i.nodes[id];
                     auto& up=*i.plan->view().at(n.fatherArteries.front());
@@ -753,9 +1140,9 @@ StepResult CoupledNetwork::trialImpl(double dt, std::span<const PortCommand> com
                 }
                 for (std::size_t k=0;k<i.ports.size();++k) {
                     const auto& port=i.ports[k];
-                    auto command=*ordered[k];
-                    if(waveform) command.value=waveform->at(k,coordinate);
-                    const auto sample=resolve(*i.plan->view()[i.vesselIds[k]],port.end,command);
+                    const auto sample=resolve(*i.plan->view()[i.vesselIds[k]],port.end,stage[k]);
+                    if(ramp&&std::abs(sample.pressure-stage[k].value)>1e-6+1e-8*std::abs(stage[k].value))
+                        throw std::runtime_error("native ramp static pressure mismatch");
                     const auto& v=*i.plan->view()[i.vesselIds[k]];
                     const double faceLimit=i.clock.CFL*v.dx/(std::abs(sample.outflow/sample.area)+sample.waveSpeed);
                     if (!std::isfinite(faceLimit) || h>faceLimit)
@@ -765,6 +1152,31 @@ StepResult CoupledNetwork::trialImpl(double dt, std::span<const PortCommand> com
                     r.outwardPressureWork+=h*sample.pressure*sample.outflow;
                     if(waveform) r.outwardMoment+=coordinate*h*sample.outflow;
                 }
+                // At this point every real boundary/junction root is known,
+                // while the accepted substep cell fields have not been advanced.
+                if(tangent)try{
+                    if(!result.lastJunctionTangentsComplete)throw ad::Unavailable{};
+                    for(std::size_t j=0;j<np;++j){
+                        std::vector<std::array<ad::Boundary,2>> boundary(nv);
+                        auto set=[&](std::size_t k,int e,ad::Boundary z){
+                            if(boundary.at(k).at(e).filled||!z.filled)throw ad::Unavailable{};
+                            boundary[k][e]=z;
+                        };
+                        for(std::size_t k=0;k<np;++k){
+                            const auto v=static_cast<std::size_t>(i.vesselIds[k]);
+                            const int e=i.ports[k].end==End::outlet?1:0;
+                            const auto z=ad::pressure_boundary(*vessels[v],shadow[j][v],e,pressureDirections[j][k]);
+                            const auto& native=result.ports[k].fluxState;
+                            if(!ad::close(z.area.v,native.area,1e-15)||!ad::close(z.outflow.v,native.outflow,1e-13))
+                                throw ad::Unavailable{};
+                            set(v,e,z);
+                        }
+                        for(const auto& receipt:result.lastJunctionTangents)
+                            propagateJunction(vessels,shadow[j],receipt,set);
+                        for(std::size_t v=0;v<nv;++v)
+                            ad::finish(*vessels[v],shadow[j][v],{h,dh[j]},boundary[v]);
+                    }
+                }catch(const ad::Unavailable&){abandon();}
             };
             if (i.parallel) i.plan->advanceOneStepChecked(h,boundaries);
             else i.plan->advanceOneStepSerial(h,boundaries);
@@ -775,9 +1187,60 @@ StepResult CoupledNetwork::trialImpl(double dt, std::span<const PortCommand> com
                 if (monitor) i.cuff->sampleWindow(*monitor,end,h);
             }
             limit=i.limit(); ++result.substeps;
+            if(tangent)try{
+                for(std::size_t j=0;j<np;++j){
+                    for(std::size_t v=0;v<nv;++v)ad::accept(*vessels[v],shadow[j][v],directions[j][v]);
+                    for(std::size_t k=0;k<np;++k){
+                        const auto v=static_cast<std::size_t>(i.vesselIds[k]);
+                        const auto e=i.ports[k].end==End::outlet?1:0;
+                        const auto q=result.ports[k].fluxState.outflow;
+                        const auto out=shadow[j][v].out[e];
+                        if(!ad::close(q,out.v,1e-13))throw ad::Unavailable{};
+                        auto& value=result.outwardVolumeJacobian[k][j];
+                        value+=dh[j]*q+h*out.d;
+                        const auto pressure=pressureDirections[j][k];
+                        const double nativePressure=result.ports[k].fluxState.pressure;
+                        auto& work=result.outwardWorkJacobian[k][j];
+                        work+=dh[j]*nativePressure*q+h*(pressure.d*q+nativePressure*out.d);
+                        if(!std::isfinite(value)||!std::isfinite(work))throw ad::Unavailable{};
+                    }
+                    dtime[j]=finalStep?0.:dtime[j]+dh[j];
+                    if(end<target){
+                        double minimum=std::numeric_limits<double>::infinity();
+                        for(const auto* v:vessels)minimum=std::min(minimum,v->dx/v->maxCharacteristicSpeed);
+                        bool found=false;double slope=0.;
+                        for(std::size_t v=0;v<nv;++v)if(vessels[v]->dx/vessels[v]->maxCharacteristicSpeed==minimum){
+                            const double d=ad::limit_direction(*vessels[v],directions[j][v],limit);
+                            if(found&&d!=slope)throw ad::Unavailable{};
+                            slope=d;found=true;
+                        }
+                        if(!found)throw ad::Unavailable{};
+                        dlimit[j]=slope;
+                    }
+                }
+            }catch(const ad::Unavailable&){abandon();}
+        }
+        if(tangent){
+            result.sensitivityCellOffsets.push_back(0);result.sensitivityPreviousAreaOffsets.push_back(0);
+            for(const auto* v:vessels){
+                result.sensitivityVessels.push_back(v->name);
+                result.sensitivityCellOffsets.push_back(result.sensitivityCellOffsets.back()+v->M);
+                result.sensitivityPreviousAreaOffsets.push_back(result.sensitivityPreviousAreaOffsets.back()+(v->visco?v->M:0));
+            }
+            for(auto& column:directions){
+                Vector area,flow,previous;
+                for(auto& d:column){
+                    area.insert(area.end(),d.area.begin(),d.area.end());
+                    flow.insert(flow.end(),d.flow.begin(),d.flow.end());
+                    previous.insert(previous.end(),d.previous_area.begin(),d.previous_area.end());
+                }
+                result.areaSensitivity.push_back(std::move(area));
+                result.flowSensitivity.push_back(std::move(flow));
+                if(!previous.empty())result.previousAreaSensitivity.push_back(std::move(previous));
+            }
         }
         for (auto& r:result.ports) {
-            result.outwardVolume+=r.outwardVolume; r.meanPressure/=dt;
+            result.outwardVolume+=r.outwardVolume; r.meanPressure/=ramp?duration:dt;
             if (!std::isfinite(r.outwardVolume) || !std::isfinite(r.meanPressure) || !std::isfinite(r.outwardPressureWork) || !std::isfinite(r.outwardMoment))
                 throw std::runtime_error("invalid integrated port response");
         }
@@ -840,7 +1303,7 @@ struct CellResidualEvaluator::Impl {
     Workspace work;
     std::vector<std::size_t> ordered;
     std::vector<double> outward;
-    CellSpatialRhs pending;
+    CellSpatialRhs pending, observation;
     DirectionalBaseCache<PortCommand,CellSpatialRhs> directionalBase;
     struct VesselDirection {
         std::vector<FaceDirection> cells;
@@ -880,6 +1343,25 @@ CellSpatialRhs CellResidualEvaluator::evaluate(std::span<const double> state,
     CellSpatialRhs output;
     evaluateInto(state,commands,output);
     return output;
+}
+std::vector<VesselEnds> CellResidualEvaluator::sampleVesselEnds(std::span<const double> state,
+    std::span<const PortCommand> commands) {
+    // Evaluate on scratch so we never reinterpret a saved Hancock midpoint
+    // flux as an instantaneous observation at the end of a time step.
+    evaluateInto(state, commands, impl->observation);
+    const auto& vessels = impl->scratch->impl->plan->view();
+    std::vector<VesselEnds> ends;
+    ends.reserve(vessels.size());
+    for (const auto* v : vessels) {
+        const auto sample = [&](int face, double a, double q) {
+            const double p = v->getPressure(a, v->A0Interface[face], v->betaInterface[face],
+                                             v->Pext[face == 0 ? 0 : v->M-1], v->Pdiastole);
+            if (!std::isfinite(p)) throw std::runtime_error("nonfinite vessel end pressure");
+            return VesselEndState{a,q,p};
+        };
+        ends.push_back({v->name, sample(0,v->A0Star,v->Q0Star), sample(v->M,v->AMStar,v->QMStar)});
+    }
+    return ends;
 }
 void CellResidualEvaluator::evaluateInto(std::span<const double> state,
     std::span<const PortCommand> commands,CellSpatialRhs& output) {
@@ -1016,6 +1498,7 @@ CellSpatialDirection CellResidualEvaluator::evaluateDirection(std::span<const do
         }
         for(std::size_t j=0;j<=n;++j)d.faces[j]={v.A0Interface[j],v.betaInterface[j],v.rho,kind};
         reconstructCellDirections(d.cells,d.material,d.faces,v.dx,
+            v.cslReconstruction?ReconstructionKind::characteristic_csl:
             v.mcReconstruction?ReconstructionKind::mc:ReconstructionKind::legacy,
             v.isVein()||v.wellBalancedArtery,d.rec,selectNewtonMC);
         for(std::size_t j=0;j<n;++j){
@@ -1104,6 +1587,17 @@ CellSpatialDirection CellResidualEvaluator::evaluateDirection(std::span<const do
     return result;
 }
 namespace {
+// Both local column assemblers must cover the complete endpoint stencil.
+template<class Append>
+void endpointStencil(const Artery& v, bool inlet, std::size_t j, Append append) {
+    append(j);
+    if(v.cslReconstruction) {
+        if(v.M>=3) {
+            append(inlet?j+1:j-1);
+            append(inlet?j+2:j-2);
+        }
+    } else if(!inlet && !v.mcReconstruction && j>0)append(j-1);
+}
 // Shared zero-predictor endpoint reconstruction for local pressure and
 // internal-node columns. The sentinel column layout.size() gives the
 // native primal with a zero interior direction.
@@ -1122,20 +1616,32 @@ FaceDirection localEndpointDirection(Artery& v,const CellResidualBlock& blk,End 
     };
     const auto current=cell(j,column);
     const Jet a=limitedValue(current,cellMaterial(j),balanced),q(current.flow,current.dFlow);
-    Jet leftA,leftQ;
-    if(!inlet&&j>0){
-        const auto prev=cell(j-1,column);
-        leftA=a-limitedValue(prev,cellMaterial(j-1),balanced);
-        leftQ=q-Jet(prev.flow,prev.dFlow);
+    Jet da,dq;
+    if (v.cslReconstruction) {
+        const Jet area(current.area,current.dArea);
+        const Jet wave=spatial_detail::wall(area,cellMaterial(j)).speed;
+        const Jet scale=balanced?area/(v.rho*wave*wave):Jet(1.);
+        const auto g=characteristic::differentiate(j,blk.cells,v.dx,q/area,wave,scale,Jet(0.),
+            [&](std::size_t k){return limitedValue(cell(k,column),cellMaterial(k),balanced);},
+            [&](std::size_t k){const auto x=cell(k,column);return Jet(x.flow,x.dFlow);},false);
+        if (!g.smooth)throw std::runtime_error("nonsmooth endpoint cannot define a coupling column");
+        da=g.field; dq=g.flow;
+    } else {
+        Jet leftA,leftQ;
+        if(!inlet&&j>0){
+            const auto prev=cell(j-1,column);
+            leftA=a-limitedValue(prev,cellMaterial(j-1),balanced);
+            leftQ=q-Jet(prev.flow,prev.dFlow);
+        }
+        const bool first=inlet||blk.cells==1,last=!inlet||blk.cells==1;
+        const auto sa=limitedSlopeDirection(scalar(leftA),{},v.dx,limiter,first,last);
+        const auto sq=limitedSlopeDirection(scalar(leftQ),{},v.dx,limiter,first,last);
+        if(!sa.smooth||!sa.directional||!sq.smooth||!sq.directional)
+            throw std::runtime_error("nonsmooth endpoint cannot define a coupling column");
+        da=jet(inlet?sa.left:sa.right); dq=jet(inlet?sq.left:sq.right);
     }
-    const bool first=inlet||blk.cells==1,last=!inlet||blk.cells==1;
-    const auto sa=limitedSlopeDirection(scalar(leftA),{},v.dx,limiter,first,last);
-    const auto sq=limitedSlopeDirection(scalar(leftQ),{},v.dx,limiter,first,last);
-    if(!sa.smooth||!sa.directional||!sq.smooth||!sq.directional)
-        throw std::runtime_error("nonsmooth endpoint cannot define a coupling column");
     const double sign=inlet?-.5:.5;
-    auto interior=face(areaFromLimited(a+sign*v.dx*jet(inlet?sa.left:sa.right),material,balanced),
-        q+sign*v.dx*jet(inlet?sq.left:sq.right),material);
+    auto interior=face(areaFromLimited(a+sign*v.dx*da,material,balanced),q+sign*v.dx*dq,material);
     const double actualA=inlet?v.cellAl_hat[j]:v.cellAr_hat[j];
     const double actualQ=inlet?v.cellQl_hat[j]:v.cellQr_hat[j];
     const double c=v.getWaveSpeed(actualA,material.a0,material.beta,material.rho);
@@ -1179,8 +1685,7 @@ std::vector<PressurePortLinearization> CellResidualEvaluator::pressurePortColumn
                 if(dq!=0.)row.cells.push_back({col,dq});
             }
         };
-        append(j);
-        if(!inlet&&!v.mcReconstruction&&j>0)append(j-1);
+        endpointStencil(v,inlet,j,append);
         result.push_back(std::move(row));
     }
     return result;
@@ -1243,8 +1748,7 @@ std::vector<SchurEntry> CellResidualEvaluator::junctionCrossEntries(
                     }
                 }
             };
-            probe(j);
-            if(!inlet&&!v.mcReconstruction&&j>0)probe(j-1);
+            endpointStencil(v,inlet,j,probe);
         }
     }
     std::vector<SchurEntry> out;out.reserve(entries.size());

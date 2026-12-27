@@ -1,0 +1,1468 @@
+{
+  "paper_qualified": false,
+  "study": {
+    "executable": "ef4af4ccf3dbb0ea1fbaef7369ce635ea6af1d77701b76c27e77859e983b60d1",
+    "pdf": "510a13c4087a736100a8dec2367c5cc17923a09082d5613f990c416707976feb",
+    "journal": "b596ad7a84dcdc9e4bf2af5dd56748aeb255fda1716ad327f40b131733b56960",
+    "input": {
+      "axis.csv": "787536fe33e0072e9fee26c0072d430e5b3202b89a53de836fb0db0e54d88cc0",
+      "elastance.csv": "bb5cd32c3f9e6129fa518bd6bf6b63bca28e8f030a363097efeb281fc4a79cf5",
+      "panels.csv": "0a2570c26513f7212a8691490dcf0167c89534a8211bb4bedf60017600614eee",
+      "table2.csv": "ea5804e290cfc950312aadfd27eea9d2509c9ad0e127fd6887b9b27d4914ab92"
+    },
+    "cases": {
+      "bounds-element-4": {
+        "drive": "bounds",
+        "spatial": "element",
+        "intervals": 4,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60
+      },
+      "bounds-element-4-reference-000": {
+        "drive": "bounds",
+        "spatial": "element",
+        "intervals": 4,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "000",
+        "parabolic_area": "reference"
+      },
+      "bounds-element-4-reference-100": {
+        "drive": "bounds",
+        "spatial": "element",
+        "intervals": 4,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "100",
+        "parabolic_area": "reference"
+      },
+      "bounds-element-4-reference-010": {
+        "drive": "bounds",
+        "spatial": "element",
+        "intervals": 4,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "010",
+        "parabolic_area": "reference"
+      },
+      "bounds-element-4-reference-001": {
+        "drive": "bounds",
+        "spatial": "element",
+        "intervals": 4,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "001",
+        "parabolic_area": "reference"
+      },
+      "bounds-element-4-instantaneous-000": {
+        "drive": "bounds",
+        "spatial": "element",
+        "intervals": 4,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "000",
+        "parabolic_area": "instantaneous"
+      },
+      "bounds-element-4-instantaneous-100": {
+        "drive": "bounds",
+        "spatial": "element",
+        "intervals": 4,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "100",
+        "parabolic_area": "instantaneous"
+      },
+      "bounds-element-4-instantaneous-010": {
+        "drive": "bounds",
+        "spatial": "element",
+        "intervals": 4,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "010",
+        "parabolic_area": "instantaneous"
+      },
+      "bounds-element-4-instantaneous-001": {
+        "drive": "bounds",
+        "spatial": "element",
+        "intervals": 4,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "001",
+        "parabolic_area": "instantaneous"
+      },
+      "bounds-element-8": {
+        "drive": "bounds",
+        "spatial": "element",
+        "intervals": 8,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60
+      },
+      "bounds-element-8-reference-000": {
+        "drive": "bounds",
+        "spatial": "element",
+        "intervals": 8,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "000",
+        "parabolic_area": "reference"
+      },
+      "bounds-element-8-reference-100": {
+        "drive": "bounds",
+        "spatial": "element",
+        "intervals": 8,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "100",
+        "parabolic_area": "reference"
+      },
+      "bounds-element-8-reference-010": {
+        "drive": "bounds",
+        "spatial": "element",
+        "intervals": 8,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "010",
+        "parabolic_area": "reference"
+      },
+      "bounds-element-8-reference-001": {
+        "drive": "bounds",
+        "spatial": "element",
+        "intervals": 8,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "001",
+        "parabolic_area": "reference"
+      },
+      "bounds-element-8-instantaneous-000": {
+        "drive": "bounds",
+        "spatial": "element",
+        "intervals": 8,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "000",
+        "parabolic_area": "instantaneous"
+      },
+      "bounds-element-8-instantaneous-100": {
+        "drive": "bounds",
+        "spatial": "element",
+        "intervals": 8,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "100",
+        "parabolic_area": "instantaneous"
+      },
+      "bounds-element-8-instantaneous-010": {
+        "drive": "bounds",
+        "spatial": "element",
+        "intervals": 8,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "010",
+        "parabolic_area": "instantaneous"
+      },
+      "bounds-element-8-instantaneous-001": {
+        "drive": "bounds",
+        "spatial": "element",
+        "intervals": 8,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "001",
+        "parabolic_area": "instantaneous"
+      },
+      "bounds-element-16": {
+        "drive": "bounds",
+        "spatial": "element",
+        "intervals": 16,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60
+      },
+      "bounds-nodal-4": {
+        "drive": "bounds",
+        "spatial": "nodal",
+        "intervals": 4,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60
+      },
+      "bounds-nodal-4-reference-000": {
+        "drive": "bounds",
+        "spatial": "nodal",
+        "intervals": 4,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "000",
+        "parabolic_area": "reference"
+      },
+      "bounds-nodal-4-reference-100": {
+        "drive": "bounds",
+        "spatial": "nodal",
+        "intervals": 4,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "100",
+        "parabolic_area": "reference"
+      },
+      "bounds-nodal-4-reference-010": {
+        "drive": "bounds",
+        "spatial": "nodal",
+        "intervals": 4,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "010",
+        "parabolic_area": "reference"
+      },
+      "bounds-nodal-4-reference-001": {
+        "drive": "bounds",
+        "spatial": "nodal",
+        "intervals": 4,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "001",
+        "parabolic_area": "reference"
+      },
+      "bounds-nodal-4-instantaneous-000": {
+        "drive": "bounds",
+        "spatial": "nodal",
+        "intervals": 4,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "000",
+        "parabolic_area": "instantaneous"
+      },
+      "bounds-nodal-4-instantaneous-100": {
+        "drive": "bounds",
+        "spatial": "nodal",
+        "intervals": 4,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "100",
+        "parabolic_area": "instantaneous"
+      },
+      "bounds-nodal-4-instantaneous-010": {
+        "drive": "bounds",
+        "spatial": "nodal",
+        "intervals": 4,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "010",
+        "parabolic_area": "instantaneous"
+      },
+      "bounds-nodal-4-instantaneous-001": {
+        "drive": "bounds",
+        "spatial": "nodal",
+        "intervals": 4,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "001",
+        "parabolic_area": "instantaneous"
+      },
+      "bounds-nodal-8": {
+        "drive": "bounds",
+        "spatial": "nodal",
+        "intervals": 8,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60
+      },
+      "bounds-nodal-8-reference-000": {
+        "drive": "bounds",
+        "spatial": "nodal",
+        "intervals": 8,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "000",
+        "parabolic_area": "reference"
+      },
+      "bounds-nodal-8-reference-100": {
+        "drive": "bounds",
+        "spatial": "nodal",
+        "intervals": 8,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "100",
+        "parabolic_area": "reference"
+      },
+      "bounds-nodal-8-reference-010": {
+        "drive": "bounds",
+        "spatial": "nodal",
+        "intervals": 8,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "010",
+        "parabolic_area": "reference"
+      },
+      "bounds-nodal-8-reference-001": {
+        "drive": "bounds",
+        "spatial": "nodal",
+        "intervals": 8,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "001",
+        "parabolic_area": "reference"
+      },
+      "bounds-nodal-8-instantaneous-000": {
+        "drive": "bounds",
+        "spatial": "nodal",
+        "intervals": 8,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "000",
+        "parabolic_area": "instantaneous"
+      },
+      "bounds-nodal-8-instantaneous-100": {
+        "drive": "bounds",
+        "spatial": "nodal",
+        "intervals": 8,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "100",
+        "parabolic_area": "instantaneous"
+      },
+      "bounds-nodal-8-instantaneous-010": {
+        "drive": "bounds",
+        "spatial": "nodal",
+        "intervals": 8,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "010",
+        "parabolic_area": "instantaneous"
+      },
+      "bounds-nodal-8-instantaneous-001": {
+        "drive": "bounds",
+        "spatial": "nodal",
+        "intervals": 8,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "001",
+        "parabolic_area": "instantaneous"
+      },
+      "bounds-nodal-16": {
+        "drive": "bounds",
+        "spatial": "nodal",
+        "intervals": 16,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60
+      },
+      "axis-element-4": {
+        "drive": "axis",
+        "spatial": "element",
+        "intervals": 4,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60
+      },
+      "axis-element-4-reference-000": {
+        "drive": "axis",
+        "spatial": "element",
+        "intervals": 4,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "000",
+        "parabolic_area": "reference"
+      },
+      "axis-element-4-reference-100": {
+        "drive": "axis",
+        "spatial": "element",
+        "intervals": 4,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "100",
+        "parabolic_area": "reference"
+      },
+      "axis-element-4-reference-010": {
+        "drive": "axis",
+        "spatial": "element",
+        "intervals": 4,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "010",
+        "parabolic_area": "reference"
+      },
+      "axis-element-4-reference-001": {
+        "drive": "axis",
+        "spatial": "element",
+        "intervals": 4,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "001",
+        "parabolic_area": "reference"
+      },
+      "axis-element-4-instantaneous-000": {
+        "drive": "axis",
+        "spatial": "element",
+        "intervals": 4,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "000",
+        "parabolic_area": "instantaneous"
+      },
+      "axis-element-4-instantaneous-100": {
+        "drive": "axis",
+        "spatial": "element",
+        "intervals": 4,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "100",
+        "parabolic_area": "instantaneous"
+      },
+      "axis-element-4-instantaneous-010": {
+        "drive": "axis",
+        "spatial": "element",
+        "intervals": 4,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "010",
+        "parabolic_area": "instantaneous"
+      },
+      "axis-element-4-instantaneous-001": {
+        "drive": "axis",
+        "spatial": "element",
+        "intervals": 4,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "001",
+        "parabolic_area": "instantaneous"
+      },
+      "axis-element-8": {
+        "drive": "axis",
+        "spatial": "element",
+        "intervals": 8,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60
+      },
+      "axis-element-8-reference-000": {
+        "drive": "axis",
+        "spatial": "element",
+        "intervals": 8,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "000",
+        "parabolic_area": "reference"
+      },
+      "axis-element-8-reference-100": {
+        "drive": "axis",
+        "spatial": "element",
+        "intervals": 8,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "100",
+        "parabolic_area": "reference"
+      },
+      "axis-element-8-reference-010": {
+        "drive": "axis",
+        "spatial": "element",
+        "intervals": 8,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "010",
+        "parabolic_area": "reference"
+      },
+      "axis-element-8-reference-001": {
+        "drive": "axis",
+        "spatial": "element",
+        "intervals": 8,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "001",
+        "parabolic_area": "reference"
+      },
+      "axis-element-8-instantaneous-000": {
+        "drive": "axis",
+        "spatial": "element",
+        "intervals": 8,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "000",
+        "parabolic_area": "instantaneous"
+      },
+      "axis-element-8-instantaneous-100": {
+        "drive": "axis",
+        "spatial": "element",
+        "intervals": 8,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "100",
+        "parabolic_area": "instantaneous"
+      },
+      "axis-element-8-instantaneous-010": {
+        "drive": "axis",
+        "spatial": "element",
+        "intervals": 8,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "010",
+        "parabolic_area": "instantaneous"
+      },
+      "axis-element-8-instantaneous-001": {
+        "drive": "axis",
+        "spatial": "element",
+        "intervals": 8,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "001",
+        "parabolic_area": "instantaneous"
+      },
+      "axis-element-16": {
+        "drive": "axis",
+        "spatial": "element",
+        "intervals": 16,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60
+      },
+      "axis-nodal-4": {
+        "drive": "axis",
+        "spatial": "nodal",
+        "intervals": 4,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60
+      },
+      "axis-nodal-4-reference-000": {
+        "drive": "axis",
+        "spatial": "nodal",
+        "intervals": 4,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "000",
+        "parabolic_area": "reference"
+      },
+      "axis-nodal-4-reference-100": {
+        "drive": "axis",
+        "spatial": "nodal",
+        "intervals": 4,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "100",
+        "parabolic_area": "reference"
+      },
+      "axis-nodal-4-reference-010": {
+        "drive": "axis",
+        "spatial": "nodal",
+        "intervals": 4,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "010",
+        "parabolic_area": "reference"
+      },
+      "axis-nodal-4-reference-001": {
+        "drive": "axis",
+        "spatial": "nodal",
+        "intervals": 4,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "001",
+        "parabolic_area": "reference"
+      },
+      "axis-nodal-4-instantaneous-000": {
+        "drive": "axis",
+        "spatial": "nodal",
+        "intervals": 4,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "000",
+        "parabolic_area": "instantaneous"
+      },
+      "axis-nodal-4-instantaneous-100": {
+        "drive": "axis",
+        "spatial": "nodal",
+        "intervals": 4,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "100",
+        "parabolic_area": "instantaneous"
+      },
+      "axis-nodal-4-instantaneous-010": {
+        "drive": "axis",
+        "spatial": "nodal",
+        "intervals": 4,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "010",
+        "parabolic_area": "instantaneous"
+      },
+      "axis-nodal-4-instantaneous-001": {
+        "drive": "axis",
+        "spatial": "nodal",
+        "intervals": 4,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "001",
+        "parabolic_area": "instantaneous"
+      },
+      "axis-nodal-8": {
+        "drive": "axis",
+        "spatial": "nodal",
+        "intervals": 8,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60
+      },
+      "axis-nodal-8-reference-000": {
+        "drive": "axis",
+        "spatial": "nodal",
+        "intervals": 8,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "000",
+        "parabolic_area": "reference"
+      },
+      "axis-nodal-8-reference-100": {
+        "drive": "axis",
+        "spatial": "nodal",
+        "intervals": 8,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "100",
+        "parabolic_area": "reference"
+      },
+      "axis-nodal-8-reference-010": {
+        "drive": "axis",
+        "spatial": "nodal",
+        "intervals": 8,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "010",
+        "parabolic_area": "reference"
+      },
+      "axis-nodal-8-reference-001": {
+        "drive": "axis",
+        "spatial": "nodal",
+        "intervals": 8,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "001",
+        "parabolic_area": "reference"
+      },
+      "axis-nodal-8-instantaneous-000": {
+        "drive": "axis",
+        "spatial": "nodal",
+        "intervals": 8,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "000",
+        "parabolic_area": "instantaneous"
+      },
+      "axis-nodal-8-instantaneous-100": {
+        "drive": "axis",
+        "spatial": "nodal",
+        "intervals": 8,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "100",
+        "parabolic_area": "instantaneous"
+      },
+      "axis-nodal-8-instantaneous-010": {
+        "drive": "axis",
+        "spatial": "nodal",
+        "intervals": 8,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "010",
+        "parabolic_area": "instantaneous"
+      },
+      "axis-nodal-8-instantaneous-001": {
+        "drive": "axis",
+        "spatial": "nodal",
+        "intervals": 8,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "physics": "001",
+        "parabolic_area": "instantaneous"
+      },
+      "axis-nodal-16": {
+        "drive": "axis",
+        "spatial": "nodal",
+        "intervals": 16,
+        "steps": 800,
+        "tolerance": 1e-05,
+        "cycles": 60
+      }
+    },
+    "rejected": {
+      "axis-element-4-instantaneous-100": {
+        "executable": "ef4af4ccf3dbb0ea1fbaef7369ce635ea6af1d77701b76c27e77859e983b60d1",
+        "message": "Simulation failed: Reymond cycle 4 step 739: invalid Reymond area or compliance at station 369 (v74, x=0.071000 m, trial P=0.000000 mmHg, previous A/A0=0.000004)",
+        "sha256": {
+          "case.json": "738fab947a1fbf0fa2282c394384db4b5c9bf171335f1d73e75a7943352d08a9",
+          "run.log": "870260e3d95dd1fe3fbff1456ea89a7de202b3d62e155d3f5ffa85b441577ce7"
+        }
+      }
+    }
+  },
+  "attempts": 76,
+  "run_count": 75,
+  "cycles": 1128,
+  "steps": 902400,
+  "raw_sha256": {
+    "bounds-element-4": {
+      "case.json": "b47e3af55c3868c85f9c38f38dc3a902e4fac7d4cbaf525fe5475912d588920d",
+      "results/cycles.csv": "ae48905f441228c8da50154eff257bc1ec22e987138bb160c436665efaacffcc",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "0640aaa24cbee0d46c706ce0a66d63be1f317542e64ec808daef17df60d2275a",
+      "results/capacitors.csv": "e1d686d74cefc7cba142e53fa8d77e9b260972f4c8119bded9f5292addafb271",
+      "results/ledger.csv": "b7fce0cc17afba1b5da0fd3e24a1b19a9e640c4f787f6d74d556421ef0b72fe4",
+      "results/segments.csv": "c8246bec5d3facd26395269dda4a1d3619fe0d1baeb0637207e630dce957e464"
+    },
+    "bounds-element-4-reference-000": {
+      "case.json": "6d8338cf79e098cdef8534252b5e68ace6bd4449626e48b65ac59241d773ec62",
+      "results/cycles.csv": "da0a9cbc3a07b2faf0924cb16d352aebb139989fcdaeb37945330cbe37fca9ab",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "20b6a8f229a167a3be7a60ce2bc75feea7158fff6e7d5f3bb1f184383284b4ca",
+      "results/capacitors.csv": "604354451e4d24a1f34f97875250fc302573103e5fe6b4d19489410bc0d7be21",
+      "results/ledger.csv": "c6c09beff80a43460d502972ebe19ff0e5bfba5333a83242a44aae391e94ed4d",
+      "results/segments.csv": "ed1de742060a4a1bffcb151d670a13f9795971fbe1dd3d9645d250263bddb07a"
+    },
+    "bounds-element-4-reference-100": {
+      "case.json": "6c5443f929ebbfa7af25f18735e9612bd8f98cb32c198344b2a85d94a5265c88",
+      "results/cycles.csv": "2cb43ad0118009d2df9376f80b49a67794fc9f476b895475efa40ad66d6d32f8",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "2bf9e3c4476b37a259e74f07a52f46db06df89f6b976b0b2bdc471b4b1f125e2",
+      "results/capacitors.csv": "4edca8e75c2288eba63f0ea9d650c73683629001943400ee16f0fb6a79627a1b",
+      "results/ledger.csv": "f4e5912d49eeee20241081bf52104bd94ce97fb72005ab4a906b5a0340c00b0a",
+      "results/segments.csv": "57791468c1ece5db8363f7c0edefa90389209abe8a77f14daa0113894a7da819"
+    },
+    "bounds-element-4-reference-010": {
+      "case.json": "b4e0d3b8c7d5218be8a38a01398f8ad5c08e0b3c73cb9cba299278157c0ac4b4",
+      "results/cycles.csv": "197216ba225b9a05e349b7ff86adb0c8c5c6c1baa32e353451c0c27090e2cefd",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "649f832fffeecb50d8e0b6b2ecdf5a436a8572d2944ce5722a88322a8f6ec54c",
+      "results/capacitors.csv": "20f0985d41e7527632f7037f03025d783b148da73a2a5bf6f17efe130134f16e",
+      "results/ledger.csv": "e00e65362b8f0c7e8d3bd896ca0423886251b1ac3e4a18549fa95349eabbca26",
+      "results/segments.csv": "0f867b4f470b24d34a4693fe5da078ee4f46cba9f8f3528c4115da0434a34217"
+    },
+    "bounds-element-4-reference-001": {
+      "case.json": "97b35f21e5168dce48a235732974ab5bb01822a4529d8f49f9d43097f71e0667",
+      "results/cycles.csv": "50432084dfaf4c17718e382cdfd969fde7f126da76e94caaa5e0ec17f0af7880",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "6a4f0d5082c75fc532771a8e48d0c8d1517f3aa50c7f5f08783851631af0c5e1",
+      "results/capacitors.csv": "59af1d877642b742c49953eae63056b491f9d157f9e736a813519a46c07aec5a",
+      "results/ledger.csv": "24a18b52201ceef7f71fad6f019ec6586912a67e81cb686f053491f87f4f1880",
+      "results/segments.csv": "c0152441f482875beb1bcb3b52ac4e04ae353dddee7b98cb0e09827a8b80f648"
+    },
+    "bounds-element-4-instantaneous-000": {
+      "case.json": "7a851bea7b4381740d311dd07d853aadc6a14de8f42cd86b32e3001d06422a3e",
+      "results/cycles.csv": "48de95720770e81e03575b9f25f9d665cc5e7f09441b72c23dc9340b394d1279",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "78faa5fde757719fe1ab90c763b8fef54a90e9f0c8f99d10d96883d5f1700ffe",
+      "results/capacitors.csv": "49b8be0fa2339892ec26335d94502180187f782c177d3fd61c3f7a7583a35470",
+      "results/ledger.csv": "e02fdd0464dbbbad3cf358b6c6a5455a91f5a325c68cbe27654a46ad44467e79",
+      "results/segments.csv": "0f003d08ad49d3bee85909f9ec815c70b9dd43dc58c136a6682640ffbac5eb38"
+    },
+    "bounds-element-4-instantaneous-100": {
+      "case.json": "f27d11679dd4fdd610357420aa664d65679e2dee7508959c1cdf4f4b9d38fe2b",
+      "results/cycles.csv": "e33a9843f1e39970d364095c0fc813353bd91a5d6481cc0fba6a715f05768e1e",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "68814de9f8543c6ddca4f3e1c5039475d2c382611fa5debb746c7a2b09149597",
+      "results/capacitors.csv": "925169797941d894b5246f6db8041bd4a23f1ca532471859ef357024fdb0e6f7",
+      "results/ledger.csv": "9828815dc5b71df15d7067aac52d90fbce90a52ec6168deb1c52a23f4d89dd44",
+      "results/segments.csv": "67c50ff1cf27dea6e36f435c6556f261759a4812221e61b6e01a9fb5b9262bc3"
+    },
+    "bounds-element-4-instantaneous-010": {
+      "case.json": "74bb6b36320bc00650fbd541ad8095df04403885f825bb07fcb617ece681cee1",
+      "results/cycles.csv": "e7185411f1a52bf3d41178cfbb7b4f7b9349bb4ef359c54123caf33443ea3a71",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "12d327e00d56cb3116dbfa59ae85d9f1466b07b4c16c25e54c8f3058d05d3324",
+      "results/capacitors.csv": "bee780f4d9fe2fcb203736c53fbc0499cbe22594803095ad50ccee372d0dcd48",
+      "results/ledger.csv": "82bce9726fef48d8d6b73400e9a9e589192f5a2c6067b7ed8f04dd5c205a68b0",
+      "results/segments.csv": "b9319fcfaa5eb8b4ad4b38aa23809d4a1bf90ce595257f7e571ef24f3397b544"
+    },
+    "bounds-element-4-instantaneous-001": {
+      "case.json": "447a93a43cafeddd2977111810f4f39c500564fe0af4ee2d1d93a13722fe6794",
+      "results/cycles.csv": "a4c77981a3edf54583041089c923196ce2a37b5ca5a4fcb47b5a811fa97a1a1b",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "828b7463f78c981a7cc41ccec34b7ed78e4c93e1236675be4a01f69e56059196",
+      "results/capacitors.csv": "d3125306b0dd117d4586aa8c5b919e68cfd04dc0365ff064724698f6bbe95349",
+      "results/ledger.csv": "08591de6c62d0c0dd9787c8145f4435f95a1881d373401bd19d993e1a6fea084",
+      "results/segments.csv": "dbeef53f6b9a402114b50904720c422a9580b4d632cd0f759fd73eaa9364ddf7"
+    },
+    "bounds-element-8": {
+      "case.json": "2bcabc2aab95d295758eefeea73f958319ed4bced3fee86a887d0c8a429ef80d",
+      "results/cycles.csv": "52d5d0c54f3a65a7394337f00a54d714ce70a3bb019dee25f32994eecd4f8231",
+      "results/stations.csv": "f477d735bf198fa58a113c20ff3212ad4d1057c8ebe8e7b9ab6630e631cd69e1",
+      "results/waveforms.csv": "734ba77947356b253eee8f95cf4953b65c55f77eae36e1e1178aa1f14b2bdb0c",
+      "results/capacitors.csv": "62a3574c2df05cc7441bdc39419b9564a9393566e13f470a48892beb4987fa1d",
+      "results/ledger.csv": "bb8b449b599428c677da48fcb905b9bd186172a4c3917d7e8858421047cc3d89",
+      "results/segments.csv": "3a4731295d6dc25dabb35a3d33bbf92b81b2bf9a968e53db02eb430edfd36886"
+    },
+    "bounds-element-8-reference-000": {
+      "case.json": "88d5beae4a9e89262735be2b7c187c04ec44cdf52b98ba008f40e1d1faf60034",
+      "results/cycles.csv": "5376f79a274f4318f8dadc31d3c300766841662fe348f97b3638896d17c9d9aa",
+      "results/stations.csv": "f477d735bf198fa58a113c20ff3212ad4d1057c8ebe8e7b9ab6630e631cd69e1",
+      "results/waveforms.csv": "8cfec5857df9c8fcee7aa5f9b9557973dcb6fbf65de679801f6ff67b73f4334c",
+      "results/capacitors.csv": "196bca3f5f52a6c36c90cf73da464502a9649875065b1e8b80f3b25281299806",
+      "results/ledger.csv": "0572b1e55605a38dae93b3a581146126320491627fe6fe8aeb530cb491700f2a",
+      "results/segments.csv": "ee0a2a1107cbde5fc313a53b95cce738915ae7708655fe2061b9f63788985595"
+    },
+    "bounds-element-8-reference-100": {
+      "case.json": "d204d9e1235cd409bf51fbc578c9f921b914dd0d4c14f7ec406dc559c6751a65",
+      "results/cycles.csv": "ca40b529ee7194f0dc02996ec1e3651bd4b860a398133585d28f2d85213508fe",
+      "results/stations.csv": "f477d735bf198fa58a113c20ff3212ad4d1057c8ebe8e7b9ab6630e631cd69e1",
+      "results/waveforms.csv": "7c3371924cc17e36090169150d59472df420fee9af62e92bd79744e4fbc50957",
+      "results/capacitors.csv": "fab74726929257dfe6e9915e1bf845952791783ce38a9929f057d8dc23fe2cdf",
+      "results/ledger.csv": "8fe49a4e7ca0eb03c2daf421573ba82ad14c4dc7a2caef38282aeee8cb452d17",
+      "results/segments.csv": "6365c78807947ba75a5dc928fea9c664ef93f12af5d76b8cad124ee947d4f8da"
+    },
+    "bounds-element-8-reference-010": {
+      "case.json": "f55363397143ba73c8f4d130dd2ae1eac97d248849ce6d9a8290ab1a7eb77ec5",
+      "results/cycles.csv": "e37fa9e83e53cf716948e5f2891f99a69ce5e6b490e722089b0cc94407295aa8",
+      "results/stations.csv": "f477d735bf198fa58a113c20ff3212ad4d1057c8ebe8e7b9ab6630e631cd69e1",
+      "results/waveforms.csv": "4540cc8d82757c5f0072c3327e2a1a4ca968968b713830060d56e70a5b0870d1",
+      "results/capacitors.csv": "c2ac4a0ea2ecbb81739957c4f5e2eab66bffa8138be652382256723f5e040024",
+      "results/ledger.csv": "5b71e79eed47c369906b690e08bfc1dc519f1f4109218bb8bd4993f7c2b4d400",
+      "results/segments.csv": "765ee76de9e09a23d1a8d56634d53b07ba3e474299e3087ff179b361dc1d8ba1"
+    },
+    "bounds-element-8-reference-001": {
+      "case.json": "55421df782a79779bf89bb689bdbf0a4638fa122b2fdaca13d55c7a89d1d541a",
+      "results/cycles.csv": "62316c8fc7fde44bc4e683fb4fed731fecc25ae261d385a2238ac0ddae2a0a97",
+      "results/stations.csv": "f477d735bf198fa58a113c20ff3212ad4d1057c8ebe8e7b9ab6630e631cd69e1",
+      "results/waveforms.csv": "60f64602f4a6732565a7b843b7ad4aa5d2562f954de2cd64cc22420738d4b8f8",
+      "results/capacitors.csv": "73d70dc4be55eb4eadaed9d748b2f6ed3e5afb3de174be16445014b1311a9d1b",
+      "results/ledger.csv": "7022b11bac92fe93103e89f5dd6146ffe96dc5eec352a1193dbcd55d156f8fe9",
+      "results/segments.csv": "48578eba7e9f18e06d43d8b979a26f22d823e3a580f334a776b65b6b720c6171"
+    },
+    "bounds-element-8-instantaneous-000": {
+      "case.json": "b7532bdf5ed81ed75c4b4f126e65e9b728dd8f7e226fc18584e5c3bddef0e139",
+      "results/cycles.csv": "e402a430890de65089e552568d1f1e09ed7d523aacaf6fb65c3bd1c4b23a061b",
+      "results/stations.csv": "f477d735bf198fa58a113c20ff3212ad4d1057c8ebe8e7b9ab6630e631cd69e1",
+      "results/waveforms.csv": "ecd056c95f2cdbf55a9d4d3479f5799c8beea32bed970ed4e9b67d726178c6aa",
+      "results/capacitors.csv": "791fbf785ae7d0bed9619676b5f7579c59b09ccfe1119ffb37df9a1b97f16ff3",
+      "results/ledger.csv": "6ac036b5b111a7fbe01cf0bbda5939c5f706b76f80bdac3b3e70cf163b88c906",
+      "results/segments.csv": "96f8bbc543b6400d5ce4b06e0359f62e88a74cceac20ed05b7876435e38b41f6"
+    },
+    "bounds-element-8-instantaneous-100": {
+      "case.json": "13eecb489b78437e18bd04b0f46eb0530a3a5489dea4bad9af86afbddf534406",
+      "results/cycles.csv": "ed9b302d91e3419181fed096106b23dd2a42cb376fb25a407d6732404a1e8ae2",
+      "results/stations.csv": "f477d735bf198fa58a113c20ff3212ad4d1057c8ebe8e7b9ab6630e631cd69e1",
+      "results/waveforms.csv": "54aef1e1bd5173ab68db4c6dcb320a8909265ce4971728fdc44849f5fb826b84",
+      "results/capacitors.csv": "662df7cb727df113f17ae17aa5b110c4b82ddbbb03e62fd96a2ec9f39e6fb120",
+      "results/ledger.csv": "a06bc781fb46b90b71943a4c9712e1931d963e782c5c237f96c6cb42a5fe7834",
+      "results/segments.csv": "e7742f7fb79759af7fd5f9f16b3be28a1a99e69a8f605c4a8030d70a009bc6d4"
+    },
+    "bounds-element-8-instantaneous-010": {
+      "case.json": "34b99cf74ee02d50de28873efdc5485b6b6f9114cceff4433a7928d965cfdcd4",
+      "results/cycles.csv": "2fb36df236dad57b1363d1cf4920ad554484e4c745eebadda6a6c6fe70ab7d5e",
+      "results/stations.csv": "f477d735bf198fa58a113c20ff3212ad4d1057c8ebe8e7b9ab6630e631cd69e1",
+      "results/waveforms.csv": "071ab09134eb53464890d89a60197aa05f34899306ad6b16bd5eb0556092cea7",
+      "results/capacitors.csv": "6f6b479ff410e43578f236ec97aee537f82612fecb23950ac570509460a2b693",
+      "results/ledger.csv": "b82884880066c6cc97acb0e88c8b662ed47bcce2f9f69015a2e63687cea6ae39",
+      "results/segments.csv": "d3219b15ea924a53f095e1293fb8321f7519b3ce110439c2e48e8405f66f4e4e"
+    },
+    "bounds-element-8-instantaneous-001": {
+      "case.json": "97a6e442b80a16f2c0af042c7c0d38c03ea5c45d17a71f583b1212fd3d4512e5",
+      "results/cycles.csv": "aceaa6241162dfda084b3c65128eea27c8ff53981a3e4ff12de84b2e6771da40",
+      "results/stations.csv": "f477d735bf198fa58a113c20ff3212ad4d1057c8ebe8e7b9ab6630e631cd69e1",
+      "results/waveforms.csv": "6e1a7b68bd79d29bf5c6efdf5f652c559b98906753ea31d6e96f815ed834434d",
+      "results/capacitors.csv": "7d660f53b7a5cab4cadfc660bd9929d9d4f07ea440a178b4f19185d5dc057bfe",
+      "results/ledger.csv": "f93a67b0d2aebc2ee10800ea5a1edf1189bdf6e1777ad2aa6d4dd1e2b1c3ee6a",
+      "results/segments.csv": "06ce1cedb25c82fbd583917c927472bf3a8f78e4cb0d9246a16471336e26cd42"
+    },
+    "bounds-element-16": {
+      "case.json": "a806c854b2dc973dc1caa7de442c999fa48d3da836d307b38674f3a0d957c7d4",
+      "results/cycles.csv": "b59a6a0734fa3e7dd671bfa13c55a3ca98af76154c0af6fcebf152e104cb2133",
+      "results/stations.csv": "4b1ffca033d6293cfbaebffd38eabc9ed1c89f46e3da0ff6aacd47cb17b28084",
+      "results/waveforms.csv": "9cac9b65dedad62c6dc8c7a416d8e8d81fa6aa1f0c85c19c62b823980d91d97e",
+      "results/capacitors.csv": "214226122a830c2985037543aa7f38c7a642764c749bf573bf5aa5cb4df513f3",
+      "results/ledger.csv": "264327befa0e76d575423e3d6b216127c6fb53b944ff08d2705499b708dc7637",
+      "results/segments.csv": "e1a93d613b82b19d5ea30d85e8c956e67e279d414e4a80563adda5b883d359e6"
+    },
+    "bounds-nodal-4": {
+      "case.json": "335f8de9716b73b23afc4f20701f12e70c7c0d1a47d99c71c3b570fad7b8004d",
+      "results/cycles.csv": "613b233cf27d03fa33fd362e54a0efe01df6a6d67275af01d000bc4ecc9a0bd4",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "fee996df1bfa56825d6030b5105c9eec928e638ddec8b238d7f6cd155c497857",
+      "results/capacitors.csv": "b33e9a4f59c6ef32a56f124a516f533ec3c10c0c56d47875e1ba7a08f98e64ee",
+      "results/ledger.csv": "91d5e5c834a4c8590a683a5e7abbbbc89005551238636e325a1bc933fdcf806b",
+      "results/segments.csv": "6a14d4f26d0d44f56b47a59844b2d701656edfa4eec66faddf561ca5af9c62f5"
+    },
+    "bounds-nodal-4-reference-000": {
+      "case.json": "b1f7043d0a44058073679c10570daf05d7a0ae81b6a410e743cb8ad432550ea0",
+      "results/cycles.csv": "91f322f478bb6358faee91d74f20d9778673c9f0c503ff9cf21e1ca7ec00573e",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "15a0a7674a1979781aee04e6f8f258277036b86b1cf13ce71f6ef8eab24ddeef",
+      "results/capacitors.csv": "a51a95053aac1f1303c75443c5bf50559a857a925cc2eba1472057d0fd3f10d5",
+      "results/ledger.csv": "1f4a91bee66096f12ca68eacd3a15f980c5a133dbdcb9604c0eff7a68902e8a8",
+      "results/segments.csv": "bfccfa573e4a8a853dc368b68d587b502d0a049dcf2911de40c7daabeaf9d7b4"
+    },
+    "bounds-nodal-4-reference-100": {
+      "case.json": "1d1f3b44589e6eb1f980f75cb63b50b719accbde30cb553e3023bc23b9d43a0b",
+      "results/cycles.csv": "ab9e99ad677f8aed5a119f459485d32e16a2f9f8721abaf38a88785fc2715c3e",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "8e71be0501739b4fad9f4c113b8e67b968dad35a7febc69e9c639054de73d85f",
+      "results/capacitors.csv": "7f96c2e19215c1656cacd67a138b2b226febee9e5fe01bc8e790d99b6ce6a9fa",
+      "results/ledger.csv": "3f488bc5bc4524aff8514f7580d28c6ae67b0b3e253ff9644501ece13e137a8f",
+      "results/segments.csv": "f953ae5038dfbd7dacd0b0cf62e878ff1443593326123366be5c5b8cdd503983"
+    },
+    "bounds-nodal-4-reference-010": {
+      "case.json": "65d4a722cac683770ee31914de8d30c542f8c514c2b62aba0ae33a2ca76f4f5b",
+      "results/cycles.csv": "c3fdf4d27889e7aa5fe493928ad326f5fd360cff28f40348bc177c498ffd5faf",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "4c2c3100852d70b8460d4aa68dd51855e471b707c5ad6b1de500f061e573944d",
+      "results/capacitors.csv": "89e4c17176c433f232c076767ab2da4f1eee9778a366aeaec5d570e10f801f1e",
+      "results/ledger.csv": "2daa4339a617771e77639ae238512c25c87c93f42cd6c0772f7fe036b81856b5",
+      "results/segments.csv": "2eebd955bac3380a628103f5fa9a7f25c87f7e52a5306d6383a09c15e924d53e"
+    },
+    "bounds-nodal-4-reference-001": {
+      "case.json": "f92898e0bec193240073092e846767e8fbf545f9276a28b352528af7bdf58395",
+      "results/cycles.csv": "14ecf7b50423121f95061b62bf5b0db7067d881c45197721333501675ad05a1c",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "8c135be7914a6075ffaf3cf9a0626fa17d108ad9319b36b382751b0f86095a8c",
+      "results/capacitors.csv": "8f75c8e2efc8aa052e0ee0fea315f66ae2df8813267cb2d2842eaac25657d185",
+      "results/ledger.csv": "5813f64c91940f804fd1ce2ce08ec9a5d64c5ec1d7f34618e196ec1d9af2174c",
+      "results/segments.csv": "e65168b1bf4016325f873a072c03ab766af2416196f5956026ab57dae449032e"
+    },
+    "bounds-nodal-4-instantaneous-000": {
+      "case.json": "3c58b93be2258a52473bbc0cb6c962a9c0f92e43887a0314cdbbf59cf7124390",
+      "results/cycles.csv": "0c276fe044e18fd392561da064d69f8b696f1f71331b837953b2f0fdf8db71ef",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "c93b492478d310df693707fa20393e8288ff26fee2d596422ce0cce7b6f4fd63",
+      "results/capacitors.csv": "e99f03210a4180ab4493045e07e5660b307c9600d3871517717bebe1bcbb2548",
+      "results/ledger.csv": "79149afd99767ebdee0ff68ec464346f6e71cdc33728d7581f721a91b2a40501",
+      "results/segments.csv": "1d11ee7a1365f1ed3e86143304d3e3357098e04a39422a48f9199f02efc72b47"
+    },
+    "bounds-nodal-4-instantaneous-100": {
+      "case.json": "e6f6b7a5658123c8f4a3093cf5d33348802d2727ea944d5e70b55ea1b3aed72e",
+      "results/cycles.csv": "2c34f67dace4ace4cff6e0bcd98c1321da66a570f3fbdff60d396e66e095fed5",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "2548aa6ff3a152979baa3ca64a0b809be17f73443113a9383a37642ead5bc211",
+      "results/capacitors.csv": "97cdfaa32596c30a6e45038ca99c3f902d1419fd3e7505deeeae37a7e91cbcfc",
+      "results/ledger.csv": "992aae45f01f2397e5c26f1d5b69e5074e62cdd53fe1f774b1629d8f4494ee62",
+      "results/segments.csv": "e7305e9112c7dd3c103496024911863622e6bda2379356b1ee8ad07aa6968db7"
+    },
+    "bounds-nodal-4-instantaneous-010": {
+      "case.json": "f537074da5cc41fddf1d207b62371d96c4c21a792153d372df5a429e9d78bf2e",
+      "results/cycles.csv": "88678ff92080ea0feb09f3595f30c1da11c919e20950d3debbae6472b4db6815",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "5b953fce937b57c6afac85b9de66072ef2f285e358acbc0469cd7fff1439068d",
+      "results/capacitors.csv": "10873bb8248fe85234ee0bcfdb9b3d4ece4ccdec87bab660ffa928db95f374a4",
+      "results/ledger.csv": "10fe3ba287c4f151b687a1267fe8cabf18de6812b1ddff3c5212ba6ad6e82763",
+      "results/segments.csv": "8f47dd6c3a6fd4aaa0b26633c27cae7a54e62e6eb4c14fc3328271f16381d1cb"
+    },
+    "bounds-nodal-4-instantaneous-001": {
+      "case.json": "2bfc6ee2e93b2094b8a310ef7a4d92e439e0ee21ddedab385381bd2a784bed92",
+      "results/cycles.csv": "d59eb5f2cd6ad1b15920f5f8f8034db747472967a43adcecaddf4684ff4250da",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "6515bcec023a034fb92adefa9f3856fe3ee08597dad2a97bf1c51d519e6a2c73",
+      "results/capacitors.csv": "0d11bba649170f9e58dbb6c6e93dbb3bdfb7e00536c1dd46d9d33d7c2fca5cc0",
+      "results/ledger.csv": "337a5a06d884f961462fe7c0772e6b8b67e2080dbb1c9ff5fd7a25f17030939c",
+      "results/segments.csv": "01ffc129de4bdbf584b8fbdeecd4abc822edb2fbf48aa2db26b8a55b91875d50"
+    },
+    "bounds-nodal-8": {
+      "case.json": "6db3b5c73441c0035d0c9f7dd629c6cb659ef2b0ec9989dfff6fbaa30eb86c46",
+      "results/cycles.csv": "1e40d1d03592303d1fbf2db24a88db3a7872c228918d05e7192a38e46e5a8523",
+      "results/stations.csv": "f477d735bf198fa58a113c20ff3212ad4d1057c8ebe8e7b9ab6630e631cd69e1",
+      "results/waveforms.csv": "e76123e9dbe34d20fbc727428b04ebd99415192ee70137ac61916c22b450b79c",
+      "results/capacitors.csv": "c13e7b6d16d74533eae46c808c78d71efadf068f5ced11ee9172e3a649c00b2b",
+      "results/ledger.csv": "fbe823b1c0a480b5c45a7ca75f907040020b413e51aba2aef178f4037773723f",
+      "results/segments.csv": "750517be2c4397244aab6086ae3ea1ff38933e10944d93a7437298b7ce56c7f7"
+    },
+    "bounds-nodal-8-reference-000": {
+      "case.json": "2db0b5204dccbf6a7b63464f5dd1d04f76256c76b9bdd4e803ffda0e5d39c998",
+      "results/cycles.csv": "0cb5af11768a91c332c90f9f848fd074a10a7736950432cbc6ef749c780a1a6c",
+      "results/stations.csv": "f477d735bf198fa58a113c20ff3212ad4d1057c8ebe8e7b9ab6630e631cd69e1",
+      "results/waveforms.csv": "f2b4c98609fd8c5efdc5530de95e306639534faf08955c2d652d25ab99c4789b",
+      "results/capacitors.csv": "559eb5808408c383c1dcc6f14362f734da37c32c5235d1b9003348c16b92c649",
+      "results/ledger.csv": "db9178c41ae8cd495d6e543b6321c316152969adfd920a364d2958cf498a85b3",
+      "results/segments.csv": "d06243aa7f6f3d2ec1963840db37cf3727827587365912b7543c174b1b8746d8"
+    },
+    "bounds-nodal-8-reference-100": {
+      "case.json": "fdb2bc17a18855aae0e48f3f86e51659a3d223e2855b80488d3bc82add316afc",
+      "results/cycles.csv": "e346dcf90f3f44f1ddd7ba0dc9fe7db97ce89e5a7ceae1b254fd05e276c2cf2e",
+      "results/stations.csv": "f477d735bf198fa58a113c20ff3212ad4d1057c8ebe8e7b9ab6630e631cd69e1",
+      "results/waveforms.csv": "a2e435509aa88c59c9a6f2bd78251295385338d78d69f231e2c1a4c1fcd12c51",
+      "results/capacitors.csv": "78349e2b5060b8a35663943da36ad425507eb9d2948e2391175bbe8201b46e78",
+      "results/ledger.csv": "e683de1ca80eb1e19af2d60c6ca3c2285765a484ec0a6ea11fe1cb93d776c862",
+      "results/segments.csv": "66be49d9b1a5526d889cf707d438901aa40ec32d5d8b5bfaa1beecc93d87afae"
+    },
+    "bounds-nodal-8-reference-010": {
+      "case.json": "0187ffd339f0eb8defb4ce0b1f800add90106af8312d9def7a4cf2f3fe7091de",
+      "results/cycles.csv": "a65f0051d31996ad78c4d3eed5188449612b706b6c3517c2d29cf81ad3b2551b",
+      "results/stations.csv": "f477d735bf198fa58a113c20ff3212ad4d1057c8ebe8e7b9ab6630e631cd69e1",
+      "results/waveforms.csv": "6690c715303a74dbe91a789f33b85e64b3ea1d4d7532c70a2ed057e13d113323",
+      "results/capacitors.csv": "abfeea0fecfb568a4191c898bcf01b1aea57a963e40c059978bb17229011a58d",
+      "results/ledger.csv": "2abe3d10866e26c66424bd9ea28006af2ead69d63175393e80981e6a18970482",
+      "results/segments.csv": "3a72651f4e4440958eb3a160f7a7f2a1114a10342b78062b85647ba7d1dbfa84"
+    },
+    "bounds-nodal-8-reference-001": {
+      "case.json": "032b65c81b7a88961476a2586c4a77975487323df1dfc5929dd40a5e8af8e255",
+      "results/cycles.csv": "9b42dc2d7eb26b5b88ee02ded1c42fb61c95e57ee98a6cb1c813f4618bf3fc60",
+      "results/stations.csv": "f477d735bf198fa58a113c20ff3212ad4d1057c8ebe8e7b9ab6630e631cd69e1",
+      "results/waveforms.csv": "736cd7be92d3631c43c0f08c963e94df446cf8eb01d34f903d7c31ed4909b292",
+      "results/capacitors.csv": "a2740b7144e504285d0b4a05d9f6fc3cb989e4e0102184a5fc1f465463487b06",
+      "results/ledger.csv": "c389c2847e2c4f1c021367da255cfb9ee2b59eafbd53667af265025774c1f45c",
+      "results/segments.csv": "bccfc5a78c8c2045b76f6ecc5729250b98d01946ab869a2c97c7bdfa2f91554e"
+    },
+    "bounds-nodal-8-instantaneous-000": {
+      "case.json": "f6ec018fdaaf6daef0e79b6e26b8d28af3cda2de584825f19cd2dc036f540b1c",
+      "results/cycles.csv": "5aa8dd51d96cdc47d1a9dad2c3e5718e52a379dcd932595a3bb2e38a58487a64",
+      "results/stations.csv": "f477d735bf198fa58a113c20ff3212ad4d1057c8ebe8e7b9ab6630e631cd69e1",
+      "results/waveforms.csv": "aa7d48944c207d9ef7c25edf70f738423bc9e5e20562ebf722cac5392056954f",
+      "results/capacitors.csv": "36647fb6e3c5e4adb386f14242e4292b39303b877f3c55475767869c8446b782",
+      "results/ledger.csv": "a3672c14f8cf276ff6665957435eb750fb7e7998919070cfced44f1307adc78c",
+      "results/segments.csv": "a5c3ac0a60bd8c6ec53bdfa9c6528f4233f84d770d7ec26573d43c4e53945ec0"
+    },
+    "bounds-nodal-8-instantaneous-100": {
+      "case.json": "c6e1fbd341c852d5dc6cb849bf015415711f387db1d1c848269526263a33c4a7",
+      "results/cycles.csv": "36618a5416651b3ba73a5bf7afc2c915f9ef8e62759c9f623abefe53437f24d9",
+      "results/stations.csv": "f477d735bf198fa58a113c20ff3212ad4d1057c8ebe8e7b9ab6630e631cd69e1",
+      "results/waveforms.csv": "90033b508baa9807881acb6343381eeed40decb9dbc834decc82da9b2ef29a44",
+      "results/capacitors.csv": "30fe09dd29a4f865ce5af72de630746c24054c8e2bf95cd8f063e937a4a426cd",
+      "results/ledger.csv": "36efde7adc36ee800511e8abcb0b41e18d2fa3ebaa77f6f7ac117cf19e621642",
+      "results/segments.csv": "65155912b68690a4c9b01714fdabd39c643bc26e7469b3a1fd34a12980eac23c"
+    },
+    "bounds-nodal-8-instantaneous-010": {
+      "case.json": "d8d7ec29733a0ebf50928789bfbe814d1c3f45c3ec0d6931c824359ce552749f",
+      "results/cycles.csv": "c16b8d77d891d57dbbbd74c02b2ec04f93032f8baaae9c47107e0078c347a1a6",
+      "results/stations.csv": "f477d735bf198fa58a113c20ff3212ad4d1057c8ebe8e7b9ab6630e631cd69e1",
+      "results/waveforms.csv": "e557fbb66906168d47c856d68bfcf68fa242b4a97738d51d73e626d0d7afc0c9",
+      "results/capacitors.csv": "a55d7ab43bed4d1df16b73419de0f4b977a50871f771b985d9542a0e3f392b79",
+      "results/ledger.csv": "57e6d71c656863a933336c89a08e35771e9b44385dac914cf8b1d8c69d052f40",
+      "results/segments.csv": "207dd157fe7860638ca8a519040d39a7569af5ed795f5d0209134d0c603f37e1"
+    },
+    "bounds-nodal-8-instantaneous-001": {
+      "case.json": "c2dbabc7d6b1a7c23a599124f6c6a8447dd946149d4c6bfc7382611d2e92c205",
+      "results/cycles.csv": "76ec01c26fbef7b72ce446e0c9b2558cb678cda3f8c2e1d0855282c10f4a4458",
+      "results/stations.csv": "f477d735bf198fa58a113c20ff3212ad4d1057c8ebe8e7b9ab6630e631cd69e1",
+      "results/waveforms.csv": "1b767555154f41aea2960c8fa8e4c44a02b7548f042a4ab09c2341bf54d169c1",
+      "results/capacitors.csv": "146e980445e6ba8bae19a735b19db9337e212e8982a52dfe6e2902520ac60233",
+      "results/ledger.csv": "6048299d53e8d023ff02924068919b27de2bbc8c11f771ea6d8259348d92f992",
+      "results/segments.csv": "12d8151ab7a9c983463857f0a37f291006f5798427cb143f2e42185f2c1f3137"
+    },
+    "bounds-nodal-16": {
+      "case.json": "815949e862615abc6d2633da95915d9dd73105c5c6357e107dcb6eba6d060881",
+      "results/cycles.csv": "62d2697cb520f8c15337e85d162e8d680e2f5f601bb37a373518a3e0d2f9bfe1",
+      "results/stations.csv": "4b1ffca033d6293cfbaebffd38eabc9ed1c89f46e3da0ff6aacd47cb17b28084",
+      "results/waveforms.csv": "4878a0d9c37b18b84d0818eb5d3fc96227a87160179ae570cbcfde35c2ece0f2",
+      "results/capacitors.csv": "b18e334af9528c2bf820c50862eaec1a1259320b0b38e44463922735a0c3a287",
+      "results/ledger.csv": "33396ff83b776f954a13d0528153cfb5176aa5a9e5e7d564fdd2db6146c7f8be",
+      "results/segments.csv": "4dae394c872724dc70e17c4ccdcd5e594f95dd6f8290388b05cccdffb994e91b"
+    },
+    "axis-element-4": {
+      "case.json": "dd6ce626c88afa5f8579bdec159562dbf6476efe27856f8ead6a30643aacf174",
+      "results/cycles.csv": "b420bc7b9a01aa5c57eba461a3d0179ce19200bded066381b0434069514c8c69",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "c4616d0e4ffb7f1d8490c6ab74f33708296a7bac29fe207b324db2d5832815ec",
+      "results/capacitors.csv": "d9ee6d492eb954b422955787e9455e7a776b62a5af90d8f66e9cf0497ead94b2",
+      "results/ledger.csv": "18490af62660da4677b39c86d706c69f35cda644f07f756c8d08623e39789df4",
+      "results/segments.csv": "2b4f2d53874eed4c4852e444abc87b424f1dfd7336d5a3bd0bdeb62b33e5ae45"
+    },
+    "axis-element-4-reference-000": {
+      "case.json": "ed5d21b5c5d1d0c188a2d4e64a150736b8868eb1abe1043c39ce7cc65447652d",
+      "results/cycles.csv": "83055f6a9862cb124f175b4b4331e5ae450bc63c2010b37a04d6fd9ebc5834eb",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "620f79901f8e6c3b58098899801627cbb3298d73e2eaa16996c8ff0a137a6b96",
+      "results/capacitors.csv": "efab9eacd6e27ad2bbca88e4f928200a03e39bc1f56b9ab9824dbe3162d23b7e",
+      "results/ledger.csv": "ac2e03c2fcd5e8eebdc4289bbff0d2ac9e4f7bddaffc92b8acdfced5ffa811db",
+      "results/segments.csv": "37b7d19bf78fd3b18a4a1f1694948d548ab89e6bffef35bc61492b7496dc5cb9"
+    },
+    "axis-element-4-reference-100": {
+      "case.json": "522ecb33fec22bbcfd6fa19a383b42221fdf3afff380ef4e1308f116450d1fe9",
+      "results/cycles.csv": "0ad3198ef041606b14038523c4f0fdc18bd41d8790a616a6182509f67815ce7b",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "3a2b7a064d02f6d55cf998b9b7a3f5ed4b2a705dd35f6499602fd38689dc5e99",
+      "results/capacitors.csv": "fb64647ff1fb4c829e7d7d98a83e122b8ae98e92f70a66ead2f72e850d4cd48a",
+      "results/ledger.csv": "eabc0e1a31c49e2daff5efa1ca8aa3d31110fe1a5656c7f92f247ff3cdb2fc2c",
+      "results/segments.csv": "414c2ff1cb6997c855d7ee6a68510da70da34d6748310acdc7d604df759cb0aa"
+    },
+    "axis-element-4-reference-010": {
+      "case.json": "fa82df3df3b3bb8b2446103a9ca50eae7f0ef51610736fc3dc3c088889bbb8a3",
+      "results/cycles.csv": "b3d4c69d4574919fa7af73b1c6249bf2c871170e6aef137a1c76b9824e372b16",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "ee28f17a14884837dc1a333c77a8f9b0e275d7ff3383f2647dbf4334810bbe6d",
+      "results/capacitors.csv": "5e47e2e787d4facbde6ce2e01c6a764e248521f06f8539ad60d0d40187f71b1b",
+      "results/ledger.csv": "10c734c53011afd689a1062a02ad8be7cb98e7b8a10e2000219f1652b9e63352",
+      "results/segments.csv": "fd9d1d30cca50544d0d6989cb7f454c8fcb1812fd1ef4a95e392cff31e379815"
+    },
+    "axis-element-4-reference-001": {
+      "case.json": "25d85047a1a1bdfd0562c5c67cc447cfd77bc5926bc6cd4afdcae34d84011e2c",
+      "results/cycles.csv": "bfd102bbc798a95354bac0b9cc923e981ce38d4ca2de9c1ac7ceb8068092318e",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "6a6ae1b7a269c8523fa45e3b27239703713fdef28b0017b6415f1bcdb2ff8a00",
+      "results/capacitors.csv": "a71b55807a6a3c97e9599010195b5daa59fce6891734be90cc6b6b2bb38cc3f3",
+      "results/ledger.csv": "f4e8a07574da6fd846cba01a89bd46aa7c3e730591419d960060f0ec34d6471a",
+      "results/segments.csv": "daa3e65e64bb7cf8fbd20fdcbc9d0a8b5ad6fafc39ee15326c341711d3e4e0c8"
+    },
+    "axis-element-4-instantaneous-000": {
+      "case.json": "7ee99d5c233f89c10b9b30e44206a312abfc5ffe52b658395541d47dc1543182",
+      "results/cycles.csv": "271f5679313f5d4a9549e285d18cd65063b4d118860daacc7a9df841f1531d1a",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "c9a6c1bec49d43a345b4965d3653f4ce57f4827714e04e86df09ca3226735441",
+      "results/capacitors.csv": "dd6540a13562bd13cd0d284631292c677744afd633963e9d1f25ceacd63b6457",
+      "results/ledger.csv": "9ac8dd9da31c2dd397917978963a389423ae96a63fae25c20d73ec2d077a92ee",
+      "results/segments.csv": "3e7d10f6b51fc873b5597b59b8492ce4aeb0b69318faed44a8fdff22c14c9083"
+    },
+    "axis-element-4-instantaneous-010": {
+      "case.json": "89b2e1bd6a503537a9d82616ce77dc421f6995eeb71ac20cfb12e389fa3d254b",
+      "results/cycles.csv": "ec9c4567af7d311d3a0393467275bccf0dea08a73b242392e4a688b98bc114c5",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "11ea03fb20811cfe24cdd364e00d32379d816c067056dd82b0aae195c7e9a7a2",
+      "results/capacitors.csv": "7c34bc0ae043cf06ade954c2c62c92f3c57f41f6bb2ee5587cb7d2a506cccaa6",
+      "results/ledger.csv": "536db67d616c44d96e90888b0a3d10d895ffd3ec7da1d89c9ba1e59729511e8a",
+      "results/segments.csv": "bfbefb5315fb0691e6a5f19a1287a9afe16d37eed3fc0c1bc4ce8549c7fdd0df"
+    },
+    "axis-element-4-instantaneous-001": {
+      "case.json": "9de0674c3936b16bd343d5b5ab7c18a61104e880589bcb47d283e377e3f11b79",
+      "results/cycles.csv": "47cd4005aaf597e4cf3196f1843a30e6c878788396157e8fad2c609075696442",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "c5c1711ecafd5fc0490a1c53f8b977e7ee323d71b07e7b05c5af3428c6a82b49",
+      "results/capacitors.csv": "41413065df200b0926db40d87926b386eec634066264a89215e0775be95ee7cd",
+      "results/ledger.csv": "11e264a0d0500e0134727ae98105d28f8dfda912695edbabdbeb7389a6d3b37c",
+      "results/segments.csv": "37b5f9e99ea277d8790beb3636a1e5414a83318f28fe328bf4e9500d8f79023d"
+    },
+    "axis-element-8": {
+      "case.json": "06161d527e8649dbbdd18061644d3af3d1ad0e23332990685bc587d7bc91ddcc",
+      "results/cycles.csv": "6015dcbf5c06fa50d79ea6ee931b90581933c48500185fa9e4e67f55ec460aac",
+      "results/stations.csv": "f477d735bf198fa58a113c20ff3212ad4d1057c8ebe8e7b9ab6630e631cd69e1",
+      "results/waveforms.csv": "1d627ab6f7217143b7d6eb4d4353bca0fd88c8fc788ced10832c2ebb18021c15",
+      "results/capacitors.csv": "91d82309bcc5bea79054c25d2a9c95da9350f4d3bb6bdb5c189a8c8ba4503d3c",
+      "results/ledger.csv": "474e61ead6cfc3dd34e468dd6fca8155bbf48cc3a84dc3b3d5bd1bb439428ad5",
+      "results/segments.csv": "60657e21823e3430a948b8312d447cc5f3fe84b61dc84de2ac391b8728038247"
+    },
+    "axis-element-8-reference-000": {
+      "case.json": "6bd1702eda4e75cebbea81f7b0f1dc1b32ed90abd312f64edc2d8a4ee37d3bee",
+      "results/cycles.csv": "eb13bbcde82a5229240a7b15f4e1232d3e1d2665ed4b7ff5a57b0332aff7fc13",
+      "results/stations.csv": "f477d735bf198fa58a113c20ff3212ad4d1057c8ebe8e7b9ab6630e631cd69e1",
+      "results/waveforms.csv": "c958395638b7c054c5e1bf2e14dc24174efd352dfb1d31ac8999e322be77afce",
+      "results/capacitors.csv": "22bc6741b39b041c04de56e2c1bced967798b6d0db58755016a6ac730d92ed4f",
+      "results/ledger.csv": "809c0676c093404e53df09ee9db83748142138a0559afaa171c81edcd695d0cc",
+      "results/segments.csv": "b674e08d1943d0126241c1d95819ee98497a764e761dc9f2b6fe0b45e02983a0"
+    },
+    "axis-element-8-reference-100": {
+      "case.json": "599b06f9438b98223ba2071aef45ae1a15286a630e22b503be4592b9d5473c8c",
+      "results/cycles.csv": "b40e53179149049f6608551b866c1fb46571e404253bac9026b6d53bbc1801c9",
+      "results/stations.csv": "f477d735bf198fa58a113c20ff3212ad4d1057c8ebe8e7b9ab6630e631cd69e1",
+      "results/waveforms.csv": "d08ce972dc91e2370f6c978caf152a32069d89b39f683770ad7b8a7e2df763bf",
+      "results/capacitors.csv": "e0dd6381923b58fa639e436417b07a16067511951b5d88b0128f690365e3bd2d",
+      "results/ledger.csv": "a1638f1195b802d2178ef4a5860a58b4467564217c597858a1a90a0324001f0d",
+      "results/segments.csv": "3da53dc74ab0a00d9ef62f54d47c4af97a6c4f4daa4fb9c0041bf428e90fc013"
+    },
+    "axis-element-8-reference-010": {
+      "case.json": "893a276b6124b234d5ac936fdeff6c1fe9db668607dd5462b50b9f686a831096",
+      "results/cycles.csv": "d061ed63455cb870791c3b43710acffa335cb1b6c05a291d9328cc1fbe52ea08",
+      "results/stations.csv": "f477d735bf198fa58a113c20ff3212ad4d1057c8ebe8e7b9ab6630e631cd69e1",
+      "results/waveforms.csv": "8addff3fff20709da025c81f7de5e2c62d245cd692b943450b29144c0d3064a9",
+      "results/capacitors.csv": "f0a02fd32a5521541d126b06db97efc1aa9ff41578f067f0fdb1b704b74757fb",
+      "results/ledger.csv": "43e9fc7c09fa1971d840e8bd32b16c6db97cb7aa7b057eb73cbcecc98b2e14a7",
+      "results/segments.csv": "958661fface1230f1a377c54f7c34896aa6a775c9d8f5229d544d75cb2bf333d"
+    },
+    "axis-element-8-reference-001": {
+      "case.json": "82d30dd2adbd9e4221f67d9d245f50a343e6bcd7d9b62ed24c3cf22040ea5684",
+      "results/cycles.csv": "3fae54b1997699bc2f61511cd920e3b0e269a28d05e1c42e041760d319fc2018",
+      "results/stations.csv": "f477d735bf198fa58a113c20ff3212ad4d1057c8ebe8e7b9ab6630e631cd69e1",
+      "results/waveforms.csv": "1e4cff43cfbdb987a4c998ffe4ee2ee461eea1f4cf442bceaffdf1e71ec4bbba",
+      "results/capacitors.csv": "eb920776fea65f9a5ed37a3964915ee16e09a3ca0e2bf1e5d80a5f3bd38c7521",
+      "results/ledger.csv": "dec2b6883718f22e9d4d96e52124cbed89144abe3d4220bd6ccd0496c735ccde",
+      "results/segments.csv": "4640c4db96610f0cb214d3dc4d27546400d90def47ea352f2052a24dbaf7e1cc"
+    },
+    "axis-element-8-instantaneous-000": {
+      "case.json": "0279d1a4e091854633fad7dc36ddb50e57e4285f65ad82fa98151d706b659fb5",
+      "results/cycles.csv": "485a35aa7fc35880bb11c7a885e7dca2e9507ed6a3a62eca41f7e5619ea94e46",
+      "results/stations.csv": "f477d735bf198fa58a113c20ff3212ad4d1057c8ebe8e7b9ab6630e631cd69e1",
+      "results/waveforms.csv": "116ef69e7ad5194b6e7dcc3adfe233c8bb13e493a4b5b90ebe4fe6f6e547eb6b",
+      "results/capacitors.csv": "0a721898d926d9297e1ce5e4e6e7712418d665bc791b448f8debcf2ab866cf3f",
+      "results/ledger.csv": "92b3da1ddba360566cb67ee58f7dd33c3febf9142bd1ab5fbd5804aa9061ebab",
+      "results/segments.csv": "ffa9484c9aaf71af17163c58df86d254b2eb631e975536114f3758bf766758ee"
+    },
+    "axis-element-8-instantaneous-100": {
+      "case.json": "ff897d104922d6307e4338984ea81e6e6eb7ac8e233f73a14defeb7f83cc3a84",
+      "results/cycles.csv": "e073085c279514f454579605ff9512d63de3f18faf0c3de89bac213a0b6d1bf8",
+      "results/stations.csv": "f477d735bf198fa58a113c20ff3212ad4d1057c8ebe8e7b9ab6630e631cd69e1",
+      "results/waveforms.csv": "9bdee4827a82915b252e8f4d952b477d7005015a3c1ffa52700624eda05c0c0d",
+      "results/capacitors.csv": "20ad4f133ef1c33300c6b2a107067b637fb9b2a2db526ef7ae357764a864171f",
+      "results/ledger.csv": "3a1cb5a2ae85216fbaea7ebb898bc1e8ec97b198698fde7cf51c2267be4b677b",
+      "results/segments.csv": "3c05617127cbe0dee5ba3d4784b340f14430427f03db2730cf49b678eeaca90f"
+    },
+    "axis-element-8-instantaneous-010": {
+      "case.json": "0b5187b8fca32707a12770fec2faca5dca25c8505e046326fcb78692c264c84b",
+      "results/cycles.csv": "7d02d28c72f8e298baf348444d9972b9796b3121784c61b4c7fb2504beac432f",
+      "results/stations.csv": "f477d735bf198fa58a113c20ff3212ad4d1057c8ebe8e7b9ab6630e631cd69e1",
+      "results/waveforms.csv": "efa909a0f58885061ceaa8d7799e616199f0d5cc46945c91981aa0e9994e8af5",
+      "results/capacitors.csv": "d631a0cf7ce0b6069664c98c11476373edaed5d1ab1ec4359759dca699040414",
+      "results/ledger.csv": "0138c18fff4c404bdbd4e383a14a56fa734a4a42ca75478bb4bdcb4bd5ca5e2b",
+      "results/segments.csv": "540b1a87e56a748f19f19c819d280f7a9febf349f5f935f1237a117ab712939b"
+    },
+    "axis-element-8-instantaneous-001": {
+      "case.json": "1653f17e2f4741f866d9a0aa1b4c299e163a357740b4c94120eae4962c89ba0c",
+      "results/cycles.csv": "00c94b50517d51e49fdbe359e76a1d9eda520f2a1ba2a043e7ed4199b4b4ead0",
+      "results/stations.csv": "f477d735bf198fa58a113c20ff3212ad4d1057c8ebe8e7b9ab6630e631cd69e1",
+      "results/waveforms.csv": "6d14f9597f60416c340347e5feecba8a74c238ac280bdd7cc7f29e27a9ec8855",
+      "results/capacitors.csv": "f90f648b2d241da39213a08a776c5423c057e707631a63e5dc66695befc83a33",
+      "results/ledger.csv": "a0afecb799bf54b2c7ebd488bda19fd1b3d592f5c8e365479088a19cef0cbe9e",
+      "results/segments.csv": "34b91ee561a6107df4260ce77e5ef1003f42f9bd1763009aba42ccd68220ec9a"
+    },
+    "axis-element-16": {
+      "case.json": "a5daa17802c37ddd1402a1a3417ba021d331006a698a47e6a7571035877dad46",
+      "results/cycles.csv": "66cc8ce071ed028841c490af4551d4e58fae5ca3f25714e5f0310d10db973b2b",
+      "results/stations.csv": "4b1ffca033d6293cfbaebffd38eabc9ed1c89f46e3da0ff6aacd47cb17b28084",
+      "results/waveforms.csv": "09aa2b0ea9fa03611dc5a24225872ddb9bb74d9ae8c5fff0fac6d9de70b576ca",
+      "results/capacitors.csv": "b8b10cb065286ee02b3d52619b3e5dce52efd75e6683a7fd68ba8fffc75b4c33",
+      "results/ledger.csv": "549df7bd5eba4dbb69f13f276395a242986e599922087b6a3270d2f904be0c92",
+      "results/segments.csv": "c3b051d61419e0ae2bc8dbe712ec9f207bd857552a08a7d9fd0dcc00e8f3a95e"
+    },
+    "axis-nodal-4": {
+      "case.json": "daabc6929ed4120bb5ce3c0d5de7e7503d8ab8a1ff566b023ff2c4f403d91038",
+      "results/cycles.csv": "2be04bfc2c072a166e9b320267ffbb0d82f115c000cfbe7f30e318d97fbbcf43",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "54ccb58a6ef5f365db1a0858abe45aff2ee8616b87fda755ecce011cb0fc8deb",
+      "results/capacitors.csv": "ea3fc83d60b5dca40aafd9a3b9afd7ffcc8c2259b5c09ca815eca67be30bceeb",
+      "results/ledger.csv": "257f973864444d9c8b9ebd94cd267ee5ff26beba6e8bd48671ed239c0840c7b6",
+      "results/segments.csv": "9dc359d12d817d9340d022a0cf971ed11df44c13fbbd7ee150591c1c0ec187e7"
+    },
+    "axis-nodal-4-reference-000": {
+      "case.json": "4759b0746c592c4ce45ed838e3f0ed45d6cf6d9f4bc51ffb2009f77b8f87e617",
+      "results/cycles.csv": "103338f2d5800c1d48ecb52f68e93a100afde2e678dc0fabfeafe82deb91ba72",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "a4b21ec8ac4110cfd3e01ab2d4ee3f0225b7e486d8d4302c29a6c94fffb54e25",
+      "results/capacitors.csv": "191f311174e9bb790487867b250989b7c97542d684319759643ecb29a167c168",
+      "results/ledger.csv": "1080fb152e2093353a06f0c8d4c7e7601c0546009d1e1ef23e8d966e53ec9051",
+      "results/segments.csv": "b0b3353147c5d2e54796601051351f8f613e53d60aacdd4a36bf16e1b1096fc3"
+    },
+    "axis-nodal-4-reference-100": {
+      "case.json": "803e8eb3d31e924a9f8935d9f4fc7cbe51d9a4a08c3dfe878c1f765c3db47a78",
+      "results/cycles.csv": "faeddb34f6d27614b9d73a474287c14f44a61e53c62d955f1f5593959c98d581",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "3c369b2f69be058710dd232fc408b4e6165b0ac9093a57464182aed98587a57c",
+      "results/capacitors.csv": "7b5f7fef59c8ca264f29e4d25a3aec13eb743631a40ab49455b1fbaa184ae4de",
+      "results/ledger.csv": "7a54cd563774aecd5ccb3049fe68fc024d4c6f2bec9243f186bf568b6811841f",
+      "results/segments.csv": "7bdcc06531d94208c393ffdc67596dffec92654daffe22f2e791ba972a6526c8"
+    },
+    "axis-nodal-4-reference-010": {
+      "case.json": "a133267057bed9fd8d1e55f31be2bc568e4325656e312133725122bd8a843c25",
+      "results/cycles.csv": "ec199d27b4530f8ce171c46bc0f8792bac1f4904b05e2741e17963ceaaea6440",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "180013e136a0743945c547bf1f3b13268aa4e24b6670f8e2c7c2011aa75b8cec",
+      "results/capacitors.csv": "e85757ee7277a3b7b61ca73196ce21ec752bb42114254374bd173fef2994fc46",
+      "results/ledger.csv": "85ba88c4af86b83e1872a37b3e5a1d14950766a6b050912600ae452fc596b7f6",
+      "results/segments.csv": "8fcb98a14c35b973a151f333a4d6cd73518383e06edf036942375f4dcd05e6f0"
+    },
+    "axis-nodal-4-reference-001": {
+      "case.json": "2676995223e6018efbbc3e980f73f62fa25cee295637ed8efe16beb99777c271",
+      "results/cycles.csv": "dd86f1fa59ff235c05caa9aeb285f1e14d7ce3c5cbfc4bc79e4d2c61b9382133",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "79e451aa18fa40869ad0db51c2c90644c89888a15b78b0de28cd07370c7026eb",
+      "results/capacitors.csv": "3efb20511697dba22e2a31d2c40c95da4d7709a9c92a2e116fb4ba7359d4eaee",
+      "results/ledger.csv": "25cb8cfd06b98f43b6d0573d9ed3780238e32c4b0f963c75c25cbba130ab6624",
+      "results/segments.csv": "f8be0e76d3c35ef2aebcc190bd5aa60eb792e5f165eb8d305b525773ce89f04b"
+    },
+    "axis-nodal-4-instantaneous-000": {
+      "case.json": "7004d3efcbb6197c2e05777bea16f9f10b0fd33622e314ed420fcfa735da13dd",
+      "results/cycles.csv": "cae6ff4eb6fd50623bd6b99e307002d6216bbb49077cdf13b1e5ba6e8d15e4e8",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "ba8af948721bc3167eab66227d7030682699c952c2651d42257977e27911dd75",
+      "results/capacitors.csv": "2a18bbb6f000bc2df9fd6d6265cf57ba1ab6cd641ef7abda6113da6a2ae4171d",
+      "results/ledger.csv": "4f4f6affdea5f79ac85606a72ea973d1cc9e00aa644e3245b416692b787d6a4e",
+      "results/segments.csv": "dd46b6c89da4f7715480286218838ce6404b982c3de3f63a52837d86ba5e343d"
+    },
+    "axis-nodal-4-instantaneous-100": {
+      "case.json": "42c8e1f615aa3ac1d2567bf50da58f97bc334391259374c1ba9f76a25f827a0a",
+      "results/cycles.csv": "2df0eed5bcb5f39fe32c6c07dd553cc21ead996236eb543c55d20e47cd98045e",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "3c52fa7a6a8237c975c13f1a28f075082516d3ce4a084eb3e7503ccfab4d71c0",
+      "results/capacitors.csv": "e5d533d271daec9b7c4d122558e3548ce64395f61746676079eab0a42d350917",
+      "results/ledger.csv": "aec1adb453aaef1aef4a8efe4192ee23f1fc016a8bf72930c27971eb2c52f2a1",
+      "results/segments.csv": "c34b9dc948cca085cadddd2ddfb1f8761d241fd0f646f2bd2c90632e4619564d"
+    },
+    "axis-nodal-4-instantaneous-010": {
+      "case.json": "b462cc47ff206fbc52f0879f47caae73bbd060ed61c711b91cb4fc37282de825",
+      "results/cycles.csv": "daad5b5e84c19d4b147afa9910d0cb1fe3c4b5dfbfeae379643479d8049c8dca",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "0781a25ef96366aa701020986c27fb63addb265fc1d217041d253dd6f1a8cd42",
+      "results/capacitors.csv": "5ba426d090bf6a0edd0d06ffd63318d5f0d683dc718243ec05871c084c51a272",
+      "results/ledger.csv": "b7dbdaedf46d1874157ff8fa40f0a1dd41875cf94d0bd38f7975b3ff133d5991",
+      "results/segments.csv": "837da22002dc43ddd529c1b8036a7540869b6282ba2b819b7db436d8c1947b2d"
+    },
+    "axis-nodal-4-instantaneous-001": {
+      "case.json": "cd0eec72b6626c4eb1c9105faf82ad871d605982c670dae263cab7ad7d38ccad",
+      "results/cycles.csv": "7aaed9471da9bef861dd60492f017ab6c9d09c2624167ba1285f9c5c2cc588f9",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "7ef98a524be5cedaeb6d95cf8243b0ffb62f576557f33121b7d46e5eadb3d73f",
+      "results/capacitors.csv": "98101efde0e02d039e030a90e5c540446f5d3eb4af322743b56eb75566380572",
+      "results/ledger.csv": "c90b087be259ddb95a0290a21b962c99be1e79f2ac08e7b7468cf5c408c79ddb",
+      "results/segments.csv": "9b9166a202f7cce57a8c695defb41536cc14561fcb5645ac09cef6ee9f805f18"
+    },
+    "axis-nodal-8": {
+      "case.json": "e658ea5eac57b711766905d37d8b62a109e92e011d315e099c3373996b69f2be",
+      "results/cycles.csv": "3e0e463aa3cbb1ea328104d796bc45e26acaac9e3db57cb6527ab85f733de203",
+      "results/stations.csv": "f477d735bf198fa58a113c20ff3212ad4d1057c8ebe8e7b9ab6630e631cd69e1",
+      "results/waveforms.csv": "3deb8952045535d548cc8dbae8b0b2cf1f77c8e9cb7384939df2867eef14b0b0",
+      "results/capacitors.csv": "0c5666870deef26d6f431e00868d6621a66871a233a2348d939abc6050268bbf",
+      "results/ledger.csv": "dac2c1dd7e314530a06ed32d87d0944b36a6da3a60232fd1c5a7d9417cd55fd8",
+      "results/segments.csv": "b426733b018376b033afd8f83778656d91609e1cb00342a298a3210c91854f0b"
+    },
+    "axis-nodal-8-reference-000": {
+      "case.json": "1cdaf22bbc61882e4cbbaa12c3da7cdc4c4cf096c7d935a4437ec0a3f1dd1679",
+      "results/cycles.csv": "0a4b54d46fd47325489dbd692fd3d18f89efd8272690a619342b13dacc9d56cd",
+      "results/stations.csv": "f477d735bf198fa58a113c20ff3212ad4d1057c8ebe8e7b9ab6630e631cd69e1",
+      "results/waveforms.csv": "8e05e27aa00fe608033fc4b0166eb25458445915bc214a9c56c1784fdbdc8ec7",
+      "results/capacitors.csv": "22ea39c86f4d0f564246758ac87a889d027d096d75b55bdcf5a71af59485717f",
+      "results/ledger.csv": "65ee8ba388930c0f969f4038cf6ce2588abf617fbf5b88dfe5f7f601e7ef8902",
+      "results/segments.csv": "ed87885ab0e6d0d36c4a3051ef647f8456c002e557adcb5fc96ee81ce2cc43d1"
+    },
+    "axis-nodal-8-reference-100": {
+      "case.json": "bc8ec8d24d0cf856b4ed61896ae13f7546ddeec40455c94100deb7911205d218",
+      "results/cycles.csv": "0ac3d5a4d4817de46a6ebe105a3e2360379fb27359bdbd30787320551ee20881",
+      "results/stations.csv": "f477d735bf198fa58a113c20ff3212ad4d1057c8ebe8e7b9ab6630e631cd69e1",
+      "results/waveforms.csv": "4cf16fca8b5fba820e0175df26c64a24259fb7b3df782aa5434da753a3a82763",
+      "results/capacitors.csv": "9147cb10c856dc15814ba99a3f7f497e892ee003b0a5741fd7b3f0d158045043",
+      "results/ledger.csv": "b8a60451d0fc42dd416749e5b1765b6cf28181d85cb0ef59f9078c313bc7a4b7",
+      "results/segments.csv": "bf4218d77c5a7f2cd1d7632a5c5484432086b0eb9860fcc845c5ade3efb719d1"
+    },
+    "axis-nodal-8-reference-010": {
+      "case.json": "ebc5c83870700b8de8f0c1a8a61bf2f9c19201a7ed5e63655fb17c75afb12696",
+      "results/cycles.csv": "ee59c192798ea01ef644a10ceb39246312f803d2ccead89283c1bdeae2f546d1",
+      "results/stations.csv": "f477d735bf198fa58a113c20ff3212ad4d1057c8ebe8e7b9ab6630e631cd69e1",
+      "results/waveforms.csv": "3363c852eb0189b83758252715df97262108aa6fa83a9035377e72cb5737795d",
+      "results/capacitors.csv": "07532f0c4756ca702033af14c689435af0a6e71cd5d4e8c04159a0844f2aa610",
+      "results/ledger.csv": "f4f5882d1d14a26ab9ad044b26dbf9f21775cdf5203e4bb6853c8bacb1558c17",
+      "results/segments.csv": "3cefc5d33718f56448e0f872309ee7b5388f388767a11abfc549c0a095f7faa5"
+    },
+    "axis-nodal-8-reference-001": {
+      "case.json": "8b301629c6ecd33051a25a9223ba98565c0260c829d756d25dc3dbaabbcf5263",
+      "results/cycles.csv": "173f90c5924cefc59e4e0e225a51f56695196fad74ef2dadd480a8b393a66f5c",
+      "results/stations.csv": "f477d735bf198fa58a113c20ff3212ad4d1057c8ebe8e7b9ab6630e631cd69e1",
+      "results/waveforms.csv": "379ff62967fb3c930e8f74578235e86a95ce97806104c05ab42833994a2afb83",
+      "results/capacitors.csv": "a57ee348996824905c5bdfee271ef17b3a2c8272dba8da41c85cc2a6be70a843",
+      "results/ledger.csv": "7762214b2104dbed8b3dc64f14e0ff133f23302bae3731dc42bd7a21f8ac7c9d",
+      "results/segments.csv": "b912643322930e81e12b288f5b4320ddbc2538d6b474e836500bb882cfef0e2c"
+    },
+    "axis-nodal-8-instantaneous-000": {
+      "case.json": "4fc10e0dc7d2ba950fb7d9570a67e5b73d81e8223968d4e3b0fe98b96f94ba91",
+      "results/cycles.csv": "bccf6a64910eb861494c5dbabf93fc7f444ba1b1d3fda2db2a88d192f29a7941",
+      "results/stations.csv": "f477d735bf198fa58a113c20ff3212ad4d1057c8ebe8e7b9ab6630e631cd69e1",
+      "results/waveforms.csv": "7005ca07208940ea1d91358e1662f47a3a85c4ec66e1d298b5b1ebafc546e822",
+      "results/capacitors.csv": "5c39b1039480eb446cdc1b90f9584b28ae0e1622cd437a65ec4c0e5ca0c43ef7",
+      "results/ledger.csv": "0eade8ccc08bf88a3e770f9dd758c2c35079757f1101c1565c59687ad12dcd2a",
+      "results/segments.csv": "befb92b1a2f10e19e573d8b467873d26d51c49dc1645264ec92c5e87cb914c2e"
+    },
+    "axis-nodal-8-instantaneous-100": {
+      "case.json": "839d583f0511d5469b05b6de741d6b746dd8ff3166cee41101d3f63e7752ae18",
+      "results/cycles.csv": "2c2d4d5ba08c401d2a8c2fd0058c025e98984268634fca2b9f1dec125e020a1e",
+      "results/stations.csv": "f477d735bf198fa58a113c20ff3212ad4d1057c8ebe8e7b9ab6630e631cd69e1",
+      "results/waveforms.csv": "ab40bb0d0ab4dfdc2d2ad94a383fd2d66e2bf2761e3309e39c981fe09e3f9acd",
+      "results/capacitors.csv": "7d1419663acf5aaa81e2aac362ad280f3b84cf7c43323a1b96733504dd13fa7f",
+      "results/ledger.csv": "a57ba5cbe989a0140ca2b6f3954eb879bfd4782e46c289cffb5c7d2f2d08a71b",
+      "results/segments.csv": "2217dc9f475dec2983b15267ae89429f910a7859b6feebce6862c41e8ceb9edb"
+    },
+    "axis-nodal-8-instantaneous-010": {
+      "case.json": "1fb419d7f8f5aceacd514ec3ec96d741c045e7e90b28e3aed5c5ddf8eebb3ad3",
+      "results/cycles.csv": "8115cf0f252d67eeb0308f64f9b33f78c0b260f43096e91ffef9bfb4b9dd94ea",
+      "results/stations.csv": "f477d735bf198fa58a113c20ff3212ad4d1057c8ebe8e7b9ab6630e631cd69e1",
+      "results/waveforms.csv": "263cee64a5061c9b8fe848f336ebdc7cdd63a28ef99e9a6e5b5d23abd3bb6492",
+      "results/capacitors.csv": "917823f31f407efd9599c5db8b8ff906a1423625d3cfbc7cfae11c1cecdda55e",
+      "results/ledger.csv": "9f89db39c3b25df8d78e753ec5cf793d3dfa46e2e4d9e25880ca926c3426e142",
+      "results/segments.csv": "64c861f882d258491ffb533f07d809ea258513a08c3fe543c591a9aac877195f"
+    },
+    "axis-nodal-8-instantaneous-001": {
+      "case.json": "bc97df217be35014c2ba966345b90e2c4ce8201bef511e51ebe4c215e507fbb7",
+      "results/cycles.csv": "9bd362de322f3035686b2ae82e162fd4a12d57124b4c491b41fbba7612198d70",
+      "results/stations.csv": "f477d735bf198fa58a113c20ff3212ad4d1057c8ebe8e7b9ab6630e631cd69e1",
+      "results/waveforms.csv": "9c168c12ad0aef75336e675d4583b6b6538249fed7dae0b0dfb10080406b9d3a",
+      "results/capacitors.csv": "c163bc767ba4072ad0e60045e35d0888ec47f1af5cb5d50eb757bd8cb96c52fc",
+      "results/ledger.csv": "d8f61a43195d23f1b40cd08a5508c42647094bb2f4368bcb41710ecf876b5cd1",
+      "results/segments.csv": "577b0cb2300f647c97f53e5561aba565f9440da14b76029b2bc8d12f45146da4"
+    },
+    "axis-nodal-16": {
+      "case.json": "71be922f341b561da4cb32ab20c7c0199dcacb4a8784c2ba0044ca14f6a4afe1",
+      "results/cycles.csv": "3f74663cd283634a9ea9989d754c48e5817e17b623169d78073bd25caed0c37a",
+      "results/stations.csv": "4b1ffca033d6293cfbaebffd38eabc9ed1c89f46e3da0ff6aacd47cb17b28084",
+      "results/waveforms.csv": "2422793f7c1a59de56e4fff72f9a2dfb87abcfe140296069720f86dc7f1d5ac7",
+      "results/capacitors.csv": "0b526958043ba64a2a91be2ee4ae9bd11c47bb822795b9d2ce9fe29611ff7acc",
+      "results/ledger.csv": "1f6086876c12c4974e10557dc5c447c526d94ff7039613217372405c16525158",
+      "results/segments.csv": "7243673ac3afbe9ce36cbe12fdc25932d0713e38237b29b3feff7b8417b2c124"
+    }
+  },
+  "tables_sha256": {
+    "runs": "6760a55cad2a4fcc57f327991e49510e065e06d4f52b183fa7cb74b90cf69fc1",
+    "sites": "fc6587dbc047f486e212f6384a6c95129d5fc9e8dd7b44eec58f2e124f76df38",
+    "grids": "5adf0fb21b271f09a03128393726810c067333f9982f95288805334c5a49bf3d",
+    "effects": "68d007387c879efb5f7e244a4f47a0a79df1acdd1b4d27596309bbbbee5950c9"
+  },
+  "code_sha256": {
+    "Reymond.cpp": "18326e71759a801ba5fa6dd151bca8286d79ec34f089d9eb21c0ed966674a5fb",
+    "ReymondRun.cpp": "c88932b33f8bbabdc4b073a3519d1e04c25ce166343d60461938f69cb4829589",
+    "ReymondNodal.hpp": "7fb7f123a01499644b39dc92bb7b5aadc0d4088d4c63ea1516ff056a9e0bb0b6",
+    "PressureAssembly.hpp": "5ccc7433722fc1424854bc961e5cd158891987c2bb6589392b6576aa945a3030",
+    "PressureRun.hpp": "0eead9f34b562f10d7ca5905ba844eec03a03ff2bc2e3290927a01b3de68ffd4",
+    "include/eoncardio1d/Reymond.hpp": "ba6f51dd098f87def3b6daded873a9a56da679d302d5d43e0f0d70efd127a053",
+    "include/eoncardio1d/ReymondFlow.hpp": "a7b0061f1b669882788745e056fc866d296ce616ce5ae766f0e50b94ec7eb55c",
+    "include/eoncardio1d/ReymondWall.hpp": "76be206a10e9806af30edf3beaa8ab356a175ba6b44d2874e54e39a91ce5789e",
+    "include/eoncardio1d/ReymondHeart.hpp": "61ff18735a2f2df42e0405639d1bedf1f48f90f82ac03ed7d7f3a207535abed4",
+    "include/eoncardio1d/WomersleyMomentum.hpp": "beadb8406311b672cc12473d3d61c7ad65961e28a67949015a2f01b516fbe5e4",
+    "validation/literature/reymond_sources.py": "efb77190be6d5b854b3a1fcdf391d078d5bb16bbf7cd939ab3817faf452df71f",
+    "validation/literature/reymond_network.py": "fa6994febf3202da5f529266ea475ed983ac262ed5c672d23c63f6a9106b9c5b",
+    "validation/literature/reymond_study.py": "873100300f35638616a91fed4b4dfeba2a4e5b62b7853f3732e7c207e40586d7",
+    "validation/literature/reymond_audit.py": "4ab0f162c2c8dd2b869f899bbaa12cbb83950f3afb688ded1a85a02074b13cd0",
+    "validation/literature/reymond_spectral.py": "aede4bcca998b91313784f7cc2f12716b0321a0f493f16bdcd3d72a2f70bc8eb",
+    "validation/literature/reymond_report.py": "f165f7f6fcbe1586cf1e6361bf4b46a161a4b93fa3cdb901486a0d5e4447ad72",
+    "validation/literature/reymond_methods.py": "c0e5be6c5e5d75f0268ebf411971c101bce6079756fc37859cd971e5efe0a268"
+  }
+}

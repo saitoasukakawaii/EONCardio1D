@@ -1,0 +1,26 @@
+{
+  "status": "pass",
+  "scope": "synthetic 356f12c2 native fixture",
+  "cycles": 29,
+  "samples_per_beat": 40,
+  "channels": 126,
+  "checked_intervals": 79,
+  "initial_m3": 0.0008810477761317535,
+  "drift_at_convergence_m3": 2.0832944744308968e-15,
+  "drift_after_replay_m3": 2.14812976434553e-15,
+  "inventory_peak_error_m3": 2.15561075933568e-15,
+  "metadata_gap_m3": 1.0842021724855044e-19,
+  "max_domain_error_m3": 3.1008023314407817e-19,
+  "interface_m3_s": 2.9202070720314027e-15,
+  "pressure_transfer_Pa": 1.8189894035458565e-12,
+  "pressure_law_mmHg": 3.296918293926865e-12,
+  "branch_law_mL_s": 0.0,
+  "max_scaled_change": 0.19128870324314473,
+  "worst_channel": "d0_q_1",
+  "worst_phase_s": 0.12,
+  "sha256": {
+    "periodic_previous.csv": "04fc11e8bfc7938bb57fb9dd8ff7bb4a4d959479bc74b5b8bd551c00a67438cb",
+    "periodic_next.csv": "c20bbfe6891130d4f1df1017a367e99ec1dd6d8e674dbfcaebeee69d23aa61a5",
+    "periodic_metadata.json": "31d5016ffb7b9a19041bdb9f44e6d167b48ad60ca3df7bec67c200abf31460e3"
+  }
+}

@@ -40,8 +40,11 @@ void compare(const LocalStepResult& a,const LocalStepResult& b){
         require(x.final.pc==y.final.pc&&x.final.q==y.final.q&&x.storageChange==y.storageChange&&x.distalVolume==y.distalVolume,"cache changed dynamic load");
     }
 }
-void run(bool vein,bool parallel){
-    CoupledNetwork ref(config(vein,false,false)),cached(config(vein,true,parallel));
+void run(bool vein,bool parallel,const char* reconstruction="mc"){
+    auto base=config(vein,false,false),reuse=config(vein,true,parallel);
+    for(auto v:base["network"])v["reconstruction"]=reconstruction;
+    for(auto v:reuse["network"])v["reconstruction"]=reconstruction;
+    CoupledNetwork ref(base),cached(reuse);
     const double p=vein?60.:10000.;
     std::vector<Outlet> loads{{{2e8,1e9,1e-9,p},p,0.},{{0.,1e9,0.,p},p,0.}};
     auto other=loads;std::size_t solves=0,hits=0;
@@ -69,9 +72,9 @@ void run(bool vein,bool parallel){
 }
 }
 int main()try{
-    run(false,false);run(true,false);
+    run(false,false);run(true,false);run(false,false,"characteristic_csl");
 #ifdef _OPENMP
-    run(false,true);run(true,true);
+    run(false,true);run(true,true);run(false,true,"characteristic_csl");
 #endif
     return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

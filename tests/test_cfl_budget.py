@@ -191,7 +191,9 @@ class ResidualRegistryTests(unittest.TestCase):
             slot = reserve_run(root, identity, root/'one')
             rec = json.loads((slot/'reservation.json').read_text())
             self.assertEqual(rec['identity'], identity)
-            self.assertEqual(rec['output_dir'], str(root/'one'))
+            # The registry stores canonical paths. On macOS /var is a
+            # symlink to /private/var, including for temporary directories.
+            self.assertEqual(rec['output_dir'], str((root/'one').resolve()))
             with self.assertRaises(ValueError):
                 reserve_run(root, identity, root/'two')
             finish_run(slot, {'status': 'native_failed', 'native_exit': 7})

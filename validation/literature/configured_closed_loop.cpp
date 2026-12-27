@@ -2,6 +2,7 @@
 // Both physical kernels run; every accepted exchange is written for external audit.
 #include <eoncardio1d/RK4Coupling.hpp>
 #include <eoncardio1d/CycleMonitor.hpp>
+#include <eoncardio1d/TimeGrid.hpp>
 #include <yaml-cpp/yaml.h>
 #include <filesystem>
 #include <fstream>
@@ -27,6 +28,10 @@ int main(int argc,char** argv) try {
     auto c=eon::cardio::load_config(root/setup["zero_d"].as<std::string>());
     const double period=60./c.hr,cap=setup["max_macro_dt_s"].as<double>(),
         cap0=setup["max_0d_dt_s"].as<double>();
+    PressureInterface solver;
+    const auto method=setup["interface_solver"] ? setup["interface_solver"].as<std::string>() : "newton";
+    if(method=="broyden") solver.method=PressureMethod::broyden;
+    else if(method!="newton") throw std::invalid_argument("expected newton or broyden interface solver");
     const int phases=setup["phases"].as<int>(),cycles=smoke?1:setup["max_cycles"].as<int>();
     if(!std::isfinite(period)||period<=0||!std::isfinite(cap)||cap<=0||
        !std::isfinite(cap0)||cap0<=0||phases<20||phases>1000||cycles<1||cycles>200)
@@ -71,7 +76,7 @@ int main(int argc,char** argv) try {
     std::ofstream step(output/"steps.csv"),phase(output/"phases.csv"),scale(output/"scales.csv"),status(output/"cycles.csv");
     if(!step||!phase||!scale||!status)throw std::runtime_error("evidence open failed");
     for(auto* f:{&step,&phase,&scale,&status})*f<<std::setprecision(17);
-    step<<"t0,t1,dt,v1_before,v1_after,v0_before,v0_after,rejected";
+    step<<"t0,t1,dt,v1_before,v1_after,v0_before,v0_after,rejected,n1,n0,iterations,evaluations,jacobians,backtracks,reused,fallback";
     for(const auto& p:one.ports())step<<",p_"<<p.node<<",dv1_"<<p.node<<",dv0_"<<p.node<<",w1_"<<p.node<<",w0_"<<p.node;
     step<<'\n';
     phase<<"cycle,phase,t";
@@ -83,16 +88,19 @@ int main(int argc,char** argv) try {
     for(double p:guess)ps.push_back(std::max(1000.,std::abs(p)));
     bool converged=false;std::size_t completed=0,accepted=0,phaseIndex=0;
     for(int cidx=0;cidx<cycles&&!converged;++cidx)for(int j=1;j<=phases;++j){
+        if(j==1) solver.reset(); // independent finite-difference start each beat
         const double target=monitor.nextTime();
         while(one.time()<target){
-            const double t=one.time(),remaining=target-t,limit=std::min(cap,1.2*one.maxDt());
-            const double eps=8*std::numeric_limits<double>::epsilon()*std::max(std::abs(t),std::abs(target));
-            const double dt=remaining<=limit+eps?remaining:limit;
+            const double t=one.time();
+            const double dt=stepToPhase(t,target,std::min(cap,1.2*one.maxDt()));
             const auto res=advancePressureClosedLoopAdaptive(one,zero,dt,guess,ps,qs,
-                RetryPolicy{std::min(1e-12,dt),.5,20},.5,1e-9,1e-12);
+                RetryPolicy{std::min(1e-12,dt),.5,20},.5,1e-9,1e-12,&solver);
             const auto& a=res.result.distributed;const auto& b=res.result.lumped;
             guess=res.result.nonlinear.x;
-            step<<t<<','<<one.time()<<','<<res.acceptedDt<<','<<a.volumeBefore<<','<<a.volumeAfter<<','<<b.volumeBefore<<','<<b.volumeAfter<<','<<res.rejectedAttempts;
+            step<<t<<','<<one.time()<<','<<res.acceptedDt<<','<<a.volumeBefore<<','<<a.volumeAfter<<','<<b.volumeBefore<<','<<b.volumeAfter<<','<<res.rejectedAttempts
+                <<','<<a.substeps<<','<<b.substeps<<','<<res.result.nonlinear.iterations
+                <<','<<solver.stats.evaluations<<','<<solver.stats.jacobians<<','<<solver.stats.backtracks
+                <<','<<solver.stats.reused<<','<<solver.stats.fallbackNewton;
             for(std::size_t k=0;k<guess.size();++k)step<<','<<guess[k]<<','<<a.ports[k].outwardVolume<<','<<b.portInwardVolume[k]<<','<<a.ports[k].outwardPressureWork<<','<<b.portInwardPressureWork[k];
             step<<'\n';
             if(++accepted>3000000||one.time()!=zero.time()||std::abs(one.volume()+zero.volume()-initial)>1e-10)

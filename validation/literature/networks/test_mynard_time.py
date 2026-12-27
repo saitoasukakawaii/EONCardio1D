@@ -43,7 +43,7 @@ def check_case(folder, fig, exe):
 
         np.testing.assert_allclose(stored(alt) - stored(base), 120.0, atol=1.0e-9)
 
-        def run(path, mode="table", ok=False):
+        def run(path, mode="erratum", ok=False):
             res = subprocess.run(
                 [exe.resolve(), path, root / "raw", "2", "3200", "0", "1", mode],
                 capture_output=True,

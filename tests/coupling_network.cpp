@@ -174,8 +174,106 @@ void arterialInitialAndTerminal() {
     try{CoupledNetwork bad(cfg);}catch(const std::invalid_argument&){fail=true;}
     check(fail,"nonpositive arterial tube-law branch accepted");
 }
+void fixedFieldReconstruction(bool balanced,const char* reconstruction,bool vein=false,
+                              bool kv=false,bool gradient=false) {
+    auto cfg=config(vein);
+    auto v=cfg["network"][0];
+    constexpr std::size_t cells=10;
+    v["M"]=cells;
+    if(balanced) {
+        v.remove("R0");v["Rp"]=.003;v["Rd"]=.0028;
+        v["wellBalancedArtery"]=true;
+    }
+    if(reconstruction)v["reconstruction"]=reconstruction;
+    if(kv){
+        if(gradient) v["viscoelastic_boundary"]="interior_gradient";
+        else cfg["solver"]["couplingElasticViscoPorts"]=true;
+        v["viscoelastic_model"]="kelvin_voigt";
+        v["phi_visco"]=3000.;
+    }
+    CoupledNetwork net(cfg);
+    check(net.supportsFixedFields(),"fixed-field reconstruction unexpectedly disabled");
+    const double h=.4*net.maxDt(),base=vein?60.:10000.,load=vein?.1:300.;
+    const auto initial=net.committedCellState();
+    const auto rest=net.fixedFieldStep(h,initial,{base,base},Vector(2*cells),Vector(2),.8);
+    for(std::size_t j=0;j<cells;++j)
+        check(std::abs(rest.state[j]-initial[j])<1e-16&&std::abs(rest.state[cells+j])<1e-14,
+              "fixed fields disturbed stationary pressure balance");
+
+    // Perturb the entire driving history. Both sides of the difference
+    // use native FV steps, independently of fixedFieldStep's shadow.
+    const auto commands=[&](double perturbation){
+        return std::array{PortCommand{1,Control::pressure,base+load*(1.+perturbation)},
+                          PortCommand{2,Control::pressure,base-load*(.2+.3*perturbation)}};
+    };
+    constexpr double eps=1e-4;
+    CoupledNetwork plus(cfg),minus(cfg);
+    for(int k=0;k<6;++k){
+        net.trialStep(h,commands(0.));net.commit();
+        plus.trialStep(h,commands(eps));plus.commit();
+        minus.trialStep(h,commands(-eps));minus.commit();
+    }
+    const auto before=net.checkpointCommitted();
+    auto difference=[&]{
+        auto dx=plus.committedCellState();const auto lo=minus.committedCellState();
+        for(std::size_t i=0;i<dx.size();++i)dx[i]=(dx[i]-lo[i])/(2.*eps);
+        return dx;
+    };
+    const auto cmd=commands(0.);
+    const Vector pressure{cmd[0].value,cmd[1].value};
+    const auto map=net.fixedFieldStep(h,net.committedCellState(),pressure,difference(),{load,-.3*load},.8);
+    const auto upper=plus.trialStep(h,commands(eps)),lower=minus.trialStep(h,commands(-eps));
+    plus.commit();minus.commit();
+    const auto fd=difference();
+    const auto trial=net.trialStep(h,cmd);
+    const auto fields=net.trialFields().front();
+    for(std::size_t j=0;j<cells;++j){
+        check(std::abs(map.state[j]-fields.area[j])<1e-16&&
+              std::abs(map.state[cells+j]-fields.flow[j])<1e-15,"fixed-field/native state mismatch");
+    }
+    for(std::size_t j=0;j<fd.size();++j)
+        check(std::abs(map.stateDirection[j]-fd[j])<1e-14+1e-5*std::abs(fd[j]),
+              "fixed-field state direction differs from native finite differences");
+    for(std::size_t j=0;j<2;++j){
+        const auto dv=(upper.ports[j].outwardVolume-lower.ports[j].outwardVolume)/(2.*eps);
+        check(std::abs(map.outwardVolume[j]-trial.ports[j].outwardVolume)<1e-18&&
+              std::abs(map.outwardVolumeDirection[j]-dv)<1e-18+1e-5*std::abs(dv),
+              "fixed-field boundary volume or direction mismatch");
+    }
+    net.rollback();
+    // Hold the predecessor fixed and propagate the first pressure
+    // perturbation through the second substep's reconstructed slopes.
+    const auto window=net.trialWindowLinearized(3.*h,cmd,.8);
+    check(window.substeps==2&&window.outwardVolumeJacobian.size()==2,"missing two-step pressure tangent");
+    const auto hi=net.trialWindow(3.*h,commands(eps),.8),lo=net.trialWindow(3.*h,commands(-eps),.8);
+    for(std::size_t j=0;j<2;++j){
+        const auto& row=window.outwardVolumeJacobian[j];
+        const double dv=(hi.ports[j].outwardVolume-lo.ports[j].outwardVolume)/(2.*eps);
+        check(std::abs(load*(row[0]-.3*row[1])-dv)<1e-18+1e-5*std::abs(dv),
+              "window pressure derivative differs from native finite differences");
+    }
+    net.rollback();
+    auto invalid=map.state;invalid[0]*=1.01;
+    bool rejected=false;
+    try{net.acceptFixedFieldStep(h,invalid,pressure,.8);}catch(const std::runtime_error&){rejected=true;}
+    check(rejected&&!net.hasTrial()&&net.checkpointCommitted()==before,"fixed-field failure did not roll back");
+    net.acceptFixedFieldStep(h,map.state,pressure,.8);
+    check(!net.hasTrial()&&net.committedCellState()==map.state,"fixed-field acceptance lost solved state");
+}
 int main() try { arterialInitialAndTerminal(); transactions(false); transactions(true); implicitRCR();
     macroTransactions(false,false,false); macroTransactions(true,false,false);
     macroTransactions(false,true,false); macroTransactions(false,false,true); parallelComparison();
+    // The optional factored HLL algebra build has no fixed-field API.
+    if(CoupledNetwork(config()).supportsFixedFields()){
+        fixedFieldReconstruction(true,nullptr);
+        for(bool balanced:{false,true}) {
+            fixedFieldReconstruction(balanced,"mc");
+            fixedFieldReconstruction(balanced,"characteristic_csl");
+        }
+        fixedFieldReconstruction(true,"mc",false,true);
+        fixedFieldReconstruction(true,"mc",false,true,true);
+        fixedFieldReconstruction(false,nullptr,true); // venous default is MC
+        fixedFieldReconstruction(false,"characteristic_csl",true);
+    }
     std::cout<<"coupled network checks passed\n"; return 0;
 } catch(const std::exception& e) { std::cerr<<e.what()<<'\n'; return 1; }

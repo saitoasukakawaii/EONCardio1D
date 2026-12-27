@@ -25,6 +25,7 @@ Set-Location examples/cuda
 
 * `EONCARDIO1D_ENABLE_CUDA` 缺省为 `OFF`。只构建 CPU 时无需 CUDA Toolkit，CUDA 构建选择 CPU 时也不会初始化设备。
 * 显式选择 CUDA 后，如果程序未编入 CUDA、没有可见设备或运行时出错，程序会报错并以非零状态退出。可用 `CUDA_VISIBLE_DEVICES` 选择可见设备，单个求解器实例使用一张卡。
+* CUDA 仅支持 `solver.scheme: legacy`。特征重构 `characteristic_csl`、Womersley 和 Kelvin–Voigt 模型需要 `solver.backend: cpu`。显式选择不兼容的后端时程序会报错。
 * 本例关闭需要 Fortran 和 FFTW 的旧周期结构树。此次验证未覆盖该模块及 ADIOS2。文本输出沿用原有的暂存和发布流程。
 
 ## 55 支血管与 0D 心脏
@@ -53,6 +54,7 @@ Completed 152950 steps at t=10
 
 * 适用于 `legacy` 普通弹性动脉、一个 LIANG2009 或 LIANG2014 心脏入口、普通二分叉和全部 WK3 出口，支持固定与自适应步长、Superbee 与 MC 限制器。拓扑由节点及管端映射确定，计算核不依赖特定的血管标签和编号。
 * 需要主机逐步处理的工况沿用下方混合路径，例如黏弹性、压力平衡、静脉、袖带、`trackC0D`、特殊节点、调参、预加压及其他边界。实际可用的组合还受原模型输入检查约束。ADIOS2 构建不启用心脏常驻路径。若单个采样暂存区超过 32 MiB，也在起步前选择混合路径。
+* 当 WK3 使用 `wk3_integration: exponential_mean`，或请求端面场 `Pface`、`Qface`、`Aface`、周期末采样 `output_cycle_end` 或逐周期诊断 `cycle_diagnostics` 时，程序自动采用混合路径。周期诊断在每个周期末同步全场以核算体积。
 * 在 YAML 的 `solver` 中设置 `cudaHeartTree: false` 可强制使用原混合路径。文本输出构建会显示 `CUDA heart path: hybrid`。已经开始的 GPU 计算出现 CFL、非有限值、边界迭代或设备错误时会终止并报告错误，暂存结果不会替换上一次成功输出。
 
 ### 计算与传输

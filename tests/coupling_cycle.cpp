@@ -1,8 +1,43 @@
 #include "eoncardio1d/CycleMonitor.hpp"
+#include "eoncardio1d/TimeGrid.hpp"
 #include <iostream>
 using namespace eon::cardio1d;
 void check(bool x,const char* m){if(!x)throw std::runtime_error(m);}
+void stepGrid(){
+    CycleMonitor phases(0.,.8,40,{1.},.01);
+    double t=0.;
+    std::size_t steps=0;
+    for(int sample=0;sample<80*40;++sample){
+        const double target=phases.nextTime();
+        while(t<target){
+            const double h=stepToPhase(t,target,.0002);
+            check(std::abs(h-.0002)<2.e-14,"uneven macro-step or roundoff tail");
+            check(windowSubsteps(t,t+h,.00004)==5,"RK4 count changed with absolute clock");
+            t+=h;
+            ++steps;
+        }
+        phases.observe(t,{1.});
+    }
+    check(steps==320000 && t==64.,"phase endpoint drift");
+    check(windowSubsteps(0.,1.,.125)==8,"integral subdivision");
+    check(windowSubsteps(0.,1.+1.e-10,.125)==9,"overlong step accepted");
+    check(windowSubsteps(17.,17.01,.003)==4,"fractional subdivision");
+    t=17.;
+    for(int j=0;j<4;++j){
+        const auto h=stepToPhase(t,17.01,.003);
+        check(std::abs(h-.0025)<5.e-15,"fractional phase step");
+        t+=h;
+    }
+    check(t==17.01,"missed fractional endpoint");
+    bool failed=false;
+    try{(void)windowSubsteps(0.,1.,.1,9);}catch(const std::runtime_error&){failed=true;}
+    check(failed,"substep budget bypassed");
+    failed=false;
+    try{(void)stepToPhase(1.,2.,1.e-22);}catch(const std::runtime_error&){failed=true;}
+    check(failed,"unrepresentable step accepted");
+}
 int main() try {
+    stepGrid();
     CycleMonitor m(0.,.8,4,Vector{1.,1e-6},.01,3,2);
     auto beat=[&](double offset,double spike){
         std::optional<CycleStatus> status;
