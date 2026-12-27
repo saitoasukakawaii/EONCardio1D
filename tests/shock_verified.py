@@ -1,6 +1,7 @@
 """CLI verification of unsplit drag, fitted shocks and high-order closed ports."""
 import csv
 import math
+import re
 from shock_extended import (area, audit_entropy, balance, check, cycle, fixture,
                             lineage, network, orders, rows, run, self_errors, simulate)
 
@@ -17,6 +18,23 @@ def field(y):
     return [[c['A']-area(int(c['vessel']), c['x']) for c in y], [c['Q'] for c in y]]
 
 
+def check_drag_input(stored, generated):
+    # libm rounding in sin(pi*x)**6 affects the quadrature values. Only A
+    # and Q in the generated initial cells can differ by a few binary64 ulps.
+    a, b = stored.splitlines(), generated.splitlines()
+    check(len(a) == len(b), 'drag input line count')
+    cell = re.compile(r'      - \{from: (\d+), A: ([\d.eE+-]+), Q: ([\d.eE+-]+)\}')
+    for number, (left, right) in enumerate(zip(a, b), 1):
+        if left == right:
+            continue
+        x, y = cell.fullmatch(left), cell.fullmatch(right)
+        check(x and y and x[1] == y[1], f'drag input line {number}: {left} vs {right}')
+        for key, i, ulps in [('A', 2, 8), ('Q', 3, 16)]:
+            value, expected = float(x[i]), float(y[i])
+            check(math.isfinite(value) and abs(value - expected) <= ulps * math.ulp(value),
+                  f'drag input line {number}: {key}={value} vs {expected}')
+
+
 def drag():
     def audit(root, s, cells):
         audit_entropy(root, s, cells)
@@ -28,8 +46,8 @@ def drag():
         check(initial >= final+loss-1.e-14 and final > 0, 'net energy')
         print('initial, final and drag [J]', initial, final, loss)
 
-    check(fixture('drag-tree').replace('results-drag-tree','results-smooth-tree').splitlines() ==
-          drag_case(50,ledger=True).splitlines(), 'drag input')
+    check_drag_input(fixture('drag-tree').replace('results-drag-tree', 'results-smooth-tree'),
+                     drag_case(50, ledger=True))
     simulate('drag-tree', audit=audit)
     for scheme in ('cell_entropy_rk4','cell_entropy_drag4'):
         fields = []
