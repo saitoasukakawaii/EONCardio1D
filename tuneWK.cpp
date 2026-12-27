@@ -168,6 +168,7 @@ int validateColdStart(const YAML::Node& config, TimeInfo clock, bool fixed,
     VesselPlan plan(config);
     const auto& view = plan.view();
     initialOutlet(net, plan.data(), nodes, clock);
+    plan.beginDeviceWindow(fixed, clock.CFL);
     clock.step = 0;
     clock.cycle = 0;
     clock.tstart = 0.0;

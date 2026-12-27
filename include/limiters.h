@@ -13,14 +13,20 @@
 //----------------------------------------------------------------------
 
 #pragma once
+#include "DeviceMath.h"
 #include <cmath>
 #include <climits>
 #include <algorithm>
 
 // Symmetric monotonized-central increment (same units as the input differences).
-inline double mcIncrement(double left,double right) {
+EON1D_HD inline double mcIncrement(double left,double right) {
+#ifdef __CUDA_ARCH__
+    if(left>0.&&right>0.)return fmin(2.*left,fmin(0.5*(left+right),2.*right));
+    if(left<0.&&right<0.)return fmax(2.*left,fmax(0.5*(left+right),2.*right));
+#else
     if(left>0.&&right>0.)return std::min({2.*left,0.5*(left+right),2.*right});
     if(left<0.&&right<0.)return std::max({2.*left,0.5*(left+right),2.*right});
+#endif
     return 0.;
 }
 
@@ -40,12 +46,12 @@ inline double xi_L(double r)
 	return 2.0 * r / (1 - kappaMUSCL + (1 + kappaMUSCL) * r);
 }
 
-inline double xi_R(double r)
+EON1D_HD inline double xi_R(double r)
 {
 	return 2.0 / (1 - kappaMUSCL + (1 + kappaMUSCL) * r);
 }
 
-inline double superbee(double r)
+EON1D_HD inline double superbee(double r)
 {
 	if(r <= 0)
 		return 0;
@@ -55,8 +61,9 @@ inline double superbee(double r)
 		return 1;
 	else
 	{
-		double ret = std::min(r, 2.0);
-		return std::min(ret, xi_R(r));
+		const double ret = 2.0 < r ? 2.0 : r;
+		const double limit = xi_R(r);
+		return limit < ret ? limit : ret;
 	}	
 }
 inline double minmod(double r)

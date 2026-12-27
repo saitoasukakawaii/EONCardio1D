@@ -935,7 +935,7 @@ void Artery::reconstructCellBoundaryValue(std::span<const double> Q,
     #ifdef USE_TRANSPORT
         dPsi[0] = 0; dPsi[M] = 0;
     #endif
-#if defined(_OPENMP)
+#if defined(_OPENMP) && _OPENMP >= 201307
 #pragma omp simd
 #endif
     for(size_t i=0;i<M-1;++i){
@@ -945,7 +945,7 @@ void Artery::reconstructCellBoundaryValue(std::span<const double> Q,
         dPsi[i+1] = Psi[i+1] - Psi[i];
         #endif
     }
-#if defined(_OPENMP)
+#if defined(_OPENMP) && _OPENMP >= 201307
 #pragma omp simd
 #endif
     for(size_t i=0;i<M;++i){
@@ -971,7 +971,7 @@ void Artery::reconstructCellBoundaryValue(std::span<const double> Q,
     //     else
     //         rQ[i] = dQ[i] / dQ[i+1];
     // }
-#if defined(_OPENMP)
+#if defined(_OPENMP) && _OPENMP >= 201307
 #pragma omp simd
 #endif
     for(size_t i=0;i<M;++i){
@@ -988,7 +988,7 @@ void Artery::reconstructCellBoundaryValue(std::span<const double> Q,
     //     phirPsi[i] = minmod(rPsi[i]);
     //     #endif
     // }
-#if defined(_OPENMP)
+#if defined(_OPENMP) && _OPENMP >= 201307
 #pragma omp simd
 #endif
     for(size_t i=0;i<M;++i){
@@ -1014,7 +1014,7 @@ void Artery::reconstructCellBoundaryValue(std::span<const double> Q,
             deltaQ[i]=deltaQdeltaXl[i]=deltaQdeltaXr[i]=q;
         }
     }
-#if defined(_OPENMP)
+#if defined(_OPENMP) && _OPENMP >= 201307
 #pragma omp simd
 #endif
     for(size_t i=0;i<M;++i){
@@ -1068,7 +1068,7 @@ void Artery::reconstructCellBoundaryValue(std::span<const double> Q,
         }
     } else {
         // MUSCL-hancock reconstruct
-#if defined(_OPENMP)
+#if defined(_OPENMP) && _OPENMP >= 201307
 #pragma omp simd
 #endif
         for(size_t i=0;i<M;++i){
@@ -1130,7 +1130,7 @@ void Artery::RHS(std::span<const double> Q,
             else if constexpr (venous) return q*q/a + vein::phi(a, a0, k, density);
             else return q*q/a + arterialPhi(a, a0, k, density);
         };
-#if defined(_OPENMP) && defined(HREATS_HLL_SIMD) && !defined(USE_TRANSPORT)
+#if defined(_OPENMP) && _OPENMP >= 201307 && defined(HREATS_HLL_SIMD) && !defined(USE_TRANSPORT)
 #pragma omp simd
 #endif
         for (int i = 1; i < M; ++i) {
@@ -1273,7 +1273,7 @@ void Artery::RHS(std::span<const double> Q,
     }
 
     // source term
-#if defined(_OPENMP)
+#if defined(_OPENMP) && _OPENMP >= 201307
 #pragma omp simd
 #endif
  for(size_t i=0;i<M;++i){
@@ -1289,7 +1289,7 @@ void Artery::RHS(std::span<const double> Q,
     #endif 
 }
 
-#if defined(_OPENMP)
+#if defined(_OPENMP) && _OPENMP >= 201307
 #pragma omp simd
 #endif
  for(size_t i=0;i<M;++i){
@@ -1431,7 +1431,7 @@ void Artery::solverEuler(double dt, Workspace::Euler& work,
         if (!(a>0. && a/A0[i]<cuff.wall.limit()))
             throw std::domain_error(name+": cuff area outside wall domain at cell "+std::to_string(i));
     }
-#if defined(_OPENMP)
+#if defined(_OPENMP) && _OPENMP >= 201307
 #pragma omp simd
 #endif
     for(size_t i=0;i<M;++i){
@@ -1453,7 +1453,7 @@ void Artery::solverEuler(double dt, Workspace::Euler& work,
     #endif
     double maxSpeed = 0.0;
     int firstBad = M;
-#if defined(_OPENMP)
+#if defined(_OPENMP) && _OPENMP >= 201307
 #pragma omp simd reduction(max:maxSpeed) reduction(min:firstBad)
 #endif
     for (int i = 0; i < M; ++i) {
@@ -1475,7 +1475,7 @@ void Artery::solverEuler(double dt, Workspace::Euler& work,
 
 // Sample before the next dataToOld(), while previousArea is still the previous step.
 void Artery::sampleDerived(double dt) {
-#ifdef _OPENMP
+#if defined(_OPENMP) && _OPENMP >= 201307
 #pragma omp simd
 #endif
     for (int i = 0; i < M; ++i) {

@@ -1,4 +1,5 @@
 """Run the ordinary (non-transport) executable in isolated working directories."""
+import argparse
 import csv
 import math
 import os
@@ -14,6 +15,9 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 EXE = ROOT / "build/HREATS-TFBLAB"
+BACKEND = None
+LEGACY_SST = True
+CASE_TIMEOUT = 180
 
 
 class Regression(unittest.TestCase):
@@ -36,7 +40,10 @@ class Regression(unittest.TestCase):
         old_yaml = {p.name: p.read_bytes() for p in work.glob("*_new.yaml")}
         with (work / "run.log").open("w") as log:
             result = subprocess.run(
-                [EXE, "-i", "case.yaml"], cwd=work, timeout=180, text=True,
+                [EXE, "-i", "case.yaml"] + (["--backend", BACKEND] if BACKEND else []),
+                # A native Windows diagnostic can contain an ANSI path even
+                # when the Python test runner is in UTF-8 mode.
+                cwd=work, timeout=CASE_TIMEOUT, text=True, errors="backslashreplace",
                 env={**os.environ, "OMP_NUM_THREADS": "2",
                      "OMP_THREAD_LIMIT": str(thread_limit), "OMP_DYNAMIC": "FALSE"},
                 stdout=log, stderr=subprocess.PIPE, check=False,
@@ -48,6 +55,8 @@ class Regression(unittest.TestCase):
             self.assertEqual(old_yaml, {p.name: p.read_bytes() for p in work.glob("*_new.yaml")})
         else:
             self.assertEqual(result.returncode, 0, result.stderr)
+            if BACKEND:
+                self.assertIn(f"Backend: {BACKEND}", (work / "run.log").read_text())
         return cfg, work
 
     def test_vein_pulse(self):
@@ -461,6 +470,8 @@ class Regression(unittest.TestCase):
                               lambda cfg: cfg["tuneWindKessel"].update(update), message)
 
     def test_tree_clock(self):
+        if not LEGACY_SST:
+            self.skipTest("built with EON_LEGACY_SST=OFF")
         cfg, work = self.run_case("cca_ST/cca.yaml")
         solver = cfg["solver"]
         path, = (work / "results").glob("*_pL.dat")
@@ -484,4 +495,15 @@ class Regression(unittest.TestCase):
 if __name__ == "__main__":
     if len(sys.argv) > 1 and not sys.argv[1].startswith("-"):
         EXE = Path(sys.argv.pop(1)).resolve()
-    unittest.main()
+    parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+    parser.add_argument("--backend", choices=("cpu", "cuda"))
+    parser.add_argument("--no-legacy-sst", action="store_true")
+    parser.add_argument("--timeout", type=int, default=CASE_TIMEOUT,
+                        help="per-simulation timeout in seconds for long tuning runs")
+    options, rest = parser.parse_known_args()
+    if options.timeout <= 0:
+        parser.error("--timeout must be positive")
+    CASE_TIMEOUT = options.timeout
+    BACKEND = options.backend
+    LEGACY_SST = not options.no_legacy_sst
+    unittest.main(argv=[sys.argv[0], *rest])

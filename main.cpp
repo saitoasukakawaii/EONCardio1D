@@ -21,6 +21,9 @@
 /****************************************************************************/
 #include <algorithm>
 #include <chrono>
+#include <charconv>
+#include <cstdlib>
+#include <cstring>
 #include <climits>
 #include <cmath>
 #include <cstdint>
@@ -109,7 +112,19 @@ void configureThreads(const YAML::Node& config, int vesselCount) {
 
 #ifdef _OPENMP
     const int threads = setting ? requested : omp_get_max_threads();
-    const int limit = std::min({threads, vesselCount, omp_get_thread_limit()});
+    int limit = std::min(threads, vesselCount);
+#if _OPENMP >= 200805
+    limit = std::min(limit, omp_get_thread_limit());
+#else
+    // MSVC's OpenMP 2 runtime has no omp_get_thread_limit().
+    if (const char* value = std::getenv("OMP_THREAD_LIMIT")) {
+        int bound = 0;
+        const auto end = value + std::strlen(value);
+        const auto parsed = std::from_chars(value, end, bound);
+        if (parsed.ec == std::errc{} && parsed.ptr == end && bound > 0)
+            limit = std::min(limit, bound);
+    }
+#endif
     if (setting) omp_set_dynamic(0);
     omp_set_num_threads(limit);
     std::cout << "OpenMP threads: requested=" << threads
@@ -131,6 +146,7 @@ int main(int argc, char *argv[]) try {
     // create a cmd parser
     cmdline::parser cmdlineParser;
     cmdlineParser.add<std::string>("input", 'i', "configuration file for input", false, "input/cca.yaml");
+    cmdlineParser.add<std::string>("backend", 0, "override solver.backend (cpu or cuda)", false, "cpu");
 
     cmdlineParser.add("verbose", '\0', "verbose to print more log");
     cmdlineParser.add("help", 0, "print this message");
@@ -172,6 +188,8 @@ int main(int argc, char *argv[]) try {
     const auto solverConfig = config["solver"];
     const auto network = config["network"];
     if (!solverConfig.IsMap()) throw std::invalid_argument("Expected solver mapping");
+    if (cmdlineParser.exist("backend"))
+        config["solver"]["backend"] = cmdlineParser.get<std::string>("backend");
     TimeInfo timeInfo = readTimeInfo(solverConfig);
     const int lenNetWork = validateNetwork(network);
     if (config["venousValves"]) throw std::invalid_argument("venousValves require the CoupledNetwork library driver");
@@ -219,6 +237,10 @@ int main(int argc, char *argv[]) try {
         throw std::invalid_argument("Invalid vessel configuration");
 
     VesselPlan plan(config);
+    if (plan.accelerator())
+        std::cout << "Backend: cuda (" << plan.accelerator()->description() << ")\n";
+    else
+        std::cout << "Backend: cpu\n";
     const auto& view = plan.view();
     auto** artery = plan.data();
     eon::cardio1d::CuffDriver cuff(config,view);
@@ -242,6 +264,7 @@ int main(int argc, char *argv[]) try {
 #else
     const std::filesystem::path results(dirName);
 #endif
+    plan.beginDeviceWindow(option.fixDt, timeInfo.CFL);
     if (option.tuneWK)
         tuneWK(config, artery, NetNodeLists, timeInfo, plan, logs);
 
@@ -277,6 +300,21 @@ int main(int argc, char *argv[]) try {
         heart0D->initialOutput();
     }
 
+#ifndef USE_ADIOS2
+    if (heart0D && plan.accelerator()) {
+        const bool eligible = testCase == "default" && !option.Pressurization &&
+            !option.useSST && !option.tuneWK && !cuff.enabled() && !junctions.enabled() &&
+            configValue(solverConfig, "cudaHeartTree", true, "solver");
+        const bool finished = eligible && plan.runDeviceHeart(NetNodeLists, *heart0D, timeInfo,
+            option.fixDt, [&](bool sample) {
+                if ((timeInfo.step-1) % 1000 == 0)
+                    std::cout << "current dt is: " << timeInfo.dt << ", time: " << timeInfo.tstart << "\n";
+                if (sample) output.sample(view, timeInfo);
+                heart0D->printHeart(timeInfo.tstart);
+            });
+        if (!finished) std::cout << "CUDA heart path: hybrid\n";
+    }
+#endif
     const bool ordinary = !option.parameterModel && testCase == "default";
     while (timeInfo.cycle < timeInfo.cycles) {
         const bool complete = plan.advanceClock(timeInfo, option.fixDt);
@@ -322,9 +360,12 @@ int main(int argc, char *argv[]) try {
                 cuff.beginWindow(*monitor);
             }
         }
+        const bool sample = timeInfo.cycle >= timeInfo.outputCycles && timeInfo.step % timeInfo.outputNstep == 0;
+        // The compliance path already refreshes A and c after every update.
+        if (sample) plan.sampleOutput();
         if (complete && timeInfo.cycle < timeInfo.cycles && view.front()->trackC0D)
             for (auto* v : view) v->updateC0D();
-        if (timeInfo.cycle >= timeInfo.outputCycles && timeInfo.step % timeInfo.outputNstep == 0) {
+        if (sample) {
             if (cuff.enabled())
                 cuffLog << timeInfo.tstart << ',' << cuff.protocol().command(timeInfo.tstart)
                         << ',' << cuffPressure << ',' << cuff.displacement() << ',' << maxCuffResidual << '\n';

@@ -1,0 +1,5 @@
+CUDA heart path: resident, 27 bifurcations, 28 WK3, 64 steps per graph
+Heart tree: steps=152950 t=10 samples=152950 cell observations=1134124250
+Max errors: A=6.8445683149e-16 Q=5.0724905536e-15 U=6.46683817607e-11 C=1.34896538384e-11 P=4.47878846899e-07 WSS=9.24767817878e-10 clock=1.7763568394e-15 scaled heart=1.04629638287e-11 endpoint=1.43491404671e-16 Pc=6.36646291241e-11 Z*dQ=5.77837226403e-07
+Final junction residuals: mass=3.38813178902e-21 m3/s, head=3.37507799486e-14 m2/s2
+CUDA heart tree checks passed

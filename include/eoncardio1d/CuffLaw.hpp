@@ -1,4 +1,5 @@
 #pragma once
+#include "DeviceMath.h"
 #include <eon/cuff.hpp>
 
 namespace eon::cardio1d {
@@ -8,16 +9,16 @@ namespace eon::cardio1d {
 struct CuffLaw {
     cuff::Wall wall{};
 
-    double pressure(double area, double area0) const {
+    EON1D_HD double pressure(double area, double area0) const {
         return cuff::pa_per_mmhg * wall.pressure(area/area0);
     }
-    double area(double ptm, double area0) const {
+    EON1D_HD double area(double ptm, double area0) const {
         return area0 * wall.ratio(ptm/cuff::pa_per_mmhg);
     }
-    double dpda(double area, double area0) const {
+    EON1D_HD double dpda(double area, double area0) const {
         return cuff::pa_per_mmhg * wall.derivative(area/area0)/area0;
     }
-    double speed(double area, double area0, double rho) const {
+    EON1D_HD double speed(double area, double area0, double rho) const {
         if (area <= area0) return std::sqrt(cuff::pa_per_mmhg/(rho*wall.a));
         return std::sqrt(area * dpda(area,area0)/rho);
     }
@@ -34,7 +35,7 @@ struct CuffLaw {
             (std::asin(std::sqrt(r/wall.limit())) - std::asin(std::sqrt(1./wall.limit())));
     }
     // Integral of (A/rho) dp, with the same constant at both faces.
-    double phi(double area, double area0, double rho) const {
+    EON1D_HD double phi(double area, double area0, double rho) const {
         const double r = area/area0, scale = area0*cuff::pa_per_mmhg/rho;
         if (r <= 1) return scale*(r-1.)/wall.a;
         return scale*(wall.limit()*wall.pressure(r) - (r-1.)/wall.b);

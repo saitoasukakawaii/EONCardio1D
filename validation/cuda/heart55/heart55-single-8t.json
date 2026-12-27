@@ -1,0 +1,75 @@
+[
+  {
+    "case": "heart55",
+    "cpu_threads": 8,
+    "device": "NVIDIA GeForce RTX 4060 Ti",
+    "protocol": "single",
+    "input_sha256": "bfb660ed907e859f0d17269e6c2bbc527114ce6cf97e0f34190df511ac0e99b7",
+    "fields": [
+      "A",
+      "C",
+      "P",
+      "Q",
+      "U",
+      "WSS"
+    ],
+    "graph": {
+      "forks": 27,
+      "outlets": 28,
+      "steps_per_graph": 64
+    },
+    "samples_per_probe": 299,
+    "executable_sha256": "c98ea9a4516f5b37f22e8de22c4184e83094912bdc52d2e67deedf7fcaabea87",
+    "results_sha256": {
+      "cpu": [
+        "b16cfcf872352854e64ca17dfcee08c98fec108005c35f1e2b8f6f09c46ddd8c",
+        "b16cfcf872352854e64ca17dfcee08c98fec108005c35f1e2b8f6f09c46ddd8c",
+        "b16cfcf872352854e64ca17dfcee08c98fec108005c35f1e2b8f6f09c46ddd8c",
+        "b16cfcf872352854e64ca17dfcee08c98fec108005c35f1e2b8f6f09c46ddd8c",
+        "b16cfcf872352854e64ca17dfcee08c98fec108005c35f1e2b8f6f09c46ddd8c"
+      ],
+      "cuda": [
+        "ff491073f42573eed7c5cd1febf963a9793ec3ac629034f07622ba0c07fb8f68",
+        "ff491073f42573eed7c5cd1febf963a9793ec3ac629034f07622ba0c07fb8f68",
+        "ff491073f42573eed7c5cd1febf963a9793ec3ac629034f07622ba0c07fb8f68",
+        "ff491073f42573eed7c5cd1febf963a9793ec3ac629034f07622ba0c07fb8f68",
+        "ff491073f42573eed7c5cd1febf963a9793ec3ac629034f07622ba0c07fb8f68"
+      ]
+    },
+    "vessels": 55,
+    "cells": 7415,
+    "steps": 15299,
+    "final_time_s": 1.0,
+    "times_s": {
+      "cpu": [
+        6.136929700005567,
+        6.51106359998812,
+        5.90549789997749,
+        6.221703699993668,
+        5.819068899989361
+      ],
+      "cuda": [
+        1.5676683000056073,
+        1.5728416999918409,
+        1.4603509999869857,
+        1.316891799971927,
+        1.250127799983602
+      ]
+    },
+    "median_s": {
+      "cpu": 6.136929700005567,
+      "cuda": 1.4603509999869857
+    },
+    "speedup": 4.202366211999895,
+    "max_abs_error": {
+      "time": 0.0,
+      "A": 0.0,
+      "C": 0.0,
+      "P": 4.300090949982405e-09,
+      "Q": 0.0,
+      "U": 1.000000082740371e-10,
+      "WSS": 1.000017846308765e-10
+    },
+    "max_scaled_heart_error": 1.2548496851420042e-12
+  }
+]

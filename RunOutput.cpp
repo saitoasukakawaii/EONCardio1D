@@ -1,4 +1,5 @@
 #include "RunOutput.h"
+#include <algorithm>
 #include <charconv>
 #include <exception>
 #include <limits>
@@ -12,14 +13,17 @@ fs::path RunFiles::stage(const fs::path& directory) {
     if (directory.empty()) throw std::invalid_argument("Empty outputDir");
     fs::create_directories(directory);
     const auto parent = fs::canonical(directory);
+    // Keep canonical paths for publication and cleanup. Preserve the caller's
+    // spelling for writers: with a relative outputDir, narrow file streams on
+    // Windows should not have to encode the absolute working directory.
     for (const auto& path : stages)
-        if (path.parent_path() == parent) return path;
+        if (path.parent_path() == parent) return directory / path.filename();
     std::random_device seed;
     for (int i = 0; i < 16; ++i) {
         const auto path = parent / (".artery-run-" + std::to_string(seed()));
         if (fs::create_directory(path)) {
             stages.push_back(path);
-            return path;
+            return directory / path.filename();
         }
     }
     throw std::runtime_error("Cannot create a private run directory in " + parent.string());
@@ -77,7 +81,6 @@ void RunFiles::publish() {
 namespace {
 // Sign, integral digits, decimal point and the same ten places as the legacy files.
 constexpr int precision = 10;
-constexpr std::size_t blockBytes = 16 * 1024;
 void appendFixed(std::string& dst, double value) {
     char digits[std::numeric_limits<double>::max_exponent10 + 4 + precision];
     const auto result = std::to_chars(digits, digits + sizeof(digits), value,
@@ -127,7 +130,6 @@ void VesselOutput::Channel::sample(Artery& v, std::string_view time, double dt) 
         appendFixed(buffer, value);
         buffer.push_back('\n');
     }
-    if (buffer.size() >= blockBytes) flush();
 }
 
 VesselOutput::VesselOutput(const YAML::Node& config, const std::vector<Artery*>& vessels,
@@ -155,6 +157,12 @@ VesselOutput::VesselOutput(const YAML::Node& config, const std::vector<Artery*>&
 #ifdef USE_TRANSPORT
     fields.insert("Psi");
 #endif
+    // Reduce repeated opens for short traces. Share a 32 MiB target across
+    // the selected channels, retaining the former 16 KiB block on large
+    // networks. Strings still allocate lazily on the first actual sample.
+    if (!fields.empty() && !vessels.empty())
+        blockBytes = std::clamp<std::size_t>((32u<<20)/vessels.size()/fields.size(),
+                                             16u<<10,128u<<10);
     for (size_t i = 0; i < vessels.size(); ++i) {
         channels[i].reserve(fields.size());
         for (const auto& name : fields)
@@ -162,17 +170,16 @@ VesselOutput::VesselOutput(const YAML::Node& config, const std::vector<Artery*>&
     }
 }
 
-void VesselOutput::sample(const std::vector<Artery*>& vessels, const TimeInfo& clock) {
+template<class Action>
+void VesselOutput::forEachChannel(Action action) {
     if (channels.empty() || channels.front().empty()) return;
-    std::string time;
-    appendFixed(time, clock.tstart);
     std::exception_ptr failure;
 #ifdef _OPENMP
 #pragma omp parallel for schedule(static) if(channels.size() > 1)
 #endif
-    for (size_t i = 0; i < channels.size(); ++i) {
+    for (int i = 0; i < static_cast<int>(channels.size()); ++i) {
         try {
-            for (auto& field : channels[i]) field.sample(*vessels[i], time, clock.dt);
+            for (auto& field : channels[i]) action(i,field);
         } catch (...) {
 #ifdef _OPENMP
 #pragma omp critical(artery_output_error)
@@ -185,9 +192,17 @@ void VesselOutput::sample(const std::vector<Artery*>& vessels, const TimeInfo& c
     if (failure) std::rethrow_exception(failure);
 }
 
+void VesselOutput::sample(const std::vector<Artery*>& vessels, const TimeInfo& clock) {
+    std::string time;
+    appendFixed(time, clock.tstart);
+    forEachChannel([&](int i, Channel& field) {
+        field.sample(*vessels[i],time,clock.dt);
+        if (field.buffer.size() >= blockBytes) field.flush();
+    });
+}
+
 void VesselOutput::finish() {
-    for (auto& vessel : channels)
-        for (auto& field : vessel) field.flush();
+    forEachChannel([](int, Channel& field) { field.flush(); });
 }
 #endif
 

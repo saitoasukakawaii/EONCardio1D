@@ -146,7 +146,7 @@ void Heart::dydt_heart(double t){
     {
     	B_av = 0.5*rho/(Aeff_av*Aeff_av);
     	L_av = rho*l_av/Aeff_av;
-      dydt[1] = (dp_la_lv-B_av*yRK4[1]*abs(yRK4[1]))/L_av; 
+        dydt[1] = (dp_la_lv-B_av*yRK4[1]*std::abs(yRK4[1]))/L_av;
     }
     
     dydt[2] = yRK4[1]-yRK4[4]; // Vlv=Q_{la-lv}-Q_{lv-aorta}
@@ -169,8 +169,7 @@ void Heart::dydt_heart(double t){
     {
     	B_va = 0.5*rho/(Aeff_va*Aeff_va);
     	L_va = rho*l_va/Aeff_va;
-        // dydt[4] = (dp_lv_a-B_va*y[4]*abs(y[4])-R_c*y[4])/L_va;
-      dydt[4] = (dp_lv_a-B_va*yRK4[4]*abs(yRK4[4]))/L_va;
+        dydt[4] = (dp_lv_a-B_va*yRK4[4]*std::abs(yRK4[4]))/L_va;
     }
     
 	return;

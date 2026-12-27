@@ -1,6 +1,8 @@
 #pragma once
+#include "DeviceMath.h"
 
 #include <algorithm>
+#include <cfloat>
 #include <cmath>
 #include <limits>
 
@@ -13,17 +15,17 @@ inline double stiffness(double E, double nu, double hOverR) {
 
 struct Powers {
     double expanded, collapsed; // r^10, r^(-3/2)
-    explicit Powers(double r) {
+    EON1D_HD explicit Powers(double r) {
         const double r2 = r * r;
         const double r5 = r2 * r2 * r;
         expanded = r5 * r5;
         collapsed = 1.0 / (r * std::sqrt(r));
     }
-    double psi() const { return expanded - collapsed; }
-    double slope() const { return 10.0 * expanded + 1.5 * collapsed; } // d(psi/K)/d(log r)
+    EON1D_HD double psi() const { return expanded - collapsed; }
+    EON1D_HD double slope() const { return 10.0 * expanded + 1.5 * collapsed; } // d(psi/K)/d(log r)
 };
 
-inline double pressure(double a, double a0, double k) {
+EON1D_HD inline double pressure(double a, double a0, double k) {
     return k * Powers(a/a0).psi();
 }
 
@@ -31,7 +33,7 @@ inline double dpda(double a, double a0, double k) {
     return k * Powers(a/a0).slope() / a;
 }
 
-inline double speed(double a, double a0, double k, double rho) {
+EON1D_HD inline double speed(double a, double a0, double k, double rho) {
     return std::sqrt(k / rho * Powers(a/a0).slope());
 }
 
@@ -42,16 +44,20 @@ inline double dcda(double a, double a0, double k, double rho) {
 
 // dPhi/dA = c^2 at fixed material properties. The same primitive must
 // be used on interior faces, boundaries and in the geometry source.
-inline double phi(double a, double a0, double k, double rho) {
+EON1D_HD inline double phi(double a, double a0, double k, double rho) {
     const Powers p(a/a0);
     return k / rho * a * ((10.0/11.0)*p.expanded - 3.0*p.collapsed);
 }
 
 // Invert r^10 - r^(-3/2) = transmural/K. The neglected power is in
 // (0,1] on either side of r=1, giving a tight bracket even in collapse.
-inline double ratioFromPressure(double target) {
+EON1D_HD inline double ratioFromPressure(double target) {
     if (target == 0.0) return 1.0;
+#ifdef __CUDA_ARCH__
+    if (!isfinite(target)) return nan("");
+#else
     if (!std::isfinite(target)) return std::numeric_limits<double>::quiet_NaN();
+#endif
     double lo, hi;
     if (target > 0.0) {
         lo = target <= 1.0 ? 1.0 : std::pow(target, 0.1);
@@ -67,7 +73,7 @@ inline double ratioFromPressure(double target) {
         if (f > 0.0) hi = r;
         else lo = r;
         const double d = f / p.slope();
-        if (std::abs(d) <= 4.0 * std::numeric_limits<double>::epsilon()) return r;
+        if (std::abs(d) <= 4.0 * DBL_EPSILON) return r;
         const double next = r * (1.0 - d);
         r = next > lo && next < hi ? next : 0.5*(lo + hi);
         if (r == lo || r == hi) break;

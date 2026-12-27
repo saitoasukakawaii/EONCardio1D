@@ -1740,7 +1740,7 @@ void solveOutletSST(Artery &vessel, const TimeInfo &timeInfo, int nodeIndex) {
         const int split = qLnb_1;
 
         // First contiguous segment.
-    #if defined(_OPENMP)
+    #if defined(_OPENMP) && _OPENMP >= 201307
     #pragma omp simd reduction(+:pterms)
     #endif
         for (int m = 1; m <= split; ++m)
@@ -1750,7 +1750,7 @@ void solveOutletSST(Artery &vessel, const TimeInfo &timeInfo, int nodeIndex) {
         }
 
         // Second contiguous segment.
-    #if defined(_OPENMP)
+    #if defined(_OPENMP) && _OPENMP >= 201307
     #pragma omp simd reduction(+:pterms)
     #endif
         for (int m = split + 1; m < tmstps; ++m)

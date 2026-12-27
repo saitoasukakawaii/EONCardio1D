@@ -1,5 +1,6 @@
 #ifndef EON_CUFF_MODEL_HPP
 #define EON_CUFF_MODEL_HPP
+#include "DeviceMath.h"
 
 #include <algorithm>
 #include <cmath>
@@ -49,7 +50,7 @@ struct Protocol {
 struct Wall {
     double a, b, transmission; // 1/mmHg, 1/mmHg, dimensionless
 
-    double limit() const { return 1. + a/b; }
+    EON1D_HD double limit() const { return 1. + a/b; }
 
     void validate() const {
         if (!(a > 0 && b > 0 && std::isfinite(a) && std::isfinite(b) &&
@@ -57,15 +58,15 @@ struct Wall {
             throw std::invalid_argument("Invalid cuff wall parameters or transmission");
     }
 
-    double ratio(double ptm) const {
+    EON1D_HD double ratio(double ptm) const {
         return ptm <= 0 ? std::exp(a * ptm) : 1. - (a/b) * std::expm1(-b * ptm);
     }
 
-    double pressure(double r) const {
+    EON1D_HD double pressure(double r) const {
         return r <= 1 ? std::log(r)/a : -std::log1p(-(r-1.) * (b/a))/b;
     }
 
-    double derivative(double r) const {
+    EON1D_HD double derivative(double r) const {
         return r <= 1 ? 1./(a*r) : 1./(a-b*(r-1.));
     }
 };

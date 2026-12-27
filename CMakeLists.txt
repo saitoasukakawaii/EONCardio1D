@@ -1,6 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
 project(HREATS-TFBLAB VERSION 0.1.0 LANGUAGES CXX)
 
+if(MSVC)
+    add_compile_definitions(_USE_MATH_DEFINES)
+    add_compile_options("$<$<COMPILE_LANGUAGE:CXX>:/utf-8>" "$<$<COMPILE_LANGUAGE:CXX>:/bigobj>")
+endif()
+
 # Standalone characteristic tests are useful without YAML, Eigen or Fortran.
 option(EONCARDIO1D_ALLOW_FETCH_DEPS "Allow fetching missing yaml-cpp" ON)
 option(EONCARDIO1D_PORT_TESTS_ONLY "Only build dependency-free coupling port tests" OFF)
@@ -136,6 +141,18 @@ endif()
 
 OPTION(BUILD_SHARED_LIBS "Build using shared libraries" OFF)
 option(HREATS_BUILD_TESTS "Build numerical and optimization checks for CTest" OFF)
+option(USE_TRANSPORT "Enable transport equation" OFF)
+option(EONCARDIO1D_ENABLE_CUDA "Build the optional CUDA finite-volume backend" OFF)
+if(EONCARDIO1D_ENABLE_CUDA)
+    if(CMAKE_VERSION VERSION_LESS 3.18)
+        message(FATAL_ERROR "The CUDA backend requires CMake 3.18 or newer")
+    endif()
+    if(USE_TRANSPORT)
+        message(FATAL_ERROR "The CUDA backend requires USE_TRANSPORT=OFF")
+    endif()
+    enable_language(CUDA)
+    find_package(CUDAToolkit REQUIRED)
+endif()
 option(HREATS_NATIVE "Optimize Release builds for this CPU" ON)
 option(HREATS_STRICT_FP "Use strict floating point for reference runs" OFF)
 option(HREATS_HLL_SIMD "Vectorize the non-transport interior HLL loop" ON)
@@ -143,7 +160,6 @@ option(HREATS_HLL_ALGEBRA "Use the factored non-transport HLL formula" OFF)
 option(HREATS_NODE_PLAN "Balance independent junction and boundary jobs" ON)
 OPTION (USE_OpenMP "Use OpenMP to enable <omp.h>" ON)
 OPTION(USE_ADIOS2 "Enable ADIOS2 support" OFF) # high performance I/O
-OPTION(USE_TRANSPORT "Enable transport equation" OFF) # 
 
 
 
@@ -175,8 +191,8 @@ message("${CMAKE_BINARY_DIR}")
 # std::span for non-owning vessel fields
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_FLAGS_DEBUG "-g -Wall -O0")
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    set(CMAKE_CXX_FLAGS_DEBUG "-g -Wall -O0")
     if(HREATS_NATIVE)
         string(APPEND CMAKE_CXX_FLAGS_RELEASE " -march=native -mtune=native")
     endif()
@@ -195,6 +211,19 @@ else()
 endif()
 
 add_library(eoncardio1d STATIC ${mySource} ShockNetwork.cpp ShockRun.cpp)
+if(EONCARDIO1D_ENABLE_CUDA)
+    target_sources(eoncardio1d PRIVATE cuda/Stepper.cpp cuda/FiniteVolume.cu)
+    target_compile_definitions(eoncardio1d PRIVATE EONCARDIO1D_HAS_CUDA)
+    target_link_libraries(eoncardio1d PRIVATE CUDA::cudart_static)
+    set_target_properties(eoncardio1d PROPERTIES CUDA_STANDARD 17
+        CUDA_STANDARD_REQUIRED ON CUDA_RUNTIME_LIBRARY Static)
+    target_compile_options(eoncardio1d PRIVATE
+        "$<$<COMPILE_LANG_AND_ID:CUDA,NVIDIA>:--fmad=false>"
+        "$<$<COMPILE_LANG_AND_ID:CUDA,Clang>:-ffp-contract=off>")
+    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        set_property(SOURCE cuda/Stepper.cpp APPEND PROPERTY COMPILE_OPTIONS "-fno-fast-math")
+    endif()
+endif()
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     set_property(SOURCE ShockNetwork.cpp ShockRun.cpp APPEND PROPERTY COMPILE_OPTIONS "-fno-fast-math" "-ffp-contract=off")
 endif()
@@ -284,6 +313,29 @@ if(HREATS_BUILD_TESTS)
     add_test(NAME network-residual-layout COMMAND network-residual-layout-check)
     eon_add_port_tests()
     if(NOT USE_TRANSPORT AND NOT USE_ADIOS2)
+        add_executable(heart-valve-check tests/heart_valves.cpp)
+        target_link_libraries(heart-valve-check PRIVATE EON::Cardio1D)
+        add_test(NAME heart-valve-flow COMMAND heart-valve-check)
+        if(EONCARDIO1D_ENABLE_CUDA)
+            add_executable(cuda-fv-check tests/cuda_finite_volume.cpp)
+            target_link_libraries(cuda-fv-check PRIVATE EON::Cardio1D CUDA::cudart_static)
+            if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+                target_compile_options(cuda-fv-check PRIVATE -fno-fast-math -ffp-contract=off)
+            endif()
+            add_test(NAME cuda-finite-volume COMMAND cuda-fv-check)
+            set_tests_properties(cuda-finite-volume PROPERTIES SKIP_RETURN_CODE 77
+                ENVIRONMENT "OMP_NUM_THREADS=3;OMP_DYNAMIC=FALSE" LABELS "cuda")
+            add_executable(cuda-heart-check tests/cuda_heart_tree.cpp)
+            target_link_libraries(cuda-heart-check PRIVATE EON::Cardio1D CUDA::cudart_static)
+            if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+                target_compile_options(cuda-heart-check PRIVATE -fno-fast-math -ffp-contract=off)
+            endif()
+            add_test(NAME cuda-heart-tree COMMAND cuda-heart-check
+                input/jcjWK55heart/jcjWK55.yaml)
+            set_tests_properties(cuda-heart-tree PROPERTIES SKIP_RETURN_CODE 77
+                WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+                ENVIRONMENT "OMP_NUM_THREADS=8;OMP_DYNAMIC=FALSE" LABELS "cuda" TIMEOUT 240)
+        endif()
         add_executable(shock-check tests/shock_checks.cpp)
         target_link_libraries(shock-check PRIVATE EON::Cardio1D)
         if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
@@ -292,6 +344,12 @@ if(HREATS_BUILD_TESTS)
         add_test(NAME shock-interface-network COMMAND shock-check)
         find_package(Python3 QUIET COMPONENTS Interpreter)
         if(Python3_Interpreter_FOUND)
+            add_test(NAME backend-cli COMMAND "${Python3_EXECUTABLE}" -B
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/backend_cli.py" $<TARGET_FILE:${PROJECT_NAME}>
+                $<IF:$<BOOL:${EONCARDIO1D_ENABLE_CUDA}>,ON,OFF>)
+            if(EONCARDIO1D_ENABLE_CUDA)
+                set_tests_properties(backend-cli PROPERTIES LABELS "cuda" SKIP_RETURN_CODE 77)
+            endif()
             add_test(NAME shock-cli COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/shock_cli.py" $<TARGET_FILE:${PROJECT_NAME}>)
             add_test(NAME shock-advanced COMMAND "${Python3_EXECUTABLE}" -B

@@ -1,5 +1,6 @@
 #pragma once
 #include "ArteryNode.h"
+#include "DeviceStepper.h"
 #include <algorithm>
 #include <cmath>
 #include <exception>
@@ -21,14 +22,50 @@ class VesselPlan {
     std::vector<std::vector<int>> bins;
     std::vector<Workspace> workspaces;
     NodePlan nodePlan;
+    std::unique_ptr<eon::cardio1d::DeviceStepper> device;
+    bool resident = false;
 
-    void partition(std::span<const VesselMesh> meshes);
+    void partition(std::span<const VesselMesh> meshes, bool cpuWorkspace = true);
+    template<class Boundaries>
+    void deviceStep(double dt, Boundaries& solveBoundaries) {
+        if (!resident) device->upload();
+        device->predict(dt, !resident);
+        solveBoundaries();
+        device->correct(dt);
+        if (!resident) device->download(true);
+    }
 
 public:
     explicit VesselPlan(const YAML::Node& config);
     VesselPlan(Artery** existing, int n);
     const std::vector<Artery*>& view() const { return vessels; }
     Artery** data() { return vessels.data(); }
+    const auto* accelerator() const { return device.get(); }
+
+    // Outside a window the ordinary single-step API mirrors all fields.
+    // A new window always starts from the host, including after rollback.
+    void beginDeviceWindow(bool fixed = false, double cfl = 0.) {
+        if (device) {
+            device->upload(fixed, cfl);
+            resident = true;
+        }
+    }
+    void sampleDevice() {
+        if (resident) device->download(false);
+    }
+    void sampleOutput() {
+        if (resident) device->downloadOutput();
+    }
+    void endDeviceWindow() {
+        if (resident) device->download(true);
+        resident = false;
+    }
+    void discardDeviceWindow() noexcept { resident = false; }
+
+    bool runDeviceHeart(const std::vector<NetNode>& nodes, Heart& heart, TimeInfo& clock,
+                        bool fixed, const std::function<void(bool)>& writeStep) {
+        return resident && device->runHeartTree(nodes, heart, clock, fixed, writeStep);
+    }
 
     // The main run and WK calibration share the CFL rule and startup ramp.
     double timeStep(const TimeInfo& clock, bool fixed) const {
@@ -88,11 +125,20 @@ public:
     }
 
     void solveBoundaryNodes(std::vector<NetNode>& nodes, const TimeInfo& clock) {
+        // The device stream is driven from the caller thread. Keep node
+        // failures on that thread, including for custom and heart boundaries.
+        if (device) return solveNodesInTeam(vessels.data(), nodes, clock, {}, true);
         solveNode(vessels.data(), nodes, clock, nodePlan.prepare(nodes, clock, bins));
     }
 
     // One team, with a barrier at the end of each work-sharing loop.
     void advanceOneStep(const TimeInfo& clock, std::vector<NetNode>& nodes) {
+        if (device) {
+            auto boundaries = [&] { solveBoundaryNodes(nodes, clock); };
+            deviceStep(clock.dt, boundaries);
+            validateState(clock);
+            return;
+        }
         const auto nodeBins = nodePlan.prepare(nodes, clock, bins);
 #ifdef _OPENMP
 #pragma omp parallel num_threads(groups) if(groups > 1)
@@ -114,6 +160,7 @@ public:
     // Transactional coupling path: no OpenMP team may swallow an exception.
     template<class Boundaries>
     void advanceOneStepSerial(double dt, Boundaries solveBoundaries) {
+        if (device) return deviceStep(dt, solveBoundaries);
         for (int g = 0; g < groups; ++g) reconstruct(g, dt);
         solveBoundaries();
         for (int g = 0; g < groups; ++g) advance(g, dt);
@@ -123,6 +170,7 @@ public:
     // the caller thread, outside OpenMP. Boundary and junction solves remain serial.
     template<class Boundaries>
     void advanceOneStepChecked(double dt, Boundaries solveBoundaries) {
+        if (device) return deviceStep(dt, solveBoundaries);
         std::vector<std::exception_ptr> errors(groups);
 #ifdef _OPENMP
 #pragma omp parallel for schedule(static) num_threads(groups) if(groups > 1)
@@ -144,6 +192,7 @@ public:
     // Custom boundary and heart solvers run once, outside the parallel loops.
     template<class Boundaries>
     void advanceOneStep(double dt, Boundaries solveBoundaries) {
+        if (device) return deviceStep(dt, solveBoundaries);
 #ifdef _OPENMP
 #pragma omp parallel for schedule(static) num_threads(groups) if(groups > 1)
 #endif

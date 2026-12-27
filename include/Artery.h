@@ -15,6 +15,7 @@
 
 #pragma once
 #include "NetworkStorage.h"
+#include "DeviceMath.h"
 #include "VeinLaw.h"
 #include "eoncardio1d/CuffLaw.hpp"
 #include "Workspace.h"
@@ -324,7 +325,7 @@ double getWaveSpeed(double A, double A0, double beta, double rho) const {
     return arterialWaveSpeed(A, A0, beta, rho);
 }
 static double arterialWaveSpeed(double A, double A0, double beta, double rho) {
-    return sqrt(beta*sqrt(A/A0)/2./rho);
+    return eon::cardio1d::arterial::speed(A, A0, beta, rho);
 }
 double getDcDA(double A, double A0, double beta, double rho){
     if (isCuff()) return cuff.dcda(A,A0,rho);
@@ -337,8 +338,7 @@ double getAfromC(double C, double A0, double beta, double rho){
     return arterialAreaFromSpeed(C, A0, beta, rho);
 }
 static double arterialAreaFromSpeed(double C, double A0, double beta, double rho) {
-    return 4*A0*std::pow(C, 4.) * std::pow(rho/beta, 2.);
-    // return 4*std::pow(C, 4.) * std::pow(rho/beta, 2.);             
+    return eon::cardio1d::arterial::areaFromSpeed(C, A0, beta, rho);
 }
 double getStiffnessCoefficient(double E, double sigma, double R0, double h0)
 {
@@ -369,8 +369,7 @@ double getPhi(double A, double A0, double beta, double rho){
     return arterialPhi(A, A0, beta, rho);
 }
 static double arterialPhi(double A, double A0, double beta, double rho) {
-    return beta * std::pow(A,1.5) / 3. / rho / std::sqrt(A0);
-    // return beta * std::pow(A,1.5) / 3. / rho;
+    return eon::cardio1d::arterial::phi(A, A0, beta, rho);
 }
 double getFluxMomentum(double Q, double A, double A0, double beta, double rho){
     return Q * Q / A + getPhi(A,A0,beta,rho);

@@ -1,0 +1,63 @@
+[
+  {
+    "case": "heart55",
+    "cpu_threads": 8,
+    "device": "NVIDIA GeForce RTX 4060 Ti",
+    "protocol": "original",
+    "input_sha256": "05369db8e290e82dc9b74da06765d0dd1ba68cdbdb8aa463cc40454cbfa57aaf",
+    "fields": [
+      "A",
+      "P",
+      "Q",
+      "U"
+    ],
+    "graph": {
+      "forks": 27,
+      "outlets": 28,
+      "steps_per_graph": 64
+    },
+    "samples_per_probe": 15,
+    "executable_sha256": "bbf70315ad13d1b7d45327467e8a7f97bf63fd87a913a1223274183136967cf9",
+    "results_sha256": {
+      "cpu": [
+        "2d146435738fe2854663ca5e9772a0b82b6b5b3682812f5a968ff34e33655c49",
+        "2d146435738fe2854663ca5e9772a0b82b6b5b3682812f5a968ff34e33655c49",
+        "2d146435738fe2854663ca5e9772a0b82b6b5b3682812f5a968ff34e33655c49"
+      ],
+      "cuda": [
+        "57f1d0e454f6140e392685baad8564e580a3d6f1bb917a3f304542a4c69d1c33",
+        "57f1d0e454f6140e392685baad8564e580a3d6f1bb917a3f304542a4c69d1c33",
+        "57f1d0e454f6140e392685baad8564e580a3d6f1bb917a3f304542a4c69d1c33"
+      ]
+    },
+    "vessels": 55,
+    "cells": 7415,
+    "steps": 152950,
+    "final_time_s": 10.0,
+    "times_s": {
+      "cpu": [
+        29.481928899971535,
+        28.463798300013877,
+        28.836397399980342
+      ],
+      "cuda": [
+        5.808598800009349,
+        6.029133600008208,
+        5.7672844999760855
+      ]
+    },
+    "median_s": {
+      "cpu": 28.836397399980342,
+      "cuda": 5.808598800009349
+    },
+    "speedup": 4.964432627010481,
+    "max_abs_error": {
+      "time": 0.0,
+      "A": 0.0,
+      "P": 1.6007106751203537e-09,
+      "Q": 0.0,
+      "U": 0.0
+    },
+    "max_scaled_heart_error": 1.000000082740371e-10
+  }
+]

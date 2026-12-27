@@ -1,0 +1,77 @@
+{
+  "input_sha256": "bfb660ed907e859f0d17269e6c2bbc527114ce6cf97e0f34190df511ac0e99b7",
+  "before": {
+    "executable_sha256": "ffe0f74f22b5857da18d10c854687bf8be4a66b90749c2f61b7016e237ad68fd",
+    "stream_synchronizations": 15612,
+    "graph_launches": 0,
+    "transfers": {
+      "host_to_device": {
+        "copies": 15306,
+        "bytes": 27555920
+      },
+      "device_to_host": {
+        "copies": 15609,
+        "bytes": 50443800
+      }
+    },
+    "kernels": [
+      {
+        "name": "fluxes",
+        "launched": 15299,
+        "total_ms": 916.3802059999999
+      },
+      {
+        "name": "reconstruct",
+        "launched": 15310,
+        "total_ms": 455.51876899999996
+      },
+      {
+        "name": "update",
+        "launched": 15299,
+        "total_ms": 168.083432
+      },
+      {
+        "name": "estimateStep",
+        "launched": 15299,
+        "total_ms": 26.160624
+      },
+      {
+        "name": "gatherOutput",
+        "launched": 299,
+        "total_ms": 0.432683
+      }
+    ]
+  },
+  "final": {
+    "executable_sha256": "c98ea9a4516f5b37f22e8de22c4184e83094912bdc52d2e67deedf7fcaabea87",
+    "stream_synchronizations": 245,
+    "graph_launches": 240,
+    "transfers": {
+      "host_to_device": {
+        "copies": 14,
+        "bytes": 878544
+      },
+      "device_to_host": {
+        "copies": 494,
+        "bytes": 6992576
+      }
+    },
+    "kernels": [
+      {
+        "name": "interfaces",
+        "launched": 15360,
+        "total_ms": 381.276349
+      },
+      {
+        "name": "update",
+        "launched": 15360,
+        "total_ms": 95.84034799999999
+      },
+      {
+        "name": "finish",
+        "launched": 15361,
+        "total_ms": 39.793318
+      }
+    ]
+  }
+}

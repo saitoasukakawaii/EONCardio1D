@@ -622,6 +622,7 @@ StepResult CoupledNetwork::trialImpl(double dt, std::span<const PortCommand> com
         result.stenoses.resize(i.stenoses.size());
         auto* monitor=i.cuff->monitored()?&result.cuffWindow:nullptr;
         if (monitor) i.cuff->beginWindow(*monitor);
+        i.plan->beginDeviceWindow();
         double limit=i.acceptedDt;
         while (i.trial->next.tstart<target) {
             auto& next=i.trial->next;
@@ -695,7 +696,8 @@ StepResult CoupledNetwork::trialImpl(double dt, std::span<const PortCommand> com
             next.dt=h; next.tstart=end; ++next.step;
             if (i.cuff->enabled()) i.cuff->apply(end-.5*h);
             auto boundaries=[&] {
-                for (auto* v : i.plan->view()) {
+                // The CUDA predictor checks every cell before releasing endpoints.
+                if (!i.plan->accelerator()) for (auto* v : i.plan->view()) {
                     for (int j=0;j<v->M;++j) {
                         if (!std::isfinite(v->cellAl_hat[j]) || v->cellAl_hat[j]<=0 ||
                             !std::isfinite(v->cellAr_hat[j]) || v->cellAr_hat[j]<=0 ||
@@ -780,12 +782,13 @@ StepResult CoupledNetwork::trialImpl(double dt, std::span<const PortCommand> com
                 throw std::runtime_error("invalid integrated port response");
         }
         if(waveform && result.substeps!=maxSubsteps)throw std::runtime_error("incomplete waveform grid");
+        i.plan->endDeviceWindow();
         result.volumeAfter=i.currentVolume();
         result.volumeResidual=result.volumeAfter-result.volumeBefore+result.outwardVolume;
         if (!std::isfinite(result.volumeResidual)) throw std::runtime_error("invalid volume balance");
         i.trial->volume=result.volumeAfter; i.trial->maxDt=limit;
         return result;
-    } catch (...) { rollback(); throw; }
+    } catch (...) { i.plan->discardDeviceWindow(); rollback(); throw; }
 }
 CellResidualLayout CoupledNetwork::cellResidualLayout() const {
     std::vector<CellResidualBlock> blocks;
@@ -807,7 +810,7 @@ std::vector<double> CoupledNetwork::committedCellState() const {
     return state;
 }
 bool CoupledNetwork::supportsCellResidual() const {
-    if (impl->shockMethod) return false;
+    if (impl->shockMethod || impl->plan->accelerator()) return false;
     if (impl->junctions->enabled() || impl->cuff->enabled()) return false;
 #if defined(USE_TRANSPORT) || defined(USE_ADIOS2)
     return false;
@@ -1344,7 +1347,7 @@ std::vector<VesselCfl> CoupledNetwork::committedCfl() const {
     return out;
 }
 bool CoupledNetwork::supportsLocalTime() const {
-    if (impl->shockMethod) return false;
+    if (impl->shockMethod || impl->plan->accelerator()) return false;
     if (impl->junctions->enabled() || impl->cuff->enabled()) return false;
     for(const auto& node:impl->nodes)if(node.boundaryType==NodeBase::STENOSIS)return false;
     for(const auto* v:impl->plan->view())if(v->visco)return false;
@@ -1377,6 +1380,7 @@ LocalStepResult CoupledNetwork::trialLocalImpl(double dt,std::span<const PortCom
                                               double fraction,std::size_t maxTicks,std::span<const Outlet> loads,
                                               const PressureWaveform* waveform) {
     rollback();auto& i=*impl;const auto& vessels=i.plan->view();
+    if(i.plan->accelerator())throw std::invalid_argument("CUDA requires synchronous substeps");
     if(i.shockMethod)throw std::invalid_argument("shock schemes require synchronous substeps");
     if(i.junctions->enabled() || i.cuff->enabled()) throw std::invalid_argument("JRS requires synchronous substeps");
     for(const auto& node:i.nodes)if(node.boundaryType==NodeBase::STENOSIS)
@@ -1417,7 +1421,8 @@ LocalStepResult CoupledNetwork::trialLocalImpl(double dt,std::span<const PortCom
     auto forVessels=[&](auto action) {
         std::fill(errors.begin(),errors.end(),nullptr);
 #ifdef _OPENMP
-#pragma omp parallel for schedule(static) num_threads(workers) if(workers>1)
+        const int teamSize = workers;
+#pragma omp parallel for schedule(static) num_threads(teamSize) if(teamSize>1)
 #endif
         for(int k=0;k<static_cast<int>(vessels.size());++k) {
             try {

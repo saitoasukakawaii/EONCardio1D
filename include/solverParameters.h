@@ -24,16 +24,7 @@
 #include <cmath>
 #include <exception>
 
-const int maxIterWK3 =500;
-const double NREPSWK3 = 1e-12;
-const int maxIter =1000;
-const double NREPS = 1e-8;
-const double initial_step_bound = 20.0;
-const double line_search_damping = 0.6;
-const int max_line_search_steps = 10;
-
-const double gravity = 9.81;
-const double Lr = 0.01;
+#include "BoundaryConstants.h"
 
 inline void requireRoot(int node, int status, const eon::cardio1d::junction::SmallVector& u) {
     if (status != 1 || !u.admissible()) {

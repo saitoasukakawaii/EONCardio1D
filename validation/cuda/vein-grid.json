@@ -1,0 +1,116 @@
+[
+  {
+    "cells": 200,
+    "runs": {
+      "cpu": {
+        "samples": 556,
+        "x_m": 0.05025,
+        "peak_Pa": 0.029833926,
+        "peak_s": 0.1308698847,
+        "linear_s": 0.13316535061838108,
+        "peak_error_ms": -2.29546591838109,
+        "meets_original_peak_test": false,
+        "max_pressure_diff_from_cpu_Pa": 0.0,
+        "max_time_diff_from_cpu_s": 0.0
+      },
+      "cuda": {
+        "samples": 556,
+        "x_m": 0.05025,
+        "peak_Pa": 0.029833926,
+        "peak_s": 0.1308698847,
+        "linear_s": 0.13316535061838108,
+        "peak_error_ms": -2.29546591838109,
+        "meets_original_peak_test": false,
+        "max_pressure_diff_from_cpu_Pa": 0.0,
+        "max_time_diff_from_cpu_s": 0.0
+      },
+      "original": {
+        "samples": 556,
+        "x_m": 0.05025,
+        "peak_Pa": 0.029833926,
+        "peak_s": 0.1308698847,
+        "linear_s": 0.13316535061838108,
+        "peak_error_ms": -2.29546591838109,
+        "meets_original_peak_test": false,
+        "max_pressure_diff_from_cpu_Pa": 0.0,
+        "max_time_diff_from_cpu_s": 0.0
+      }
+    }
+  },
+  {
+    "cells": 400,
+    "runs": {
+      "cpu": {
+        "samples": 1106,
+        "x_m": 0.050125,
+        "peak_Pa": 0.0299310959,
+        "peak_s": 0.1314073615,
+        "linear_s": 0.13295847163674335,
+        "peak_error_ms": -1.551110136743361,
+        "meets_original_peak_test": true,
+        "max_pressure_diff_from_cpu_Pa": 0.0,
+        "max_time_diff_from_cpu_s": 0.0
+      },
+      "cuda": {
+        "samples": 1106,
+        "x_m": 0.050125,
+        "peak_Pa": 0.0299310959,
+        "peak_s": 0.1314073615,
+        "linear_s": 0.13295847163674335,
+        "peak_error_ms": -1.551110136743361,
+        "meets_original_peak_test": true,
+        "max_pressure_diff_from_cpu_Pa": 0.0,
+        "max_time_diff_from_cpu_s": 0.0
+      },
+      "original": {
+        "samples": 1106,
+        "x_m": 0.050125,
+        "peak_Pa": 0.0299310959,
+        "peak_s": 0.1314073615,
+        "linear_s": 0.13295847163674335,
+        "peak_error_ms": -1.551110136743361,
+        "meets_original_peak_test": true,
+        "max_pressure_diff_from_cpu_Pa": 0.0,
+        "max_time_diff_from_cpu_s": 0.0
+      }
+    }
+  },
+  {
+    "cells": 800,
+    "runs": {
+      "cpu": {
+        "samples": 2205,
+        "x_m": 0.0500625,
+        "peak_Pa": 0.0299698757,
+        "peak_s": 0.1319035797,
+        "linear_s": 0.13285503214592445,
+        "peak_error_ms": -0.9514524459244555,
+        "meets_original_peak_test": true,
+        "max_pressure_diff_from_cpu_Pa": 0.0,
+        "max_time_diff_from_cpu_s": 0.0
+      },
+      "cuda": {
+        "samples": 2205,
+        "x_m": 0.0500625,
+        "peak_Pa": 0.0299698757,
+        "peak_s": 0.1319035797,
+        "linear_s": 0.13285503214592445,
+        "peak_error_ms": -0.9514524459244555,
+        "meets_original_peak_test": true,
+        "max_pressure_diff_from_cpu_Pa": 0.0,
+        "max_time_diff_from_cpu_s": 0.0
+      },
+      "original": {
+        "samples": 2205,
+        "x_m": 0.0500625,
+        "peak_Pa": 0.0299698757,
+        "peak_s": 0.1319035797,
+        "linear_s": 0.13285503214592445,
+        "peak_error_ms": -0.9514524459244555,
+        "meets_original_peak_test": true,
+        "max_pressure_diff_from_cpu_Pa": 1.000000013351432e-10,
+        "max_time_diff_from_cpu_s": 0.0
+      }
+    }
+  }
+]

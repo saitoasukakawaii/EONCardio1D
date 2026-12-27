@@ -33,6 +33,8 @@ class VesselOutput {
         void sample(Artery& v, std::string_view time, double dt);
     };
     std::vector<std::vector<Channel>> channels;
+    std::size_t blockBytes = 16*1024;
+    template<class Action> void forEachChannel(Action action);
 public:
     VesselOutput(const YAML::Node& config, const std::vector<Artery*>& vessels,
                  const std::filesystem::path& directory);

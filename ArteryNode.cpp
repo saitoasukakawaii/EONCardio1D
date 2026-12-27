@@ -358,12 +358,12 @@ void solveNodesInTeam(Artery *artery[], std::vector<NetNode> &NetNodeLists, cons
 #ifdef _OPENMP
 #pragma omp for schedule(static, 1)
 #endif
-        for (std::size_t i = 0; i < NetNodeLists.size(); ++i) solveOne(i);
+        for (int i = 0; i < static_cast<int>(NetNodeLists.size()); ++i) solveOne(i);
     } else {
 #ifdef _OPENMP
 #pragma omp for schedule(static)
 #endif
-        for (std::size_t g = 0; g < bins.size(); ++g)
+        for (int g = 0; g < static_cast<int>(bins.size()); ++g)
             for (auto id : bins[g]) solveOne(id);
     }
 }

@@ -1,9 +1,22 @@
 #include "VesselPlan.h"
+#include "ConfigValue.h"
 #include "eoncardio1d/ShockNetwork.hpp"
 #include <climits>
 #include <numeric>
 
 VesselPlan::VesselPlan(const YAML::Node& config) {
+    const auto backend = config["solver"] ?
+        configValue(config["solver"], "backend", std::string("cpu"), "solver") : "cpu";
+    if (backend != "cpu" && backend != "cuda")
+        throw std::invalid_argument("solver.backend must be cpu or cuda");
+    if (backend == "cuda") {
+#ifndef EONCARDIO1D_HAS_CUDA
+        throw std::invalid_argument("CUDA backend unavailable. Rebuild with -DEONCARDIO1D_ENABLE_CUDA=ON");
+#else
+        if (config["solver"]["scheme"].as<std::string>("legacy") != "legacy")
+            throw std::invalid_argument("CUDA requires solver.scheme: legacy");
+#endif
+    }
     const auto net = config["network"];
     if (!net.IsSequence() || net.size() == 0 || net.size() > INT_MAX)
         throw std::invalid_argument("Expected a nonempty vessel network");
@@ -11,7 +24,7 @@ VesselPlan::VesselPlan(const YAML::Node& config) {
     std::vector<VesselMesh> meshes;
     meshes.reserve(net.size());
     for (const auto& node : net) meshes.push_back(Artery::readMesh(node));
-    partition(meshes);
+    partition(meshes, backend == "cpu");
 
     storage = std::make_unique<NetworkStorage>(meshes, bins);
     const auto longest = std::max_element(meshes.begin(), meshes.end(),
@@ -28,6 +41,9 @@ VesselPlan::VesselPlan(const YAML::Node& config) {
         if(auto method=eon::cardio1d::shockfv::options(config))
             eon::cardio1d::shockfv::initialize(config,vessels,*storage,*method);
     }
+#ifdef EONCARDIO1D_HAS_CUDA
+    if (backend == "cuda") device = eon::cardio1d::makeCudaStepper(vessels, *storage);
+#endif
 }
 
 // Legacy tuneWK callers supply an already initialized network.
@@ -43,7 +59,7 @@ VesselPlan::VesselPlan(Artery** existing, int n) {
     partition(meshes);
 }
 
-void VesselPlan::partition(std::span<const VesselMesh> meshes) {
+void VesselPlan::partition(std::span<const VesselMesh> meshes, bool cpuWorkspace) {
     count = static_cast<int>(meshes.size());
 #ifdef _OPENMP
     groups = std::max(1, std::min(omp_get_max_threads(), count));
@@ -61,6 +77,7 @@ void VesselPlan::partition(std::span<const VesselMesh> meshes) {
         load[g] += meshes[i].M;
     }
 
+    if (!cpuWorkspace) return;
     // The first vessel is the longest in each nonempty bin. A worker may
     // execute multiple bins if the runtime supplies fewer threads than requested.
     workspaces.reserve(groups);

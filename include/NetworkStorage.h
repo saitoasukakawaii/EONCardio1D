@@ -34,6 +34,10 @@ public:
 
     const VesselMesh& mesh(std::size_t id) const { return layout.at(id).mesh; }
 
+    // Bulk transfers use the same bin ordering as the per-vessel spans.
+    std::span<double> field(Cell f) { return cells.at(static_cast<std::size_t>(f)); }
+    std::span<double> field(Face f) { return faces.at(static_cast<std::size_t>(f)); }
+
     std::span<double> field(std::size_t id, Cell f) {
         const auto& v = layout.at(id);
         return std::span(cells.at(static_cast<std::size_t>(f))).subspan(v.cell, v.mesh.M);

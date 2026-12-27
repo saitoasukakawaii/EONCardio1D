@@ -1,0 +1,31 @@
+# Short pressure-wave propagation check. SI units, synthetic inlet.
+# Run in this directory. Override with --backend cpu for a reference run.
+project_name: cuda_pulse
+outputDir: results
+write_results: [P, A, Q, U, C, WSS]
+blood: {rho: 1060, mu: 0.004}
+solver:
+  backend: cuda
+  Period: 0.000512
+  nsteps: 512
+  cycles: 1
+  outputCycles: 0
+  OUTPUTNSTEP: 16
+network:
+  - label: tube
+    sn: 1
+    tn: 2
+    L: 1.0
+    M: 65536
+    E: 700000
+    R0: 0.003
+    h0: 0.0003
+    Pd: 10933
+    gamma_profile: 2
+    inlet: Q
+    inlet file: pulse.txt
+    # Match the resting pressure to avoid a second, distal startup wave.
+    outletType: resistance
+    Pout: 10933
+    R_TOT: 2.4875e8
+    outputIndex: [0, 0.0005, 0.001, 0.002, 0.004, 0.01, 0.5, 1]

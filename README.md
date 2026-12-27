@@ -1,5 +1,15 @@
 # EONCardio1D（原 HEART-TFBLAB 1D 血流动力学求解程序）
 
+[CUDA 双精度计算](docs/cuda.md)支持在 NVIDIA GPU 上推进 `legacy` 有限体积求解器。构建时开启 `-DEONCARDIO1D_ENABLE_CUDA=ON`，运行时用 `--backend cuda` 或 `solver.backend: cuda` 选择。默认仍用 CPU。
+
+[55 支血管与 0D 心脏算例](input/jcjWK55heart/jcjWK55.yaml)可在 GPU 上连续完成心脏积分、分叉、WK3 出口、血管推进和时间步选择。日志中的 `CUDA heart path: resident` 表示已启用这条路径。在项目根目录运行下列命令可对比原始十周期输入和 8 线程 CPU。程序会分别启动两种后端，核对输出并记录完整耗时。
+
+```sh
+python scripts/benchmark_cuda.py build/gpu/HREATS-TFBLAB.exe --cases heart55 --threads 8 --repeat 3 --heart-protocol original --require-resident --output build/heart55.json
+```
+
+[CUDA 说明](docs/cuda.md)中还包括构建命令、逐步精度检查、[65,536 单元脉冲算例](examples/cuda/pulse.yaml)和其他网络的适用范围。
+
 [局部自适应熵检查、变速激波、匹配 Re 的三维网格验证与四阶闭环](docs/shock-adaptive.md)新增 8 个可选算例。可从[含摩擦混合波](input/shock/adaptive-tree.yaml)、[分叉反射](input/shock/reflect-tree.yaml)、[高 Re 局部损失](input/shock/high-re-fit.yaml)或[含瓣膜切换的八腔树](input/shock/gauss-tree.yaml)开始。[实测图](validation/shock/adaptive.png)区分相容初值和四瓣膜压力波的收敛结果。
 
 [含摩擦高阶熵检查、波前校时、分叉网格验证与全隐式高阶端口](docs/shock-verified.md)提供 8 个可选算例。可从[三端口八腔网络](input/shock/port-tree.yaml)、[合并与透射](input/shock/fitted-front.yaml)开始。[实测图](validation/shock/verified.png)及[网格逐支判定表](validation/shock/cfd/grid_gci.csv)列出收敛范围与尚未通过的工况。

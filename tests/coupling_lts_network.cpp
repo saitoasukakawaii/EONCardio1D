@@ -17,7 +17,13 @@ network:
   - {label: left, sn: 2, tn: 3, L: 0.1, M: 8, R0: 0.0022, E: 700000, h0: 0.00022, Pd: 10000, outletType: external, reconstruction: mc}
   - {label: right, sn: 2, tn: 4, L: 0.1, M: 8, R0: 0.0022, E: 700000, h0: 0.00022, Pd: 10000, outletType: external, reconstruction: mc}
 )");
-    if(vein)for(auto v:cfg["network"]){v["vesselType"]="vein";v["Pd"]=0.;v["Pext"]=66.661;v["Pinit"]=60.;}
+    if(vein) {
+        auto network=cfg["network"];
+        for(std::size_t i=0;i<network.size();++i) {
+            auto v=network[i];
+            v["vesselType"]="vein";v["Pd"]=0.;v["Pext"]=66.661;v["Pinit"]=60.;
+        }
+    }
     return cfg;
 }
 std::vector<PortCommand> commands(const CoupledNetwork& net,double p,double d) {

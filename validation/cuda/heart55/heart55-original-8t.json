@@ -1,0 +1,71 @@
+[
+  {
+    "case": "heart55",
+    "cpu_threads": 8,
+    "device": "NVIDIA GeForce RTX 4060 Ti",
+    "protocol": "original",
+    "input_sha256": "05369db8e290e82dc9b74da06765d0dd1ba68cdbdb8aa463cc40454cbfa57aaf",
+    "fields": [
+      "A",
+      "P",
+      "Q",
+      "U"
+    ],
+    "graph": {
+      "forks": 27,
+      "outlets": 28,
+      "steps_per_graph": 64
+    },
+    "samples_per_probe": 15,
+    "executable_sha256": "c98ea9a4516f5b37f22e8de22c4184e83094912bdc52d2e67deedf7fcaabea87",
+    "results_sha256": {
+      "cpu": [
+        "24a8b49476d5f4d78757cf9c6b45be533de986da3c012d3ddca43ba4ca753f12",
+        "24a8b49476d5f4d78757cf9c6b45be533de986da3c012d3ddca43ba4ca753f12",
+        "24a8b49476d5f4d78757cf9c6b45be533de986da3c012d3ddca43ba4ca753f12",
+        "24a8b49476d5f4d78757cf9c6b45be533de986da3c012d3ddca43ba4ca753f12",
+        "24a8b49476d5f4d78757cf9c6b45be533de986da3c012d3ddca43ba4ca753f12"
+      ],
+      "cuda": [
+        "57f1d0e454f6140e392685baad8564e580a3d6f1bb917a3f304542a4c69d1c33",
+        "57f1d0e454f6140e392685baad8564e580a3d6f1bb917a3f304542a4c69d1c33",
+        "57f1d0e454f6140e392685baad8564e580a3d6f1bb917a3f304542a4c69d1c33",
+        "57f1d0e454f6140e392685baad8564e580a3d6f1bb917a3f304542a4c69d1c33",
+        "57f1d0e454f6140e392685baad8564e580a3d6f1bb917a3f304542a4c69d1c33"
+      ]
+    },
+    "vessels": 55,
+    "cells": 7415,
+    "steps": 152950,
+    "final_time_s": 10.0,
+    "times_s": {
+      "cpu": [
+        62.12700920001953,
+        54.6627787000034,
+        51.53750080001191,
+        52.35860420000972,
+        53.72037109997473
+      ],
+      "cuda": [
+        5.905102499993518,
+        5.936098500009393,
+        5.969148900010623,
+        5.6816786999988835,
+        5.869398999988334
+      ]
+    },
+    "median_s": {
+      "cpu": 53.72037109997473,
+      "cuda": 5.905102499993518
+    },
+    "speedup": 9.097280038751858,
+    "max_abs_error": {
+      "time": 0.0,
+      "A": 0.0,
+      "P": 1.3005774235352874e-09,
+      "Q": 0.0,
+      "U": 0.0
+    },
+    "max_scaled_heart_error": 1.000000082740371e-10
+  }
+]
