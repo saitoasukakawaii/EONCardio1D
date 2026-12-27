@@ -1,0 +1,196 @@
+{
+  "paper_qualified": false,
+  "study": {
+    "executable": "ef4af4ccf3dbb0ea1fbaef7369ce635ea6af1d77701b76c27e77859e983b60d1",
+    "pdf": "510a13c4087a736100a8dec2367c5cc17923a09082d5613f990c416707976feb",
+    "journal": "b596ad7a84dcdc9e4bf2af5dd56748aeb255fda1716ad327f40b131733b56960",
+    "input": {
+      "axis.csv": "787536fe33e0072e9fee26c0072d430e5b3202b89a53de836fb0db0e54d88cc0",
+      "elastance.csv": "bb5cd32c3f9e6129fa518bd6bf6b63bca28e8f030a363097efeb281fc4a79cf5",
+      "panels.csv": "0a2570c26513f7212a8691490dcf0167c89534a8211bb4bedf60017600614eee",
+      "table2.csv": "ea5804e290cfc950312aadfd27eea9d2509c9ad0e127fd6887b9b27d4914ab92"
+    },
+    "cases": {
+      "bounds-printed": {
+        "drive": "bounds",
+        "adjustment": "printed",
+        "tolerance": 1e-05,
+        "cycles": 60
+      },
+      "bounds-limit": {
+        "drive": "bounds",
+        "adjustment": "limit",
+        "tolerance": 1e-05,
+        "cycles": 60
+      },
+      "bounds-match": {
+        "drive": "bounds",
+        "adjustment": "match",
+        "tolerance": 1e-05,
+        "cycles": 60
+      },
+      "bounds-split": {
+        "drive": "bounds",
+        "adjustment": "split",
+        "tolerance": 1e-05,
+        "cycles": 60
+      },
+      "bounds-limit_split": {
+        "drive": "bounds",
+        "adjustment": "limit_split",
+        "tolerance": 1e-05,
+        "cycles": 60
+      },
+      "axis-printed": {
+        "drive": "axis",
+        "adjustment": "printed",
+        "tolerance": 1e-05,
+        "cycles": 60
+      },
+      "axis-limit": {
+        "drive": "axis",
+        "adjustment": "limit",
+        "tolerance": 1e-05,
+        "cycles": 60
+      },
+      "axis-match": {
+        "drive": "axis",
+        "adjustment": "match",
+        "tolerance": 1e-05,
+        "cycles": 60
+      },
+      "axis-split": {
+        "drive": "axis",
+        "adjustment": "split",
+        "tolerance": 1e-05,
+        "cycles": 60
+      },
+      "axis-limit_split": {
+        "drive": "axis",
+        "adjustment": "limit_split",
+        "tolerance": 1e-05,
+        "cycles": 60
+      }
+    }
+  },
+  "run_count": 10,
+  "cycles": 174,
+  "steps": 139200,
+  "raw_sha256": {
+    "bounds-printed": {
+      "case.json": "7d756ad887c79dfcec74d26ec4dbdf3a9cb5778808519bb9bace32db0f9d3b45",
+      "results/cycles.csv": "c7605a62f4b2b4e7dd75b3727d3c5b002625838abd3ec24c75af795472799f5a",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "392c4f758e98261513cb4b2ac2e99486113e1e7e192bed72fcb119304f86ca36",
+      "results/capacitors.csv": "65df53d9e9c9c4ad3d89bfdd556c3776602aff544da69ab9988958d4eaca7781",
+      "results/ledger.csv": "af00a69bf773f207b74c04d83d7f296fb5d8ab14ddd384e8ae3eef23a44c2d61",
+      "results/segments.csv": "597c5174fa44b3c6d654f31b23f01cc1ac56753c61001ea003fbd038588c7301"
+    },
+    "bounds-limit": {
+      "case.json": "388e064111ba143129abf113dbad5b9c473775b2d4932073c51590b36b3fd6d9",
+      "results/cycles.csv": "d9fa6f53c6eaaf7d18ddcc8470a5fa84f00bb5bcf0a099ec7f681dd7bcb8f8fe",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "079c24fe59319472456930e02a03ca63fc598a5b51811131f2a0dcce4d1992c1",
+      "results/capacitors.csv": "2b723c01185bccbfd90334d4b65259fba74a7ca0de999f33598e0ce24af06cef",
+      "results/ledger.csv": "b790aab71dda123aaaa27477ec530719688f82356636ff7c165ddfc13bf9fcae",
+      "results/segments.csv": "303badbc43d4f42784ec6d988826bf9fe753314fdcc35e2530ac170784757478"
+    },
+    "bounds-match": {
+      "case.json": "ab93f7cc006a3dc9008b5c9bd18ae2138f789320881b73f69e8dcf0a759777b1",
+      "results/cycles.csv": "a6cd4e621923033049af4859ed4767aa80c99d04c635fcd159d5f72d26898552",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "d68ed4ad531188ce1ec53f6770c45b2965bbc6f497211bb102f2798cd75778eb",
+      "results/capacitors.csv": "01a6dc5352d57f3d8ccde7d35bd3c3c0e3e2eaf47ae9861d129b22c531848f0f",
+      "results/ledger.csv": "b0934d0d3e620df6030c5383e7bcb1c515efa90f1c89f006e3fc698b31b70aa8",
+      "results/segments.csv": "d3d3e29c79f720cb0dc3be335b009f213beb1036ebadbaf90482b74c3885bd45"
+    },
+    "bounds-split": {
+      "case.json": "069680cec2c773181de7f2d6fe6eb8eba9f6b6bb9468cefd63e6a049794d35df",
+      "results/cycles.csv": "14ff391c1a0ab2ac1ed6d83406a44a665ff3f9f91c44040a0a0cd76fbe3bacd8",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "61ccd578d598273fdb9dee47fac1e67174d5ffc9b705e8ded8d7bbdbd0bc879e",
+      "results/capacitors.csv": "988ac7227905839d69499809fb8fc45723808db7f1f2625a1d031140a256d2e6",
+      "results/ledger.csv": "c0810324d8440ad0419bf2b0076941885a536150f721556603df8f71dbe928b9",
+      "results/segments.csv": "495d35369aa3dca787cbaf392145426c9820c1b1630985b2a5952104c30236bb"
+    },
+    "bounds-limit_split": {
+      "case.json": "bedf963e12d774bf6396aebdb35e93334b38442ec234439eb9af5cb2e1a5329b",
+      "results/cycles.csv": "1e88ec2dc77a9874e220cb8307db9656281e7f8aef06e0f148bee1dba2f8d7f6",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "aacf30a389d899f54fee274f185a3e126c4820401902d80cede1b94252891b88",
+      "results/capacitors.csv": "e0e19c34bd2fe5a9b13ec5670c70160228849694427f2634aa932caf0abf7db7",
+      "results/ledger.csv": "b13e32b4e61784e355558fca81388d982099cac9bda9edbc537c9dd3866156cd",
+      "results/segments.csv": "8f02ba5e805e65d63a96cf903f815ac86652e816431827aec9a8e8a3a3b6399c"
+    },
+    "axis-printed": {
+      "case.json": "b4682217fd832779d508885e1baa9b8a430b718d0d545391cec7da9a4b28990b",
+      "results/cycles.csv": "f678be2d9254355b67672fec229732db25101cdbeac575bd8d5e3bded21f6cb3",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "9434995f4b0512858079a3441f7854cf21bd5d3bb7d6f727ecbeef2bb2ca4438",
+      "results/capacitors.csv": "663970d5a8b00a7b732e3dd9d339cad703f628533dd3f7407126f08916233ce9",
+      "results/ledger.csv": "890526d85737d3b44f0420ba5807c3e10500fd07ce00e6e828d9fa73b5be50ad",
+      "results/segments.csv": "310d7310261e4252cf501f0edcd6f22e308e9affc12a9b142e832761418798ec"
+    },
+    "axis-limit": {
+      "case.json": "2e124b1d1e7132115dea4f47333c0fa9a9be6cc8884b7059f70d89032b1eb02f",
+      "results/cycles.csv": "cc9fc4a9cc5cb624567049ab13dd90af051a01771c80f56383e15e35926a2606",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "8caaf56a8ce6fa04d8166138a7c5b73277d57ede98f21ddfea9203aa10e6f9f2",
+      "results/capacitors.csv": "add75818f497c09dd877de426779189dfd4b2e2a907a4482ef44c9ebb43c8ab6",
+      "results/ledger.csv": "bd9acf7bbc052b671b550952b25ed32795c2ef1fba67ebbd81a86b35a4855681",
+      "results/segments.csv": "fe17c95a428123eabdef82745c6584db1d4a2a91360d7d5e09f60135b9a4cb9d"
+    },
+    "axis-match": {
+      "case.json": "56a88fe5b4321e91828fc9b94da141b3d9fdd8ce27fe4ef8d9b6cb8b252d9482",
+      "results/cycles.csv": "e5ada141299b997388e326ce7fc3c1f3d0e7bd4504b3b4362ec21abf1839d8a7",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "bf7f6b5262bda84b624af2059f474854b869fbb41cfa86552f0fb70cfda9d5b4",
+      "results/capacitors.csv": "94fb0fdcdea1539e92d785edb7b79236007f61c649f144a3b4c27a9d39798924",
+      "results/ledger.csv": "7a8d7175c52e369f27eb55c7bea562a3139f56218d61faaf1dbf110f3ef3b5fa",
+      "results/segments.csv": "ab8870a8a604cd0b9e8c82343ee5610c6bf1d401469e3d8df74d484451975fca"
+    },
+    "axis-split": {
+      "case.json": "1cd6ed5e08f06242d7a30e8b2fe2e69ae4212ca337340f90d80cbebed009f313",
+      "results/cycles.csv": "0f40b8271f0dba60c49f8bf97c148080ccbb41870467e15da6e0fba5f7648ea8",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "99a551c8b1caffb0548ba15f9d3a5777a0b00146c63e365879cca37f6bc5d196",
+      "results/capacitors.csv": "b37208991413ecf08f5e7704fc29d3a59f2ccde45c9bc3b8ef3ed3a115a63a65",
+      "results/ledger.csv": "46a7743e331e9c98d167759e05f0f06cfe0ca3f9520c6d2991fde3ed75b355de",
+      "results/segments.csv": "fb789becb66fd3256de0b681df7eaeb507046e02822731a75f4bcb6256e55c6d"
+    },
+    "axis-limit_split": {
+      "case.json": "3e3a6f04316f42ee8a2840e8cc9d3193334d0936840a3c76491190145d4b02e5",
+      "results/cycles.csv": "3de6b01460f66722e87a938c3ed58b5c851c647a01afa9bb5bad2853f567ac93",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "b21e45623561b85df577a14168391e25e9519b59408d91f4382f6d463cf3f690",
+      "results/capacitors.csv": "ebe14a4a782d22478819ded4ac88bd8a817955aa0c5b013b486dbf3a2281d20c",
+      "results/ledger.csv": "8b691fa4c312311c0ca4801f4108e0c621536fc2125c24b0126e7f3485ec41b5",
+      "results/segments.csv": "48a00b99229d1eac7179b92c60e04036fb71fc5c643754ebf51bb0be638ea43f"
+    }
+  },
+  "tables_sha256": {
+    "branches": "97081641c54ac3c73be7b5a46d67e5ebaf4eb9db260c73c7306d9e90c9bdb683",
+    "loads": "829d925fa1169e1a1e0cfa6854b5b683c91f3715ae2b804a39fcd23b0236a37c",
+    "runs": "4e60a0fa58fb1ea1090077bcb3e593ddc33ab01687ad129ab5fdf3f094742bec",
+    "sites": "e4d7b9957108c61d03cc920ad8e250e24f66602fec2f1524e5b83a90180b1bdd"
+  },
+  "code_sha256": {
+    "Reymond.cpp": "18326e71759a801ba5fa6dd151bca8286d79ec34f089d9eb21c0ed966674a5fb",
+    "ReymondRun.cpp": "c88932b33f8bbabdc4b073a3519d1e04c25ce166343d60461938f69cb4829589",
+    "ReymondNodal.hpp": "7fb7f123a01499644b39dc92bb7b5aadc0d4088d4c63ea1516ff056a9e0bb0b6",
+    "PressureAssembly.hpp": "5ccc7433722fc1424854bc961e5cd158891987c2bb6589392b6576aa945a3030",
+    "PressureRun.hpp": "0eead9f34b562f10d7ca5905ba844eec03a03ff2bc2e3290927a01b3de68ffd4",
+    "include/eoncardio1d/Reymond.hpp": "ba6f51dd098f87def3b6daded873a9a56da679d302d5d43e0f0d70efd127a053",
+    "include/eoncardio1d/ReymondFlow.hpp": "a7b0061f1b669882788745e056fc866d296ce616ce5ae766f0e50b94ec7eb55c",
+    "include/eoncardio1d/ReymondWall.hpp": "76be206a10e9806af30edf3beaa8ab356a175ba6b44d2874e54e39a91ce5789e",
+    "include/eoncardio1d/ReymondHeart.hpp": "61ff18735a2f2df42e0405639d1bedf1f48f90f82ac03ed7d7f3a207535abed4",
+    "include/eoncardio1d/WomersleyMomentum.hpp": "beadb8406311b672cc12473d3d61c7ad65961e28a67949015a2f01b516fbe5e4",
+    "validation/literature/reymond_sources.py": "efb77190be6d5b854b3a1fcdf391d078d5bb16bbf7cd939ab3817faf452df71f",
+    "validation/literature/reymond_network.py": "fa6994febf3202da5f529266ea475ed983ac262ed5c672d23c63f6a9106b9c5b",
+    "validation/literature/reymond_study.py": "873100300f35638616a91fed4b4dfeba2a4e5b62b7853f3732e7c207e40586d7",
+    "validation/literature/reymond_audit.py": "4ab0f162c2c8dd2b869f899bbaa12cbb83950f3afb688ded1a85a02074b13cd0",
+    "validation/literature/reymond_spectral.py": "aede4bcca998b91313784f7cc2f12716b0321a0f493f16bdcd3d72a2f70bc8eb",
+    "validation/literature/reymond_report.py": "f165f7f6fcbe1586cf1e6361bf4b46a161a4b93fa3cdb901486a0d5e4447ad72",
+    "validation/literature/reymond_reflection.py": "77065c263ae8913de0468005e4a76f4f0dcfc9c006268a0c491f32b24bec400f"
+  }
+}

@@ -20,5 +20,6 @@ private:
     const NetNode* topology = nullptr;
     std::size_t nodeCount = 0;
     int historyLength = 0;
+    bool directTrees = false;
     std::vector<Bin> bins;
 };

@@ -1,5 +1,6 @@
 #pragma once
 #include "Multiport.hpp"
+#include "TimeGrid.hpp"
 
 namespace eon::cardio1d {
 // Pressure in Pa: p(s)=center+amplitude*s, s in [-1,1]. The coefficients
@@ -23,11 +24,10 @@ inline double windowEndpoint(double start,double dt,std::size_t j,std::size_t n)
     if(!n||j>n)throw std::invalid_argument("invalid window endpoint");
     return j==n?start+dt:start+dt*(static_cast<double>(j)/static_cast<double>(n));
 }
-inline std::size_t waveformSubsteps(double dt,double limit,std::size_t minimum=4,std::size_t maximum=10000) {
+inline std::size_t waveformSubsteps(double dt,double limit,std::size_t minimum=4,std::size_t maximum=10000,
+                                     double start=0.) {
     if(!std::isfinite(dt)||dt<=0||!std::isfinite(limit)||limit<=0||minimum<2||minimum>maximum)
         throw std::invalid_argument("invalid waveform time controls");
-    const double n=std::max(static_cast<double>(minimum),std::ceil(dt/limit));
-    if(!std::isfinite(n)||n>static_cast<double>(maximum))throw std::runtime_error("waveform substep limit");
-    return static_cast<std::size_t>(n);
+    return std::max(minimum,windowSubsteps(start,start+dt,limit,maximum));
 }
 } // namespace eon::cardio1d

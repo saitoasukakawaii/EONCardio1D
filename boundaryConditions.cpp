@@ -15,7 +15,9 @@
 
 
 
-#include<boundaryConditions.h>
+#include <boundaryConditions.h>
+#include "eoncardio1d/Port.hpp"
+#include "eoncardio1d/TerminalLoad.hpp"
 
 
 using eon::cardio1d::junction::SmallVector;
@@ -98,7 +100,7 @@ struct My_Func {
             double totalPressureP = vesselP.getPressure(U(3),
                                                         vesselP.A0Interface[P_INDEX+1],
                                                         vesselP.betaInterface[P_INDEX+1],
-                                                        vesselP.Pext[P_INDEX],
+                                                        vesselP.boundaryOffset(P_INDEX),
                                                         vesselP.Pdiastole)
                                    +0.5*vesselP.rho*std::pow(U(0),2);
 
@@ -107,14 +109,14 @@ struct My_Func {
                   -( vesselD1.getPressure( U(4),
                                            vesselD1.A0Interface[D1_INDEX],
                                            vesselD1.betaInterface[D1_INDEX],
-                                           vesselD1.Pext[D1_INDEX],
+                                           vesselD1.boundaryOffset(D1_INDEX),
                                            vesselD1.Pdiastole)
                     +0.5*vesselD1.rho*std::pow(U(1),2) ) /vesselD1.rho/gravity/Lr;    // total pressure is same, P_p = P_d1
             F(5) = totalPressureP
                   -( vesselD2.getPressure( U(5),
                                            vesselD2.A0Interface[D2_INDEX],
                                            vesselD2.betaInterface[D2_INDEX],
-                                           vesselD2.Pext[D2_INDEX],
+                                           vesselD2.boundaryOffset(D2_INDEX),
                                            vesselD2.Pdiastole)
                     +0.5*vesselD2.rho*std::pow(U(2),2) ) /vesselD2.rho/gravity/Lr;    // total pressure is same, P_p = P_d2
             // std::cout << F << std::endl;
@@ -303,7 +305,7 @@ struct My_Func {
             double totalPressureP = vesselP.getPressure(U(3),
                                                         vesselP.A0Interface[P_INDEX+1],
                                                         vesselP.betaInterface[P_INDEX+1],
-                                                        vesselP.Pext[P_INDEX],
+                                                        vesselP.boundaryOffset(P_INDEX),
                                                     vesselP.Pdiastole)
                                    + 0.5*vesselP.rho*std::pow(U(0),2) 
                                    - vesselP.R_distal*U(0)*U(3);
@@ -313,7 +315,7 @@ struct My_Func {
                   -( vesselD1.getPressure( U(4),
                                            vesselD1.A0Interface[D1_INDEX],
                                            vesselD1.betaInterface[D1_INDEX],
-                                           vesselD1.Pext[D1_INDEX],
+                                           vesselD1.boundaryOffset(D1_INDEX),
                                         vesselD1.Pdiastole)
                      +vesselD1.R_proximal*U(1)*U(4) 
                     +0.5*vesselD1.rho*std::pow(U(1),2) ) /vesselD1.rho/gravity/Lr;    // total pressure is same, P_p = P_d1
@@ -321,7 +323,7 @@ struct My_Func {
                   -( vesselD2.getPressure( U(5),
                                            vesselD2.A0Interface[D2_INDEX],
                                            vesselD2.betaInterface[D2_INDEX],
-                                           vesselD2.Pext[D2_INDEX],
+                                           vesselD2.boundaryOffset(D2_INDEX),
                                         vesselD2.Pdiastole)
                     +vesselD2.R_proximal*U(2)*U(5) 
                     +0.5*vesselD2.rho*std::pow(U(2),2) ) /vesselD2.rho/gravity/Lr;    // total pressure is same, P_p = P_d2
@@ -516,7 +518,7 @@ struct My_Func {
             double totalPressureP = vesselP.getPressure(U(4),
                                                 vesselP.A0Interface[P_INDEX+1],
                                                 vesselP.betaInterface[P_INDEX+1],
-                                                vesselP.Pext[P_INDEX],
+                                                vesselP.boundaryOffset(P_INDEX),
                                             vesselP.Pdiastole)
                                    +0.5*vesselP.rho*std::pow(U(0),2);
 
@@ -525,21 +527,21 @@ struct My_Func {
                   -( vesselD1.getPressure(U(5),
                                   vesselD1.A0Interface[D1_INDEX],
                                   vesselD1.betaInterface[D1_INDEX],
-                                  vesselD1.Pext[D1_INDEX],
+                                  vesselD1.boundaryOffset(D1_INDEX),
                                 vesselD1.Pdiastole)
                     +0.5*vesselD1.rho*std::pow(U(1),2) ) /vesselD1.rho/gravity/Lr;    // total pressure is same, P_p = P_d1
             F(6) = totalPressureP
                   -( vesselD2.getPressure(U(6),
                                   vesselD2.A0Interface[D2_INDEX],
                                   vesselD2.betaInterface[D2_INDEX],
-                                  vesselD2.Pext[D2_INDEX],
+                                  vesselD2.boundaryOffset(D2_INDEX),
                                 vesselD2.Pdiastole)
                     +0.5*vesselD2.rho*std::pow(U(2),2) ) /vesselD2.rho/gravity/Lr;    // total pressure is same, P_p = P_d2
             F(7) = totalPressureP
                   -( vesselD3.getPressure(U(7),
                                   vesselD3.A0Interface[D3_INDEX],
                                   vesselD3.betaInterface[D3_INDEX],
-                                  vesselD3.Pext[D3_INDEX],
+                                  vesselD3.boundaryOffset(D3_INDEX),
                                 vesselD3.Pdiastole)
                     +0.5*vesselD3.rho*std::pow(U(3),2) ) /vesselD3.rho/gravity/Lr;    // total pressure is same, P_p = P_d2
             return 0;
@@ -706,7 +708,7 @@ struct My_Func {
             double totalPressureP = vesselP.getPressure(U(4),
                                                 vesselP.A0Interface[P_INDEX+1],
                                                 vesselP.betaInterface[P_INDEX+1],
-                                                vesselP.Pext[P_INDEX],
+                                                vesselP.boundaryOffset(P_INDEX),
                                             vesselP.Pdiastole)
                                                 -vesselP.R_distal*U(0)*U(4)
                                    +0.5*vesselP.rho*std::pow(U(0),2);
@@ -716,7 +718,7 @@ struct My_Func {
                   -( vesselD1.getPressure(U(5),
                                   vesselD1.A0Interface[D1_INDEX],
                                   vesselD1.betaInterface[D1_INDEX],
-                                  vesselD1.Pext[D1_INDEX],
+                                  vesselD1.boundaryOffset(D1_INDEX),
                                 vesselD1.Pdiastole)
                                   +vesselD1.R_proximal*U(1)*U(5)
                     +0.5*vesselD1.rho*std::pow(U(1),2) ) /vesselD1.rho/gravity/Lr;    // total pressure is same, P_p = P_d1
@@ -724,7 +726,7 @@ struct My_Func {
                   -( vesselD2.getPressure(U(6),
                                   vesselD2.A0Interface[D2_INDEX],
                                   vesselD2.betaInterface[D2_INDEX],
-                                  vesselD2.Pext[D2_INDEX],
+                                  vesselD2.boundaryOffset(D2_INDEX),
                                 vesselD2.Pdiastole)
                                   +vesselD2.R_proximal*U(2)*U(6)
                     +0.5*vesselD2.rho*std::pow(U(2),2) ) /vesselD2.rho/gravity/Lr;    // total pressure is same, P_p = P_d2
@@ -732,7 +734,7 @@ struct My_Func {
                   -( vesselD3.getPressure(U(7),
                                   vesselD3.A0Interface[D3_INDEX],
                                   vesselD3.betaInterface[D3_INDEX],
-                                  vesselD3.Pext[D3_INDEX],
+                                  vesselD3.boundaryOffset(D3_INDEX),
                                 vesselD3.Pdiastole)
                                   +vesselD3.R_proximal*U(3)*U(7)
                     +0.5*vesselD3.rho*std::pow(U(3),2) ) /vesselD3.rho/gravity/Lr;    // total pressure is same, P_p = P_d2
@@ -880,21 +882,21 @@ void solveMerge(Artery &vesselP1, Artery &vesselP2, Artery &vesselD, double dt, 
             double totalPressureD = (vesselD.getPressure(U(5),
                                                         vesselD.A0Interface[D_INDEX],
                                                         vesselD.betaInterface[D_INDEX],
-                                                        vesselD.Pext[D_INDEX],
+                                                        vesselD.boundaryOffset(D_INDEX),
                                                     vesselD.Pdiastole)
                                    +0.5*vesselD.rho*std::pow(U(2),2) )/vesselD.rho/gravity/Lr;
             F(4) =-totalPressureD
                   +( vesselP1.getPressure(U(3),
                                 vesselP1.A0Interface[P1_INDEX+1],
                                 vesselP1.betaInterface[P1_INDEX+1],
-                                vesselP1.Pext[P1_INDEX],
+                                vesselP1.boundaryOffset(P1_INDEX),
                             vesselP1.Pdiastole)
                     +0.5*vesselP1.rho*std::pow(U(0),2) ) /vesselP1.rho/gravity/Lr;    // total pressure is same, P_p1 = P_d
             F(5) =-totalPressureD
                   +( vesselP2.getPressure(U(4),
                                   vesselP2.A0Interface[P2_INDEX+1],
                                   vesselP2.betaInterface[P2_INDEX+1],
-                                  vesselP2.Pext[P2_INDEX],
+                                  vesselP2.boundaryOffset(P2_INDEX),
                                 vesselP2.Pdiastole)
                     +0.5*vesselP2.rho*std::pow(U(1),2) ) /vesselP2.rho/gravity/Lr;    // total pressure is same, P_p2 = P_d
             return 0;
@@ -1070,7 +1072,7 @@ void solveMerge_Resistance(Artery &vesselP1, Artery &vesselP2, Artery &vesselD, 
             double totalPressureD = (vesselD.getPressure(U(5),
                                                         vesselD.A0Interface[D_INDEX],
                                                         vesselD.betaInterface[D_INDEX],
-                                                        vesselD.Pext[D_INDEX],
+                                                        vesselD.boundaryOffset(D_INDEX),
                                                     vesselD.Pdiastole)
                                     +vesselD.R_proximal*U(2)*U(5)
                                    +0.5*vesselD.rho*std::pow(U(2),2))/vesselD.rho/gravity/Lr;
@@ -1078,7 +1080,7 @@ void solveMerge_Resistance(Artery &vesselP1, Artery &vesselP2, Artery &vesselD, 
                   +( vesselP1.getPressure(U(3),
                                 vesselP1.A0Interface[P1_INDEX+1],
                                 vesselP1.betaInterface[P1_INDEX+1],
-                                vesselP1.Pext[P1_INDEX],
+                                vesselP1.boundaryOffset(P1_INDEX),
                                 vesselP1.Pdiastole)
                                 -vesselP1.R_distal*U(0)*U(3)
                     +0.5*vesselP1.rho*std::pow(U(0),2) ) /vesselP1.rho/gravity/Lr;    // total pressure is same, P_p1 = P_d
@@ -1086,7 +1088,7 @@ void solveMerge_Resistance(Artery &vesselP1, Artery &vesselP2, Artery &vesselD, 
                   +( vesselP2.getPressure(U(4),
                                   vesselP2.A0Interface[P2_INDEX+1],
                                   vesselP2.betaInterface[P2_INDEX+1],
-                                  vesselP2.Pext[P2_INDEX],
+                                  vesselP2.boundaryOffset(P2_INDEX),
                                 vesselP2.Pdiastole)
                                   -vesselP2.R_distal*U(1)*U(4)
                     +0.5*vesselP2.rho*std::pow(U(1),2) ) /vesselP2.rho/gravity/Lr;    // total pressure is same, P_p2 = P_d
@@ -1255,14 +1257,14 @@ struct My_Func {
             F(3) = ( vesselP.getPressure(U(2),
                                         vesselP.A0Interface[P_INDEX+1],
                                         vesselP.betaInterface[P_INDEX+1],
-                                        vesselP.Pext[P_INDEX],
+                                        vesselP.boundaryOffset(P_INDEX),
                                 vesselP.Pdiastole)
                           +0.5*vesselP.rho*std::pow(U(0),2) )
                         /vesselP.rho/gravity/Lr
                   - ( vesselD.getPressure(U(3),
                                   vesselD.A0Interface[D_INDEX],
                                   vesselD.betaInterface[D_INDEX],
-                                  vesselD.Pext[D_INDEX],
+                                  vesselD.boundaryOffset(D_INDEX),
                                 vesselD.Pdiastole)
                      +0.5*vesselD.rho*std::pow(U(1),2) )
                         /vesselD.rho/gravity/Lr;    // total pressure is same, P_p = P_d
@@ -1374,7 +1376,7 @@ struct My_Func {
             F(3) = ( vesselP.getPressure(U(2),
                                         vesselP.A0Interface[P_INDEX+1],
                                         vesselP.betaInterface[P_INDEX+1],
-                                        vesselP.Pext[P_INDEX],
+                                        vesselP.boundaryOffset(P_INDEX),
                                 vesselP.Pdiastole)
                           +0.5*vesselP.rho*std::pow(U(0),2) 
                           - vesselP.R_distal*U(0)*U(2) 
@@ -1382,7 +1384,7 @@ struct My_Func {
                   - ( vesselD.getPressure(U(3),
                                   vesselD.A0Interface[D_INDEX],
                                   vesselD.betaInterface[D_INDEX],
-                                  vesselD.Pext[D_INDEX],
+                                  vesselD.boundaryOffset(D_INDEX),
                                 vesselD.Pdiastole)
                      +0.5*vesselD.rho*std::pow(U(1),2) 
                      + vesselD.R_proximal*U(1)*U(3) 
@@ -1448,375 +1450,206 @@ struct My_Func {
 }
 // end total pressure
 
-// nonlinear solver by myself
-void solveInletQ(Artery &vessel, double Qnew, double dt, double currentTime, int nodeIndex)
-{
-    // u-I(A)
-    double W11 = vessel.cellQl_hat[0]/vessel.cellAl_hat[0]
-               - vessel.characteristic(vessel.cellAl_hat[0], 0);
-
-    vessel.Q0Star = Qnew;
-
-    int jok=0;bool ok = false;
-    double As, f, df, dX;
-    double normf, normdX;
-    // initial guess A
-    As = vessel.cellAl_hat[0];
-
-    while(jok<maxIterWK3 && ok==false){
-        f = Qnew/As-vessel.characteristic(As, 0) - W11;
-        df = - Qnew/As/As
-             - vessel.characteristicDerivative(As, 0);
-        normf = std::fabs(f);
-        if( normf < NREPSWK3 ) {ok = true; continue;}
-        dX = -f/df;
-        normdX = std::fabs(dX);
-        if( normdX < NREPSWK3 ) {ok = true;continue;}
-        As = As+dX;
-        jok++;
+namespace {
+void checkFaceState(const Artery& v, int face, double a, double q, int node) {
+    if (std::isfinite(a) && a > 0. && std::isfinite(q)) {
+        const double c = a*v.characteristicDerivative(a, face);
+        if (std::isfinite(c) && std::abs(q/a) < c) return;
     }
-    if(jok>=maxIterWK3){
-        std::cerr << "inlet Q node: " << nodeIndex
-                  << " reach max iteration step,"
-                  << " norm of residual: " << normf
-                  << ", norm of dX: " << normdX << std::endl;
-    }
-    vessel.A0Star = As;
-}
-//
-
-
-
-
-void solveInletU(Artery &vessel, double Unew, double dt, double currentTime, int nodeIndex)
-{
-
-
-    double W11 = vessel.cellQl_hat[0]/vessel.cellAl_hat[0]
-               - vessel.characteristic(vessel.cellAl_hat[0], 0);
-
-    if (vessel.isVein()) {
-        vessel.A0Star = vein::areaFromInvariant(Unew-W11, vessel.A0Interface[0],
-                                               vessel.betaInterface[0], vessel.rho);
-        vessel.Q0Star = Unew*vessel.A0Star;
-        return;
-    }
-    double CStar = 0.25*(Unew-W11)+vessel.c0Interface[0];
-    // c to A
-    double As = vessel.getAfromC(CStar, vessel.A0Interface[0], vessel.betaInterface[0], vessel.rho);
-    // double As = 4*std::pow(CStar,4.)*std::pow(vessel.rho,2.)
-    //             / std::pow(vessel.betaInterface[0],2.);
-
-    vessel.A0Star = As;
-    vessel.Q0Star = Unew*As;
-
+    throw std::runtime_error(v.name + ": expected a positive subcritical state at node " +
+                             std::to_string(node));
 }
 
-void solveInletA(Artery &vessel, double Anew, double dt, double currentTime, int nodeIndex)
-{
-    double W11 = vessel.cellQl_hat[0]/vessel.cellAl_hat[0]
-               - vessel.characteristic(vessel.cellAl_hat[0], 0);
-
-    double Unew = W11+vessel.characteristic(Anew, 0);
-    vessel.A0Star = Anew;
-    vessel.Q0Star = Unew*Anew;
+double inverseCharacteristic(Artery& v, int face, double value, int node) {
+    if (v.isVein())
+        return vein::areaFromInvariant(value, v.A0Interface[face], v.betaInterface[face], v.rho);
+    if (v.womersley) return v.areaFromProfileInvariant(value, face);
+    const double c = .25*value+v.c0Interface[face];
+    if (!(c > 0.) || !std::isfinite(c))
+        throw std::runtime_error(v.name + ": invalid characteristic at node " + std::to_string(node));
+    return v.getAfromC(c, v.A0Interface[face], v.betaInterface[face], v.rho);
 }
 
-void solveInletP(Artery &vessel, double Pnew, double dt, double currentTime, int nodeIndex)
-{
+void inletCommand(Artery& v, eon::cardio1d::Control control, double value, int node) try {
+    const auto state = eon::cardio1d::solvePort(eon::cardio1d::End::inlet, control, value,
+        v.cellAl_hat[0], v.cellQl_hat[0], v.rho,
+        [&](double a) { return v.characteristic(a, 0); },
+        [&](double a) { return v.getWaveSpeed(a, v.A0Interface[0], v.betaInterface[0], v.rho); },
+        [&](double a) { return v.getPressure(a, v.A0Interface[0], v.betaInterface[0],
+                                            v.boundaryOffset(0), v.Pdiastole); },
+        [&](double p) { return v.getAfromP(p, v.A0Interface[0], v.betaInterface[0],
+                                          v.boundaryOffset(0), v.Pdiastole); },
+        v.endVariance(0));
+    v.A0Star = state.area;
+    v.Q0Star = -state.outflow;
+} catch (const std::exception& e) {
+    throw std::runtime_error(v.name + " inlet at node " + std::to_string(node) + ": " + e.what());
+}
+} // namespace
 
-    double W11 = vessel.cellQl_hat[0] / vessel.cellAl_hat[0]
-               - vessel.characteristic(vessel.cellAl_hat[0], 0);
-    // get Area from pressure, depend on P-A releation
-    double Anew = vessel.getAfromP( Pnew, 
-                                    vessel.A0Interface[0], 
-                                    vessel.betaInterface[0], 
-                                    vessel.Pext[0],
-                                    vessel.Pdiastole);
-
-    double Unew = W11+vessel.characteristic(Anew, 0);
-    vessel.A0Star = Anew;
-    vessel.Q0Star = Unew*Anew;
+void solveInletQ(Artery& v, double q, double, double, int node) {
+    // The port library uses outward flow. The inlet file uses axial flow.
+    inletCommand(v, eon::cardio1d::Control::outflow, -q, node);
 }
 
-
-// nonlinear solver by myself
-void solveOutletWK3(Artery &vessel, double dt, int nodeIndex){
-
-    bool ok = false;
-    int jok=0;
-    double As, f, df, dX;
-    double normf, normdX = 0.0;
-    int M = vessel.M;
-
-    // u+I(A)
-    double W2M = vessel.cellQr_hat[M-1]/vessel.cellAr_hat[M-1]
-                + vessel.characteristic(vessel.cellAr_hat[M-1], M);
-    // initial guess A
-    As = vessel.cellAr_hat[M-1];
-
-    // Eq. (12): f is a pressure in Pa. A small area correction alone does
-    // not bound the pressure error, especially in a stiff terminal vessel.
-    const double tolerancePa = 1.e-6 + 1.e-10 * std::max(1.0, std::abs(vessel.Pc));
-    // solve A by newton-iteration
-    // Q*R1=P-Pc, Q=u*A, u=W2M-I(A)
-    while( jok<maxIterWK3 && ok==false ){
-        f = As*vessel.R1*( W2M-vessel.characteristic(As, M) )
-            -vessel.getPressure(As,vessel.A0Interface[M],vessel.betaInterface[M],vessel.Pext[M-1], vessel.Pdiastole)
-            +vessel.Pc;
-        // DfDA
-       //  df = vessel.R1*(W2M-5*vessel.getWaveSpeed(As, vessel.betaInterface[M], vessel.rho)) - vessel.getDPressureDA( As, vessel.betaInterface[M] );
-        df =  vessel.R1*( W2M-vessel.characteristic(As, M) )
-            - vessel.R1*As*vessel.characteristicDerivative(As, M)
-            - vessel.getDPressureDA( As, vessel.A0Interface[M], vessel.betaInterface[M] );
-        normf = std::fabs(f);
-        if (normf <= tolerancePa) {
-            ok = true;
-            break;
-        }
-        if (!std::isfinite(f) || !std::isfinite(df) || df == 0.0) {
-            jok = maxIterWK3;
-            break;
-        }
-        dX = -f / df;
-        normdX = std::abs(dX);
-        const double next = As + dX;
-        if (!std::isfinite(next) || next <= 0.0 || next == As) {
-            jok = maxIterWK3;
-            break;
-        }
-        As = next;
-        jok++;
-    }
-    if(jok>=maxIterWK3){
-        std::cerr << "outlet wk3 node: " << nodeIndex
-                  << " reach max iteration step,"
-                  << " norm of residual: " << normf
-                  << ", norm of dX: " << normdX << std::endl;
-    }
-    double QStar = ( vessel.getPressure( As,
-                                         vessel.A0Interface[M],
-                                         vessel.betaInterface[M],
-                                         vessel.Pext[M-1], vessel.Pdiastole)
-                   - vessel.Pc ) / vessel.R1;
-
-    vessel.AMStar = As;
-    vessel.QMStar = QStar;
-
-    vessel.Pc +=  dt / vessel.Cc * (QStar
-                                    - (vessel.Pc - vessel.Pout) / vessel.R2);
-
-    #ifdef USE_TRANSPORT
-        vessel.PsiMStar = vessel.cellPsir_hat[M-2];
-    #endif
+void solveInletP(Artery& v, double p, double, double, int node) {
+    inletCommand(v, eon::cardio1d::Control::pressure, p, node);
 }
 
+void solveInletU(Artery& v, double u, double, double, int node) {
+    checkFaceState(v, 0, v.cellAl_hat[0], v.cellQl_hat[0], node);
+    const double w = v.cellQl_hat[0]/v.cellAl_hat[0]-v.characteristic(v.cellAl_hat[0], 0);
+    const double a = inverseCharacteristic(v, 0, u-w, node);
+    checkFaceState(v, 0, a, a*u, node);
+    v.A0Star = a;
+    v.Q0Star = a*u;
+}
 
+void solveInletA(Artery& v, double a, double, double, int node) {
+    checkFaceState(v, 0, v.cellAl_hat[0], v.cellQl_hat[0], node);
+    requireArea(node, true, a);
+    const double w = v.cellQl_hat[0]/v.cellAl_hat[0]-v.characteristic(v.cellAl_hat[0], 0);
+    const double q = a*(w+v.characteristic(a, 0));
+    checkFaceState(v, 0, a, q, node);
+    v.A0Star = a;
+    v.Q0Star = q;
+}
 
-// W1 = u+I(A), W2 = u-I(A)
-// Rt = -W2/W1, u=(W1+W2)/2
-// so u* = W1*(1-Rt)/2
-void solveOutletReflection(Artery &vessel, double dt, int nodeIndex)
-{
+namespace {
+eon::cardio1d::PortSample outletState(Artery& v, double intercept, double impedance) {
+    const int m = v.M;
+    return eon::cardio1d::solveImpedancePort(eon::cardio1d::End::outlet, intercept, impedance,
+        v.cellAr_hat[m-1], v.cellQr_hat[m-1], v.rho,
+        [&](double a) { return v.characteristic(a, m); },
+        [&](double a) { return v.getWaveSpeed(a, v.A0Interface[m], v.betaInterface[m], v.rho); },
+        [&](double a) { return v.getPressure(a, v.A0Interface[m], v.betaInterface[m],
+                                             v.boundaryOffset(m-1), v.Pdiastole); },
+        v.endVariance(m));
+}
 
-    int M = vessel.M;
+void publishOutlet(Artery& v, const eon::cardio1d::PortSample& state) {
+    v.AMStar = state.area;
+    v.QMStar = state.outflow;
+#ifdef USE_TRANSPORT
+    v.PsiMStar = v.cellPsir_hat[v.M-2];
+#endif
+}
+} // namespace
 
-    double Ur = vessel.cellQr_hat[M-1]/vessel.cellAr_hat[M-1];
-    const double W2M = Ur + vessel.characteristic(vessel.cellAr_hat[M-1], M);
-    const double UStar = W2M*(1-vessel.RT)/2;
-    double AStar;
-    if (vessel.isVein()) {
-        AStar = vein::areaFromInvariant(W2M-UStar, vessel.A0Interface[M],
-                                         vessel.betaInterface[M], vessel.rho);
+void solveOutletWK3(Artery& v, double dt, int nodeIndex) try {
+    using namespace eon::cardio1d;
+    const TerminalLoad load{v.R1, v.R2, v.Cc, v.Pout};
+    load.validate();
+    if (!(dt > 0.) || !std::isfinite(dt) || !(v.Cc > 0.) || !std::isfinite(v.Pc))
+        throw std::invalid_argument("invalid WK3 step or capacitor state");
+    const bool mean = v.wk3Integration == Artery::WK3Integration::exponentialMean;
+    // For held Q the mean pressure is affine in Q. Solve it together with
+    // the outgoing characteristic before committing either the face or Pc.
+    const auto affine = mean ? trialLoad(load, v.Pc, 0., dt)
+                             : LoadTrial{v.Pc, v.Pc, 0., 0., v.R1};
+    const auto state = outletState(v, affine.pressure, affine.dPressureDFlow);
+    double next;
+    if (mean) {
+        const auto trial = trialLoad(load, v.Pc, state.outflow, dt);
+        const double volume = dt*state.outflow;
+        const double scale = std::abs(volume)+std::abs(trial.distalVolume)+std::abs(trial.storageChange);
+        if (!std::isfinite(volume) ||
+            std::abs(volume-trial.distalVolume-trial.storageChange) > 1.e-20+1.e-12*scale ||
+            std::abs(state.pressure-trial.pressure) > 2.e-8+2.e-13*std::max(
+                std::abs(state.pressure), std::abs(affine.pressure)))
+            throw std::runtime_error("WK3 mean pressure or volume did not close");
+        next = trial.nextPc;
     } else {
-        const double Cr = vessel.getWaveSpeed(vessel.cellAr_hat[M-1], vessel.A0Interface[M],
-                                               vessel.betaInterface[M], vessel.rho);
-        const double CStar = 0.25*(Ur-UStar)+Cr;
-        AStar = vessel.getAfromC(CStar, vessel.A0Interface[M], vessel.betaInterface[M], vessel.rho);
+        // Linearize at fixed incident invariant. dQ/dPc = -1/(R1 - dP/dQ).
+        // Forward Euler loses local damping when the relaxation number reaches 2.
+        const double relaxation = dt/v.Cc*(1./v.R2 + 1./(v.R1-state.dPressureDOutflow));
+        if (!std::isfinite(relaxation) || relaxation >= 2.)
+            throw std::runtime_error("unstable explicit WK3 step, reduce dt or set wk3_integration to exponential_mean");
+        next = v.Pc + dt/v.Cc*(state.outflow - (v.Pc-v.Pout)/v.R2);
     }
-    vessel.AMStar = AStar;
-    vessel.QMStar = AStar*UStar;
-
-    #ifdef USE_TRANSPORT
-        vessel.PsiMStar = vessel.cellPsir_hat[M-2];
-    #endif
-
-}
-// void solveOutletReflection(Artery &vessel, double dt, int nodeIndex)
-// {
-//
-//     int M = vessel.M;
-//
-//     double Ur = vessel.cellQr_hat[M-1]/vessel.cellAr_hat[M-1];
-//     double Cr = vessel.getWaveSpeed(vessel.cellAr_hat[M-1], vessel.A0Interface[M], vessel.betaInterface[M], vessel.rho);
-//     double UStar = ( 0.5*Ur+2*(Cr-vessel.c0Interface[M]) )*(1-vessel.RT);
-//     double CStar = 0.25*(Ur-UStar)+Cr;
-//
-//     double AStar = vessel.getAfromC(CStar, vessel.A0Interface[M], vessel.betaInterface[M], vessel.rho);
-//     // double AStar = 4*std::pow(CStar,4.)*std::pow(vessel.rho,2.)
-//     //             / std::pow(vessel.betaInterface[M],2.);
-//     vessel.AMStar = AStar;
-//     vessel.QMStar = AStar*UStar;
-//
-// #ifdef USE_TRANSPORT
-//     vessel.PsiMStar = vessel.cellPsir_hat[M-2];
-// #endif
-//
-// }
-
-void solveOutletResistance(Artery &vessel, double dt, int nodeIndex)
-{
-    bool ok = false;
-    int jok=0;
-    double As, f, df, dX;
-    double normf, normdX;
-    int M = vessel.M;
-
-    double W2M = vessel.cellQr_hat[M-1]/vessel.cellAr_hat[M-1]
-                + vessel.characteristic(vessel.cellAr_hat[M-1], M);
-    As = vessel.cellAr_hat[M-1];
-    while(jok<maxIterWK3 && ok==false){
-        f = ( vessel.getPressure(As,vessel.A0Interface[M],vessel.betaInterface[M],vessel.Pext[M-1], vessel.Pdiastole)-vessel.Pout )/vessel.R_TOT/As
-            +vessel.characteristic(As, M)
-                                -W2M;
-
-        df = vessel.getDPressureDA( As, vessel.A0Interface[M], vessel.betaInterface[M] )/vessel.R_TOT/As
-            -( vessel.getPressure(As, vessel.A0Interface[M], vessel.betaInterface[M],vessel.Pext[M-1], vessel.Pdiastole)-vessel.Pout )/ vessel.R_TOT/As/As
-            +vessel.characteristicDerivative(As, M);
-        
-        normf = std::fabs(f);
-        if( normf < NREPSWK3 ) {ok = true; continue;}
-        dX = -f/df;
-        normdX = std::fabs(dX);
-        if( normdX < NREPSWK3 ) {ok = true;continue;}
-        As = As+dX;
-        jok++;
-    }
-    if(jok>=maxIterWK3){
-        std::cerr << "outlet resistance node: " << nodeIndex
-                  << " reach max iteration step,"
-                  << " norm of residual: " << normf
-                  << ", norm of dX: " << normdX << std::endl;
-    }
-
-    vessel.AMStar = As;
-    vessel.QMStar = (vessel.getPressure(As,vessel.A0Interface[M],vessel.betaInterface[M],vessel.Pext[M-1], vessel.Pdiastole)-vessel.Pout)/vessel.R_TOT;
-
-    #ifdef USE_TRANSPORT
-        vessel.PsiMStar = vessel.cellPsir_hat[M-2];
-    #endif
-
+    if (!std::isfinite(next)) throw std::runtime_error("nonfinite WK3 pressure");
+    publishOutlet(v, state);
+    v.Pc = next;
+} catch (const std::exception& e) {
+    throw std::runtime_error(v.name + " WK3 outlet at node " + std::to_string(nodeIndex) + ": " + e.what());
 }
 
+// W1 = u+I(A), W2 = u-I(A) and Rt = -W2/W1.
+void solveOutletReflection(Artery& v, double, int node) {
+    const int m = v.M;
+    const double a = v.cellAr_hat[m-1], q = v.cellQr_hat[m-1];
+    checkFaceState(v, m, a, q, node);
+    const double w = q/a + v.characteristic(a, m);
+    const double u = .5*w*(1.-v.RT);
+    const double area = inverseCharacteristic(v, m, w-u, node);
+    checkFaceState(v, m, area, area*u, node);
+    v.AMStar = area;
+    v.QMStar = area*u;
+#ifdef USE_TRANSPORT
+    v.PsiMStar = v.cellPsir_hat[m-2];
+#endif
+}
 
+void solveOutletResistance(Artery& v, double, int nodeIndex) try {
+    if (!(v.R_TOT > 0.)) throw std::invalid_argument("expected positive resistance");
+    publishOutlet(v, outletState(v, v.Pout, v.R_TOT));
+} catch (const std::exception& e) {
+    throw std::runtime_error(v.name + " resistance outlet at node " + std::to_string(nodeIndex) + ": " + e.what());
+}
 
+void solveOutletSST(Artery& v, const TimeInfo& clock, int nodeIndex) try {
+    const int n = clock.tmstps;
+    if (!v.tree || n < 1 || !clock.step || !(clock.dt > 0.) ||
+        !std::isfinite(clock.dt) || !(clock.Period > 0.) || !std::isfinite(clock.Period) ||
+        std::abs(clock.dt*n - clock.Period) > 1.e-12*clock.Period ||
+        v.tree->yy.size() != static_cast<std::size_t>(n) ||
+        v.tree->pL.size() != static_cast<std::size_t>(n))
+        throw std::invalid_argument("inconsistent structured-tree history or fixed period grid");
+    const auto& y = v.tree->yy;
+    auto& p = v.tree->pL;
+    if (clock.step != v.tree->completed+1)
+        throw std::runtime_error("nonconsecutive structured-tree time step");
+    auto* tail = v.tree->tail.get();
+    const int slot = clock.stSlot();
+    const int last = tail ? std::min(clock.stHistory(),tail->firstLag-1) : clock.stHistory();
+    const int split = std::min(last, slot);
 
-void solveOutletSST(Artery &vessel, const TimeInfo &timeInfo, int nodeIndex) {
+    // Periodic admittance counterpart of Olufsen et al. (2000), Eq. B5.
+    // Before t=0 use zero excess pressure. Retain all known lags even
+    // on the first cycle. Split the circular sum into contiguous ranges.
+    double history = tail ? tail->current() : 0.;
+#ifdef _OPENMP
+#pragma omp simd reduction(+:history)
+#endif
+    for (int m = 1; m <= split; ++m)
+        history += p[slot-m]*y[m];
+#ifdef _OPENMP
+#pragma omp simd reduction(+:history)
+#endif
+    for (int m = slot+1; m <= last; ++m)
+        history += p[n-m+slot]*y[m];
 
-    /*
-    *       Period = Tper*q/Lr3,           // The dimension-less period.
-       tau    = 0.08*q/Lr3,           // End of pulse, dimension-less.
-       k      = Period/tmstps = dt*q/Lr3
-     **/
-    // double unitConvert = vessel.q_cgs*1e-2/vessel.rho/vessel.g_cgs/vessel.Lr_cgs;
-    const auto& yy = vessel.tree->yy;
-    auto& pL = vessel.tree->pL;
-    const double dt = timeInfo.dt;
-    const int tmstps = timeInfo.tmstps;
-    double k = dt*vessel.q_cgs/vessel.Lr3_cgs;
-    double P_SI = 1e4/vessel.rho/vessel.g_cgs/vessel.Lr_cgs;
-
-    double As, f, df, dX;
-    double normf, normdX;
-    int M = vessel.M;
-    bool ok = false;
-    int jok=0;
-    const int qLnb_1 = timeInfo.stSlot();
-    double pterms = 0.0;
-
-
-    if (timeInfo.step > static_cast<std::uint64_t>(tmstps))
-    {
-        const int split = qLnb_1;
-
-        // First contiguous segment.
-    #if defined(_OPENMP)
-    #pragma omp simd reduction(+:pterms)
-    #endif
-        for (int m = 1; m <= split; ++m)
-        {
-            pterms += pL[split - m]
-                    * yy[m];
-        }
-
-        // Second contiguous segment.
-    #if defined(_OPENMP)
-    #pragma omp simd reduction(+:pterms)
-    #endif
-        for (int m = split + 1; m < tmstps; ++m)
-        {
-            pterms += pL[tmstps - m + split]
-                    * yy[m];
-        }
-
-        pterms *= k;
-    }
-
-
-
-
-    double W2M = vessel.cellQr_hat[M-1]/vessel.cellAr_hat[M-1]
-                + vessel.characteristic(vessel.cellAr_hat[M-1], M);
-
-
-    As = vessel.cellAr_hat[M-1];
-
-    // check -vessel.Pext-vessel.Pdiastole 20250922
-    while(jok<maxIterWK3 && ok==false){
-        f = ( k*yy[0]*( (vessel.getPressure(As,vessel.A0Interface[M],vessel.betaInterface[M],vessel.Pext[M-1], vessel.Pdiastole)
-                                -vessel.Pext[M-1]-vessel.Pdiastole
-                                -vessel.Pout)*P_SI )
-                +pterms )*vessel.q_cgs*1e-6/As
-            +vessel.characteristic(As, M) - W2M;
-
-        df =// check !!!!!
-            k*yy[0]*vessel.getDPressureDA( As, vessel.A0Interface[M], vessel.betaInterface[M] )*P_SI*vessel.q_cgs*1e-6/As
-        -( k*yy[0]*(( vessel.getPressure(As,vessel.A0Interface[M],vessel.betaInterface[M],vessel.Pext[M-1], vessel.Pdiastole)
-                            -vessel.Pext[M-1]-vessel.Pdiastole
-                            -vessel.Pout)*P_SI )
-                +pterms )*vessel.q_cgs*1e-6/As/As
-            +vessel.characteristicDerivative(As, M);
-            
-        normf = std::fabs(f);
-        if( normf < NREPSWK3 ) {ok = true; continue;}
-        dX = -f/df;
-        normdX = std::fabs(dX);
-        if( normdX < NREPSWK3 ) {ok = true;continue;}
-        As = As+dX;
-        jok++;
-    }
-    if(jok>=maxIterWK3){
-        std::cerr << "outlet st node: " << nodeIndex
-                  << " reach max iteration step,"
-                  << " norm of residual: " << normf
-                  << ", norm of dX: " << normdX << std::endl;
-    }
-    // pL is non-dimensional
-    pL[qLnb_1] = (vessel.getPressure(As,vessel.A0Interface[M],vessel.betaInterface[M],vessel.Pext[M-1], vessel.Pdiastole)
-                        -vessel.Pext[M-1]-vessel.Pdiastole
-                        -vessel.Pout)*P_SI;
-    double QStar = ( k*yy[0]*(vessel.getPressure(As,vessel.A0Interface[M],vessel.betaInterface[M],vessel.Pext[M-1], vessel.Pdiastole)
-                                    -vessel.Pext[M-1]-vessel.Pdiastole
-                                    -vessel.Pout)*P_SI
-                +pterms )*vessel.q_cgs*1e-6;
-
-
-    vessel.AMStar = As;
-    vessel.QMStar = QStar;
-
-    #ifdef USE_TRANSPORT
-        vessel.PsiMStar = vessel.cellPsir_hat[M-2];
-    #endif
-
+    const double pScale = 1.e4/(v.rho*v.g_cgs*v.Lr_cgs);
+    const double flowScale = 1.e-6*v.q_cgs*(clock.dt*v.q_cgs/v.Lr3_cgs);
+    const double base = v.Pext[v.M-1] + v.Pdiastole + v.Pout;
+    const double z = 1./(flowScale*y[0]*pScale);
+    if (!(z > 0.) || !std::isfinite(z) || !std::isfinite(history))
+        throw std::runtime_error("invalid instantaneous admittance or pressure history");
+    const double intercept = base - z*flowScale*history;
+    const auto state = outletState(v, intercept, z);
+    const double next = (state.pressure-base)*pScale;
+    const double q = flowScale*(y[0]*next + history);
+    const double scale = std::max({std::abs(base), std::abs(intercept),
+                                   std::abs(state.pressure), std::abs(z*state.outflow)});
+    if (!std::isfinite(next) || !std::isfinite(q) ||
+        std::abs(q-state.outflow) > (2.e-8+2.e-13*scale)/z + 1.e-19)
+        throw std::runtime_error("admittance convolution did not close");
+    publishOutlet(v, state);
+    p[slot] = next;
+    v.tree->completed = clock.step;
+    if (tail) tail->commit(p,slot,clock.step);
+} catch (const std::exception& e) {
+    throw std::runtime_error(v.name + " structured-tree outlet at node " +
+                             std::to_string(nodeIndex) + ": " + e.what());
 }
 

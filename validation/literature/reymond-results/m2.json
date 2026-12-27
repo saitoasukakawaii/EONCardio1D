@@ -1,0 +1,543 @@
+{
+  "paper_qualified": false,
+  "study": {
+    "executable": "ef4af4ccf3dbb0ea1fbaef7369ce635ea6af1d77701b76c27e77859e983b60d1",
+    "pdf": "510a13c4087a736100a8dec2367c5cc17923a09082d5613f990c416707976feb",
+    "journal": "b596ad7a84dcdc9e4bf2af5dd56748aeb255fda1716ad327f40b131733b56960",
+    "input": {
+      "axis.csv": "787536fe33e0072e9fee26c0072d430e5b3202b89a53de836fb0db0e54d88cc0",
+      "elastance.csv": "bb5cd32c3f9e6129fa518bd6bf6b63bca28e8f030a363097efeb281fc4a79cf5",
+      "panels.csv": "0a2570c26513f7212a8691490dcf0167c89534a8211bb4bedf60017600614eee",
+      "table2.csv": "ea5804e290cfc950312aadfd27eea9d2509c9ad0e127fd6887b9b27d4914ab92"
+    },
+    "cases": {
+      "coarse": {
+        "drive": "axis",
+        "physics": "100",
+        "parabolic_area": "instantaneous",
+        "steps": 800,
+        "intervals": 4,
+        "tolerance": 1e-05,
+        "cycles": 60
+      },
+      "short": {
+        "drive": "axis",
+        "physics": "100",
+        "parabolic_area": "instantaneous",
+        "steps": 800,
+        "intervals": 4,
+        "tolerance": 0.0,
+        "cycles": 3
+      },
+      "time": {
+        "drive": "axis",
+        "physics": "100",
+        "parabolic_area": "instantaneous",
+        "steps": 1600,
+        "intervals": 4,
+        "tolerance": 1e-05,
+        "cycles": 60
+      },
+      "no_csf": {
+        "drive": "axis",
+        "physics": "100",
+        "parabolic_area": "instantaneous",
+        "steps": 800,
+        "intervals": 4,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "csf": 0.0
+      },
+      "bounds": {
+        "drive": "bounds",
+        "physics": "100",
+        "parabolic_area": "instantaneous",
+        "steps": 800,
+        "intervals": 4,
+        "tolerance": 1e-05,
+        "cycles": 60
+      },
+      "elastic": {
+        "drive": "axis",
+        "physics": "000",
+        "parabolic_area": "instantaneous",
+        "steps": 800,
+        "intervals": 4,
+        "tolerance": 1e-05,
+        "cycles": 60
+      },
+      "steady_flux": {
+        "drive": "axis",
+        "physics": "110",
+        "parabolic_area": "instantaneous",
+        "steps": 800,
+        "intervals": 4,
+        "tolerance": 1e-05,
+        "cycles": 60
+      },
+      "steady_shear": {
+        "drive": "axis",
+        "physics": "101",
+        "parabolic_area": "instantaneous",
+        "steps": 800,
+        "intervals": 4,
+        "tolerance": 1e-05,
+        "cycles": 60
+      },
+      "reference": {
+        "drive": "axis",
+        "physics": "100",
+        "parabolic_area": "reference",
+        "steps": 800,
+        "intervals": 4,
+        "tolerance": 1e-05,
+        "cycles": 60
+      },
+      "small": {
+        "drive": "axis",
+        "physics": "100",
+        "parabolic_area": "instantaneous",
+        "steps": 800,
+        "intervals": 4,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "ophthalmic": 8
+      },
+      "all": {
+        "drive": "axis",
+        "physics": "100",
+        "parabolic_area": "instantaneous",
+        "steps": 800,
+        "intervals": 8,
+        "tolerance": 1e-05,
+        "cycles": 60
+      },
+      "conical-4": {
+        "drive": "axis",
+        "physics": "100",
+        "parabolic_area": "instantaneous",
+        "steps": 800,
+        "intervals": 4,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "friction_rule": "conical",
+        "mca": 4
+      },
+      "conical-8": {
+        "drive": "axis",
+        "physics": "100",
+        "parabolic_area": "instantaneous",
+        "steps": 800,
+        "intervals": 4,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "friction_rule": "conical",
+        "mca": 8
+      },
+      "conical-16": {
+        "drive": "axis",
+        "physics": "100",
+        "parabolic_area": "instantaneous",
+        "steps": 800,
+        "intervals": 4,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "friction_rule": "conical",
+        "mca": 16
+      },
+      "conical-32": {
+        "drive": "axis",
+        "physics": "100",
+        "parabolic_area": "instantaneous",
+        "steps": 800,
+        "intervals": 4,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "friction_rule": "conical",
+        "mca": 32
+      },
+      "conical-64": {
+        "drive": "axis",
+        "physics": "100",
+        "parabolic_area": "instantaneous",
+        "steps": 800,
+        "intervals": 4,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "friction_rule": "conical",
+        "mca": 64
+      },
+      "conical-womersley": {
+        "drive": "axis",
+        "physics": "101",
+        "parabolic_area": "instantaneous",
+        "steps": 800,
+        "intervals": 4,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "friction_rule": "conical"
+      },
+      "element-8": {
+        "drive": "axis",
+        "physics": "100",
+        "parabolic_area": "instantaneous",
+        "steps": 800,
+        "intervals": 4,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "spatial": "element",
+        "mca": 8
+      },
+      "element-16": {
+        "drive": "axis",
+        "physics": "100",
+        "parabolic_area": "instantaneous",
+        "steps": 800,
+        "intervals": 4,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "spatial": "element",
+        "mca": 16
+      },
+      "element-32": {
+        "drive": "axis",
+        "physics": "100",
+        "parabolic_area": "instantaneous",
+        "steps": 800,
+        "intervals": 4,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "spatial": "element",
+        "mca": 32
+      },
+      "element-64": {
+        "drive": "axis",
+        "physics": "100",
+        "parabolic_area": "instantaneous",
+        "steps": 800,
+        "intervals": 4,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "spatial": "element",
+        "mca": 64
+      },
+      "nodal-4": {
+        "drive": "axis",
+        "physics": "100",
+        "parabolic_area": "instantaneous",
+        "steps": 800,
+        "intervals": 4,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "spatial": "nodal",
+        "mca": 4
+      },
+      "nodal-8": {
+        "drive": "axis",
+        "physics": "100",
+        "parabolic_area": "instantaneous",
+        "steps": 800,
+        "intervals": 4,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "spatial": "nodal",
+        "mca": 8
+      },
+      "nodal-16": {
+        "drive": "axis",
+        "physics": "100",
+        "parabolic_area": "instantaneous",
+        "steps": 800,
+        "intervals": 4,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "spatial": "nodal",
+        "mca": 16
+      },
+      "nodal-32": {
+        "drive": "axis",
+        "physics": "100",
+        "parabolic_area": "instantaneous",
+        "steps": 800,
+        "intervals": 4,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "spatial": "nodal",
+        "mca": 32
+      },
+      "nodal-64": {
+        "drive": "axis",
+        "physics": "100",
+        "parabolic_area": "instantaneous",
+        "steps": 800,
+        "intervals": 4,
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "spatial": "nodal",
+        "mca": 64
+      }
+    },
+    "rejected": {
+      "coarse": {
+        "executable": "ef4af4ccf3dbb0ea1fbaef7369ce635ea6af1d77701b76c27e77859e983b60d1",
+        "message": "Simulation failed: Reymond cycle 4 step 739: invalid Reymond area or compliance at station 369 (v74, x=0.071000 m, trial P=0.000000 mmHg, previous A/A0=0.000004)",
+        "sha256": {
+          "case.json": "b83a398a6d0ccbedf03d22c0656df1b6b92d2e0658f6a60510deb7b620d56023",
+          "run.log": "870260e3d95dd1fe3fbff1456ea89a7de202b3d62e155d3f5ffa85b441577ce7"
+        }
+      },
+      "time": {
+        "executable": "ef4af4ccf3dbb0ea1fbaef7369ce635ea6af1d77701b76c27e77859e983b60d1",
+        "message": "Simulation failed: Reymond cycle 4 step 1477: invalid Reymond area or compliance at station 369 (v74, x=0.071000 m, trial P=0.000000 mmHg, previous A/A0=0.000003)",
+        "sha256": {
+          "case.json": "7ff675829e85411a05c69da97c98a5d0a78a510f2e6d1e1265d8e2d1d7d71471",
+          "run.log": "a59989b70c613cc44a58e860cc048e584f8363f09c566d5b38f90bca01f005ff"
+        }
+      },
+      "steady_shear": {
+        "executable": "ef4af4ccf3dbb0ea1fbaef7369ce635ea6af1d77701b76c27e77859e983b60d1",
+        "message": "Simulation failed: Reymond cycle 5 step 778: invalid Reymond area or compliance at station 369 (v74, x=0.071000 m, trial P=0.000000 mmHg, previous A/A0=0.000003)",
+        "sha256": {
+          "case.json": "7c011d0b1b9f825f124686cc6d47a94172d8d9c2ac8df827fb38c86ac77bb009",
+          "run.log": "b276230de6b78c09e61474dd31bced8718d125c49196baec8003c1d37b82dc1b"
+        }
+      },
+      "small": {
+        "executable": "ef4af4ccf3dbb0ea1fbaef7369ce635ea6af1d77701b76c27e77859e983b60d1",
+        "message": "Simulation failed: Reymond cycle 4 step 738: invalid Reymond area or compliance at station 369 (v74, x=0.071000 m, trial P=0.000000 mmHg, previous A/A0=0.000013)",
+        "sha256": {
+          "case.json": "3ead760f061ed9536c567c7badc9a688d769a74f90f740eea9db49acd964f9f0",
+          "run.log": "730bac2901d30c1486bd3e931fd06d211e1ac1f7843437097f605991deeb701c"
+        }
+      }
+    }
+  },
+  "attempts": 26,
+  "run_count": 22,
+  "periodic": 21,
+  "cycles": 398,
+  "steps": 318400,
+  "raw_sha256": {
+    "short": {
+      "case.json": "a1685124b1f310c95664f2a58d4c79a7c0de64f2198e5794988e599f1d34748e",
+      "results/cycles.csv": "48557effac42f9b6087ac84b873eb88fb304f0c4adeeaf7b82a71cebcb4b1c25",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "7ee6457d862150245d1112b96544491e73c9392d61a5c193952601cf253ff923",
+      "results/capacitors.csv": "70631c4c89e1299216f13275a282fad8d6cf8578dda246923eccc9a87042a034",
+      "results/ledger.csv": "7cad04f67b3be09c5af250b405863bf1575942bd8eb51e9aba09d77bee9397b3",
+      "results/segments.csv": "5a839f2abd49be97f4d0c1d25355c8c0678678f37c16fc1a1a8b2e9ecc2a9ac9"
+    },
+    "no_csf": {
+      "case.json": "ede2baeff9407aca2c9650a0371f537e7bcc0ff16d37825c790fab5aab109b5c",
+      "results/cycles.csv": "04c74f2fde4898c1b333bd3417bbdd0f37c7cf2c9a5fbc814ea0e387539e3a4e",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "495abb38e0d38477008b58fec0c6dea14610ab8727906786567d60f3f34c56ad",
+      "results/capacitors.csv": "77f60e63a6c01e83f80f10da441a19221b9288a8fc7771fd455d9fbc6a17885b",
+      "results/ledger.csv": "c86623a8d653e953153ad643d9e35198c9e290be281aff29b69e4533d80c228e",
+      "results/segments.csv": "6726e6c1bff4720852f0d683849e0cfceb334d48b608a4fc3c753ff3fc67a6f1"
+    },
+    "bounds": {
+      "case.json": "9b97459a167f53c5ff479cc8cce41fe7841ad13c017d7ff93ca7c23b182f779e",
+      "results/cycles.csv": "e33a9843f1e39970d364095c0fc813353bd91a5d6481cc0fba6a715f05768e1e",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "224070118531c1035fa01eee3b0eca20e10a9842ecf1dc0df27263d9ca5e6b1e",
+      "results/capacitors.csv": "925169797941d894b5246f6db8041bd4a23f1ca532471859ef357024fdb0e6f7",
+      "results/ledger.csv": "9828815dc5b71df15d7067aac52d90fbce90a52ec6168deb1c52a23f4d89dd44",
+      "results/segments.csv": "67c50ff1cf27dea6e36f435c6556f261759a4812221e61b6e01a9fb5b9262bc3"
+    },
+    "elastic": {
+      "case.json": "c0e0392792352c3c42190ff163893a40192632933c0a4b324ef8448414bba89b",
+      "results/cycles.csv": "271f5679313f5d4a9549e285d18cd65063b4d118860daacc7a9df841f1531d1a",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "20ce4e22a5d09e57c6939367abcf0d91df222f50b754f59ebcfb1d7c17ff8e8a",
+      "results/capacitors.csv": "dd6540a13562bd13cd0d284631292c677744afd633963e9d1f25ceacd63b6457",
+      "results/ledger.csv": "9ac8dd9da31c2dd397917978963a389423ae96a63fae25c20d73ec2d077a92ee",
+      "results/segments.csv": "3e7d10f6b51fc873b5597b59b8492ce4aeb0b69318faed44a8fdff22c14c9083"
+    },
+    "steady_flux": {
+      "case.json": "512317ab8bdaf7c0b5ad1ea40c87551c2cae6db78d5ab1eca7a5fe1920a3607c",
+      "results/cycles.csv": "39389a65e060e0a870f33f165738e2bf25b2f018d8a76bf3194feecb831f5ed7",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "2592adcd33dde3c8f562ebfeaaa87f11f901283f1dabd4eb0dfcc0399e02073a",
+      "results/capacitors.csv": "c04106482f3441f09251c7ae71b3da6622f6c17b3132c60f380926bf9a41f9db",
+      "results/ledger.csv": "e4672f7115a2a4ea98158200b18b871a2de0281f33f0baf7bd291019125dc1f7",
+      "results/segments.csv": "faae6fe413a1dc05ec6a46feed629c1a5ebba1e1f57888a687d8a220219a4423"
+    },
+    "reference": {
+      "case.json": "fd931378a39d4cc207b9a4fe40e4f2668e9032b3002dc12f6f9b3ab4a90c5f9a",
+      "results/cycles.csv": "0ad3198ef041606b14038523c4f0fdc18bd41d8790a616a6182509f67815ce7b",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "1c51ad920188474cb84bc5a67ee1fda5912eeaafd75e34e8850b1e559269ab27",
+      "results/capacitors.csv": "fb64647ff1fb4c829e7d7d98a83e122b8ae98e92f70a66ead2f72e850d4cd48a",
+      "results/ledger.csv": "eabc0e1a31c49e2daff5efa1ca8aa3d31110fe1a5656c7f92f247ff3cdb2fc2c",
+      "results/segments.csv": "414c2ff1cb6997c855d7ee6a68510da70da34d6748310acdc7d604df759cb0aa"
+    },
+    "all": {
+      "case.json": "2af7b1bcee6a108cb2c31d68dcf4b4a9535b2a3a663ec2c8bfbb7e12eb004990",
+      "results/cycles.csv": "e073085c279514f454579605ff9512d63de3f18faf0c3de89bac213a0b6d1bf8",
+      "results/stations.csv": "f477d735bf198fa58a113c20ff3212ad4d1057c8ebe8e7b9ab6630e631cd69e1",
+      "results/waveforms.csv": "8ef64b2b238479afd0c6dc67065e3d8987258c17b007405d8759ca2b48ca8c31",
+      "results/capacitors.csv": "20ad4f133ef1c33300c6b2a107067b637fb9b2a2db526ef7ae357764a864171f",
+      "results/ledger.csv": "3a1cb5a2ae85216fbaea7ebb898bc1e8ec97b198698fde7cf51c2267be4b677b",
+      "results/segments.csv": "3c05617127cbe0dee5ba3d4784b340f14430427f03db2730cf49b678eeaca90f"
+    },
+    "conical-4": {
+      "case.json": "bade81372bf1481497166ac49d5f8b74af864ff8839a9bbe455630fd559a8f37",
+      "results/cycles.csv": "5eb07dd8e135731153166c0f19934026b0f56d733f16fab80797086040dccbd8",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "3200c2bbec94b8df9125f13074e085cda9a0bf168a329bc5a7bc7d01f0ec0362",
+      "results/capacitors.csv": "ba1d4a2faa3e88f2b9ba80da0e5bcd34505880c164f258da73f1c2a2003fcbb7",
+      "results/ledger.csv": "65ab61207a01c430031eae0adf99ed43a007e4d4dbccd0758b4dc21dc98f654b",
+      "results/segments.csv": "8aea56d7f02c8bde9f892358d8eac0400b4d7e8360292eb9f99d3f30745cd1e3"
+    },
+    "conical-8": {
+      "case.json": "939d18fec7a9a44a743e319c2870ea4c97c87987a036bed5f540d264dc50729f",
+      "results/cycles.csv": "c67555d7f09de60a68d68758b6ad98d30d56bc9b60cc7b1dcb620ae35f16d5af",
+      "results/stations.csv": "cd8cbc9b90f9709bba0f0dd7c0f090ca9b9b8cc16133c121f8bb66cffa2a08d7",
+      "results/waveforms.csv": "e587c691f969cb46cafa0c26312958d870d0ba0408533eba1580dd550d7c0f35",
+      "results/capacitors.csv": "5de9f5423114be3a4afb38adf5572fa559cdfba9755a2cf65fd1746bf9e24fdb",
+      "results/ledger.csv": "5d5b481650bae3a9d764f03d2781b3c4a5550bb3359d180debd58644e73e1a2f",
+      "results/segments.csv": "c10f96379eecae9480150ae525dbc4e3aefe89baf588085e2acbe6995fe2a877"
+    },
+    "conical-16": {
+      "case.json": "78f798ba6253fe2fe24e5905156c8566181a83ddcf3366cf9c42902818982e2e",
+      "results/cycles.csv": "e986374001983a5972a8ed86d3a472c3a94928745f073045a8105e7446528a35",
+      "results/stations.csv": "9ffc0f6a5a97e45c9d1906a6777712c1abb137d2c7aed2a6ff2df9d0548ab12b",
+      "results/waveforms.csv": "8d71d631e915a3e3d30b4b58cdba1d464d788ef37c13151a4a82e657fe68dd60",
+      "results/capacitors.csv": "958ef8fb56012860f31f2f22e3a8166fb101dea7a413b1e1449a4d3a04bc7993",
+      "results/ledger.csv": "3af66c6308579646a34c2c4b59f8b9a59032ec72f65fab93a8f1e7329a170924",
+      "results/segments.csv": "76d03179dc55b93248476433739e5e24c3726728b3c4a38dc47baccbe22aafec"
+    },
+    "conical-32": {
+      "case.json": "e178870f46a5008fb03bac2ea1a5d13de7e549e8f6de674894daf93065d0eb51",
+      "results/cycles.csv": "211722d09b497131371f1a1539cc51b6fb48421671c2f606a1df10ccc93a6252",
+      "results/stations.csv": "e9b0a9ab60134636172f7e553a0a293164a15e60672e93646bc65fd640ec6737",
+      "results/waveforms.csv": "1efbaa4760e28dee36ad674ddddf7d190ef241bf68fbaa63c3963cf9c842db8b",
+      "results/capacitors.csv": "0806dc00687f1a916f41b5ed665032316df3d60c256f779dd197cb91ce9769cc",
+      "results/ledger.csv": "d533412e4e37ca5f3a7cbcd86bce30e8d1719e5f8c9339a8080d08888385921b",
+      "results/segments.csv": "cc3421ac640ad563bc5b8bdcb84669052ebf0ec7a8d86ce2a72b807fa44ca1cc"
+    },
+    "conical-64": {
+      "case.json": "6610696dd3407e7d96bde0c33603e3a54365d95e886291b090782f92b59ae2b5",
+      "results/cycles.csv": "22a961a4e9d426cfa44543894af8d92f664eb96bf2df8d25f2a5a5f39de24d24",
+      "results/stations.csv": "7316c34b789fcc16fcd3b387d1b072230cd28238a8c1e3507036133065faf40d",
+      "results/waveforms.csv": "b21ff0fa2785e6af47666ec1ae416970a642e5c92a1ac935108bdee337e8b7ec",
+      "results/capacitors.csv": "bc10831f3d5fb6d25931ffc1d385359d009514b40381c685f807d6fbe4dc15e2",
+      "results/ledger.csv": "8e0b903cbc9944c2e4acd7f526a120c0952c55a97a44e120df9ca507c95d2222",
+      "results/segments.csv": "6733370a70b24fd810bb7a3c72db3f51f70533eccdb851b0fd1b659541ca8f3a"
+    },
+    "conical-womersley": {
+      "case.json": "b4f430c9a8df35605753baf9428c1ca749175f4c4d8df87ed59d6d17becb25b5",
+      "results/cycles.csv": "981113a70c79140e34800a9ab7c56eb74be30a0a8e1400a1f4bedf262032a3a1",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "fcb55bbdff974df5e68ca7177714c64ab1e2612d292bb4c3a2ca69f56f027eda",
+      "results/capacitors.csv": "f4626fc0aab20db244ca1218b3bc723e8d0d7e8f461bd52ad671bb0aec7f6735",
+      "results/ledger.csv": "600c5fe367dd3ee6c747b6fc186cfb7f6b0bcbe5279703a8e2e6fc90e3ed7046",
+      "results/segments.csv": "77b30e25298f74dccb357fdd8c2562c18f5bfba28abb9315fdfc1465b86d69f6"
+    },
+    "element-8": {
+      "case.json": "6ea649f2ed9a3f4f3a5f9c8553274403438e79fcea37a93f0ce118c83e869323",
+      "results/cycles.csv": "df39d8b627df762eba3599efefe9d0af1e33469df24ec18b25c998eec1fe764b",
+      "results/stations.csv": "cd8cbc9b90f9709bba0f0dd7c0f090ca9b9b8cc16133c121f8bb66cffa2a08d7",
+      "results/waveforms.csv": "6a620b7a6d5a985bf83444ed07b4288a7c1a03d5657709e1ede7e77e27b135f1",
+      "results/capacitors.csv": "09a4480003fd657317314a5d09b382d781f849008f58bf979d9b43727de121a1",
+      "results/ledger.csv": "d478595b457183e6a7e540296f4e9c62fd477fc082fa8affcb2ff72ed03c2c96",
+      "results/segments.csv": "255ce42b2918b535e1e9c583f3f4ea5dc271d3933ddc3649d0fc97c0c7a3bfe4"
+    },
+    "element-16": {
+      "case.json": "6e1a701a5ffc3ad32121dc038e490f3945f62b0abbc093b5125951e94531ab9b",
+      "results/cycles.csv": "20a603c1b2023419fd284e4840c64d827de526b2d02d71c039c57d25d2ea271d",
+      "results/stations.csv": "9ffc0f6a5a97e45c9d1906a6777712c1abb137d2c7aed2a6ff2df9d0548ab12b",
+      "results/waveforms.csv": "a3a7d29407f4d6c6520bd5dcaf9a2e381fbc81b26669d391e3c115a337f3689d",
+      "results/capacitors.csv": "67a94d16382ddcadf2323b157165d25f900ab9a2477fe9211bcb01b2364a0909",
+      "results/ledger.csv": "35c5a90a68b3031b673f806409a0fdc24461f09b059d78c27b300c0d2abc3200",
+      "results/segments.csv": "4971ff112bfca2a9849831d071b7ba2e1473020ce82bd993b2d22ddf298e894d"
+    },
+    "element-32": {
+      "case.json": "5eed23fa228c77734dc9a43a1fb00ca98f752f9637c179744718968275dbfb98",
+      "results/cycles.csv": "b141d8907beafa19ce76788a274a26d05c494a376b134e6148382c925a815587",
+      "results/stations.csv": "e9b0a9ab60134636172f7e553a0a293164a15e60672e93646bc65fd640ec6737",
+      "results/waveforms.csv": "0a063429baec8976ea06160f54a5c4d955dc9abceb6c6653c3e7ffb0ebc25085",
+      "results/capacitors.csv": "0121d9b27fb33a5b4f008598bc377c50039fece0c11ea960977624975b502b79",
+      "results/ledger.csv": "1df73516c654d130c9cf095b47ae17d5fd2ea4bc44b23b53bf77804be8ef8847",
+      "results/segments.csv": "b18e3067b69428b7b2df6f1c23fedcdf924377c076ae68253fcc0100002978b1"
+    },
+    "element-64": {
+      "case.json": "cc36177ec473708f4dc7e3c82077505933d73aea425d37283e8e961733a4bfa3",
+      "results/cycles.csv": "52e1bb451166cf16b8b2bc29d69da4047bdbe7fd1d2a4255fea8ba4986c0b48b",
+      "results/stations.csv": "7316c34b789fcc16fcd3b387d1b072230cd28238a8c1e3507036133065faf40d",
+      "results/waveforms.csv": "581bb66013b6b258c196fab10b9201daa3f7214e2a7c50897eaaa3086c596f1e",
+      "results/capacitors.csv": "591c30e304b26b42c37d2d8eea7d7fea2b363f8d3a2687ff5e0a3816b12f1ca0",
+      "results/ledger.csv": "75c2e7ad0b0ef92a88a81384245b0b51e9601e5c8411d764691ddb393e7407d9",
+      "results/segments.csv": "c8c5ffdf6580ffbeb82ffd4c30accd24adc7bf3318780cf4fce1809b4b29017e"
+    },
+    "nodal-4": {
+      "case.json": "6b66cf6cb2374b3a61775b16e9f3eb8c93dc43bd6cccc006482aaec8f293a0a0",
+      "results/cycles.csv": "2df0eed5bcb5f39fe32c6c07dd553cc21ead996236eb543c55d20e47cd98045e",
+      "results/stations.csv": "510e113279980155444aa73fa423309df74bd8314eeac510118ab8f8808bef4c",
+      "results/waveforms.csv": "455ac1ab8ea898f3c86d7125bef6780b4178017f4642825cbce4fea281507fc0",
+      "results/capacitors.csv": "e5d533d271daec9b7c4d122558e3548ce64395f61746676079eab0a42d350917",
+      "results/ledger.csv": "aec1adb453aaef1aef4a8efe4192ee23f1fc016a8bf72930c27971eb2c52f2a1",
+      "results/segments.csv": "c34b9dc948cca085cadddd2ddfb1f8761d241fd0f646f2bd2c90632e4619564d"
+    },
+    "nodal-8": {
+      "case.json": "11dbe08a3a833848c82f971c5562f428b1f2f7f97f6b65ee4619bb394d533ca7",
+      "results/cycles.csv": "c2b27bfe2d5b931ea181fb6dacc065bc3fb5aa608652289d10b0c7e3ebab9bf7",
+      "results/stations.csv": "cd8cbc9b90f9709bba0f0dd7c0f090ca9b9b8cc16133c121f8bb66cffa2a08d7",
+      "results/waveforms.csv": "f26f867bce7556f90c12af790ce0465c9c5427bb4e6ac66221d8d259f3f9cf92",
+      "results/capacitors.csv": "ade9250c1a3f60f2b4be4b85c6e7928890e777808c2173db1c6626130aaead50",
+      "results/ledger.csv": "9a46e707faeaaa596b0d46ab4df5b2e4cffacc27ed74bbe4838cf6270fb05a39",
+      "results/segments.csv": "23bcef3774e758b3492041bd3baa30e3ef58395e9c0071b267d84891bd860ed7"
+    },
+    "nodal-16": {
+      "case.json": "5b92c467265a94ecd3a51160071fe30473e439b776f69653d7859801c5162c74",
+      "results/cycles.csv": "92e6c2b4fb9ef29ed21cd14aad2c1015574e9dbd90b65c2dc41e333c65fa2f35",
+      "results/stations.csv": "9ffc0f6a5a97e45c9d1906a6777712c1abb137d2c7aed2a6ff2df9d0548ab12b",
+      "results/waveforms.csv": "2bdb5ffe3f1926dfe08f6f4e88277f3f5fbce27fcc8f6b3917630cefe96e0b5a",
+      "results/capacitors.csv": "bd9354a0feba3696f780027f0331d4034a90d97e997ed9a060fcb376e9d0fd69",
+      "results/ledger.csv": "9a849435c61576372baac7d8b3a60a852dfb015a29a5eae00dac49730c67bc5a",
+      "results/segments.csv": "12356b125a8482b08a9fc49cd388a8f6741a43dd88196b076be2f133cc5e0bb4"
+    },
+    "nodal-32": {
+      "case.json": "b206729d83be193816666c91c87f6625d9830ab927fe840735cb62d99946ee7f",
+      "results/cycles.csv": "597fcf9bbd6f99bc15d2c75d2b8a61883269b1c53aa2311759547463416c988e",
+      "results/stations.csv": "e9b0a9ab60134636172f7e553a0a293164a15e60672e93646bc65fd640ec6737",
+      "results/waveforms.csv": "0ad93db3fe7003e02ce733b274566b7a23d0699b807573dbaf497c6b6a1a5a7b",
+      "results/capacitors.csv": "c33471f181ac0b273c2ad788b8c95e8ef576459cff07860546dc4f9df4132302",
+      "results/ledger.csv": "4845aa74084f89c113bd8b2568d3bc3a0c1529ecf78cf92fc168de854301e3b6",
+      "results/segments.csv": "51b7c991dba49608b75a7861ac4fac3a87c7332d18972463748947ef3f5fd285"
+    },
+    "nodal-64": {
+      "case.json": "be9d5e179826ac4030d44f3edbc46407f5862c72376762595545c0e12c8dbae6",
+      "results/cycles.csv": "29f0408ad7c1566f51723c9d14826f60fb9720dbc775604f565036afba2839ac",
+      "results/stations.csv": "7316c34b789fcc16fcd3b387d1b072230cd28238a8c1e3507036133065faf40d",
+      "results/waveforms.csv": "53360472813c4c1e23e51f178443b7205a411eed63b94511b03018215c4829af",
+      "results/capacitors.csv": "d74a2c9da51985d21244b7305c9af4d78958f323af81b50e6b01aab8011232db",
+      "results/ledger.csv": "19260fb4931ac31d137f5c93f7596ece2a00663af087f79c7d7bf0f347c776f4",
+      "results/segments.csv": "406013d728a140a87278fd98529bd5a1e79c9862c203852822e978142adc5c46"
+    }
+  },
+  "tables_sha256": {
+    "runs": "625d3ecc2940f46da755e831e6b9d55d7f85954931230d815e1cd709e0c347ed",
+    "endpoints": "e72b34d57b64407e4d0daf530e7b2fa27b492c6dcb3d2e0ef9fae2e0dc0d30a9"
+  },
+  "code_sha256": {
+    "Reymond.cpp": "18326e71759a801ba5fa6dd151bca8286d79ec34f089d9eb21c0ed966674a5fb",
+    "ReymondRun.cpp": "c88932b33f8bbabdc4b073a3519d1e04c25ce166343d60461938f69cb4829589",
+    "ReymondNodal.hpp": "7fb7f123a01499644b39dc92bb7b5aadc0d4088d4c63ea1516ff056a9e0bb0b6",
+    "PressureAssembly.hpp": "5ccc7433722fc1424854bc961e5cd158891987c2bb6589392b6576aa945a3030",
+    "PressureRun.hpp": "0eead9f34b562f10d7ca5905ba844eec03a03ff2bc2e3290927a01b3de68ffd4",
+    "include/eoncardio1d/Reymond.hpp": "ba6f51dd098f87def3b6daded873a9a56da679d302d5d43e0f0d70efd127a053",
+    "include/eoncardio1d/ReymondFlow.hpp": "a7b0061f1b669882788745e056fc866d296ce616ce5ae766f0e50b94ec7eb55c",
+    "include/eoncardio1d/ReymondWall.hpp": "76be206a10e9806af30edf3beaa8ab356a175ba6b44d2874e54e39a91ce5789e",
+    "include/eoncardio1d/ReymondHeart.hpp": "61ff18735a2f2df42e0405639d1bedf1f48f90f82ac03ed7d7f3a207535abed4",
+    "include/eoncardio1d/WomersleyMomentum.hpp": "beadb8406311b672cc12473d3d61c7ad65961e28a67949015a2f01b516fbe5e4",
+    "validation/literature/reymond_sources.py": "efb77190be6d5b854b3a1fcdf391d078d5bb16bbf7cd939ab3817faf452df71f",
+    "validation/literature/reymond_network.py": "fa6994febf3202da5f529266ea475ed983ac262ed5c672d23c63f6a9106b9c5b",
+    "validation/literature/reymond_study.py": "873100300f35638616a91fed4b4dfeba2a4e5b62b7853f3732e7c207e40586d7",
+    "validation/literature/reymond_audit.py": "4ab0f162c2c8dd2b869f899bbaa12cbb83950f3afb688ded1a85a02074b13cd0",
+    "validation/literature/reymond_spectral.py": "aede4bcca998b91313784f7cc2f12716b0321a0f493f16bdcd3d72a2f70bc8eb",
+    "validation/literature/reymond_report.py": "f165f7f6fcbe1586cf1e6361bf4b46a161a4b93fa3cdb901486a0d5e4447ad72",
+    "validation/literature/reymond_m2.py": "2e61bb433c506ffb331d3211adc0d155861e17dbf171b07e6c51eb478d472ad6"
+  }
+}

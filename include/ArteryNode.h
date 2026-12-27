@@ -14,10 +14,12 @@
 //----------------------------------------------------------------------
 
 #pragma once
+#include <exception>
 #include <vector>
 #include <yaml-cpp/yaml.h>
 #include <Artery.h>
 #include "NodePlan.h"
+#include "LegacyTree.h"
 #include <heartModel.h>
 #include <boundaryConditions.h>
 #include <solverParameters.h>
@@ -66,8 +68,7 @@ struct NodeBase{
 };
 
 struct NetNode: public NodeBase{
-    
-    
+    bool partitionedTree = false;
     std::vector<int> fatherArteries;
     std::vector<int> daughterArteries;
     NetNode(){
@@ -90,10 +91,14 @@ struct NetNode: public NodeBase{
     void addDaughterArtery(int index){daughterArteries.emplace_back(index);}
     std::vector<std::vector<double> > profileData;
     bool increasingProfile = false;
+    enum class InletSampling { automatic, end, midpoint, mean };
+    InletSampling inletSampling = InletSampling::automatic;
 
 
     void readProfileData(const std::string &fileName);
     double getInterpolateValue(double time, double Period);
+    // Average the signed, piecewise-linear Q on (end-dt,end), with periodic wrap.
+    double meanInletFlow(double end, double dt, double period) const;
 
     double rho, mu;
     double coef1, coef2, coef3;
@@ -129,10 +134,37 @@ void makeTopology(const YAML::Node &network, std::vector<NetNode> &NetNodeLists)
 
 void solveNode(Artery *artery[], std::vector<NetNode>& nodes, const TimeInfo& clock,
                      NodePlan::Bins bins = {});
-// All members of the current team must participate.
+
+// A C++ exception may not escape an OpenMP work-sharing iteration. Only
+// inspect an instance after the barrier for its stage. Keep the lowest
+// failing index so diagnostics do not depend on the order of the workers.
+class TeamFailure {
+    std::exception_ptr error;
+    std::size_t first = 0;
+public:
+    template<class Work>
+    void attempt(std::size_t index, Work work) noexcept {
+        try { work(); }
+        catch (...) {
+#ifdef _OPENMP
+#pragma omp critical(eon_cardio1d_failure)
+#endif
+            {
+                if (!error || index < first) {
+                    error = std::current_exception();
+                    first = index;
+                }
+            }
+        }
+    }
+    bool failed() const noexcept { return bool(error); }
+    void rethrow() const { if (error) std::rethrow_exception(error); }
+};
+
+// All members of a parallel team participate with the same failure slot.
 void solveNodesInTeam(Artery *artery[], std::vector<NetNode>& nodes, const TimeInfo& clock,
                      NodePlan::Bins bins = {}, bool serial = false,
-                     std::span<const unsigned char> active = {});
+                     std::span<const unsigned char> active = {}, TeamFailure* failure = nullptr);
 
 
 
@@ -251,18 +283,6 @@ void solveNodesInTeam(Artery *artery[], std::vector<NetNode>& nodes, const TimeI
 void setInletOutletType(const YAML::Node &network, std::vector<NetNode> &NetNodeLists, Options & options);
 
 
-inline int getMaxGen(double Rd, double rmin, double alpha)
-{
-    int maxGen = 0;
-    double rd = Rd;
-    while (rd>rmin)
-    {
-        rd = rd*alpha;
-        maxGen++;
-    }
-    return maxGen;
-}
-
 
 void initialOutlet(const YAML::Node &network, Artery *artery[], std::vector<NetNode> &NetNodeLists, const TimeInfo &timeInfo);
 // inline
@@ -271,7 +291,7 @@ void initialOutlet(const YAML::Node &network, Artery *artery[], std::vector<NetN
 
 
 // inline
-void initialSTOutputAll(Artery *artery[], std::vector<NetNode> &NetNodeLists);
+void initialSTOutputAll(Artery *artery[], std::vector<NetNode> &NetNodeLists, bool roundTrip=false);
 
 void solveHeartModel(Artery *artery[], std::vector<NetNode> &NetNodeLists, Heart *heart0D, const TimeInfo &timeInfo);
 // inline
@@ -287,16 +307,9 @@ void solveStenosis(Artery &vesselP, Artery &vesselD, NetNode &netNode, double dt
 
 
 // 最后的需要在checkInfo里加入狭窄、加压、夹层的info check
-void initialPressurization(const YAML::Node &config, 
-                            Options & option,
-                            PressurizationOptions & pressurizationOption);
+void initialPressurization(const YAML::Node& config, Options& option, PressurizationOptions& ramp);
 
-
-
-
-void pressurizationSolver( Artery *artery[], int lenNetWork, 
-                           PressurizationOptions & pressurizationOption,
-                           double  currentTime);
+void pressurizationSolver(Artery* artery[], int count, const PressurizationOptions& ramp, double t);
 
 
 

@@ -10,6 +10,8 @@ from pathlib import Path
 
 import numpy as np
 
+from mynard_settings import CONVENTIONS, settings
+
 TARGET = np.array([6.2, 97.0, 15.0])
 LO = np.array([0.35, 0.20, -180.0])
 HI = np.array([1.35, 1.35, 460.0])
@@ -71,12 +73,15 @@ def perturb(grid, values, dest):
         f.write("\n".join(lines) + "\n")
 
 
-def simulate(grid, exe, out, x, steps, beats):
+def simulate(grid, exe, out, x, steps, beats, mode="erratum"):
     data = out.with_suffix(".dat")
     perturb(grid, x, data)
     subprocess.run(
-        [exe.resolve(), data, out, str(beats), str(steps), "0", "1"], check=True
+        [exe.resolve(), data, out, str(beats), str(steps), "0", "1", mode], check=True
     )
+    cfg = settings(out, beats)
+    if (cfg["mode"], cfg["steps"], cfg["pzf_mmHg"], cfg["compression_scale"]) != (mode, steps, 0., 1.):
+        raise ValueError("unexpected calibration controls")
     with (out / "cycles.csv").open() as f:
         beat = list(csv.DictReader(f))[-1]
     with (out / "signals.csv").open() as f:
@@ -87,17 +92,22 @@ def simulate(grid, exe, out, x, steps, beats):
     return np.array([0.075 * float(beat["SVav"]), *z[-801:-1].mean(0)])
 
 
-def run(grid, exe, out, steps=1600, beats=40, apply=None):
+def run(grid, exe, out, steps=1600, beats=40, apply=None, mode="erratum"):
+    if mode not in CONVENTIONS or beats < 2:
+        raise ValueError("calibration requires a known mode and at least two beats")
     out.mkdir()
+    fitted_mode = mode
     if apply:
-        x = json.loads(apply.read_text())["parameters"]
-        z = simulate(grid, exe, out / "simulation", x, steps, beats)
+        previous = json.loads(apply.read_text())
+        x = previous["parameters"]
+        fitted_mode = previous.get("fitted_mode", previous.get("mode", "unknown"))
+        z = simulate(grid, exe, out / "simulation", x, steps, beats, mode)
     else:
         history = []
 
         def evaluate(x):
             path = out / f"iteration{len(history):02d}"
-            q = simulate(grid, exe, path, x, steps, beats)
+            q = simulate(grid, exe, path, x, steps, beats, mode)
             history.append([*x, *q])
             print(len(history), x, q, flush=True)
             with (out / "history.csv").open("w") as f:
@@ -137,7 +147,11 @@ def run(grid, exe, out, steps=1600, beats=40, apply=None):
         "parameters": x,
         "target": TARGET.tolist(),
         "result": z.tolist(),
-        "calibrated": True,
+        "mode": mode,
+        "fitted_mode": fitted_mode,
+        "applied": bool(apply),
+        "max_relative_error": float(max(abs(z / TARGET - 1))),
+        "calibrated": bool(max(abs(z / TARGET - 1)) < .001),
         "paper_qualified": False,
         "steps": steps,
         "beats": beats,
@@ -152,4 +166,5 @@ if __name__ == "__main__":
     p.add_argument("--steps", type=int, default=1600)
     p.add_argument("--beats", type=int, default=40)
     p.add_argument("--apply", type=Path)
+    p.add_argument("--mode", choices=sorted(CONVENTIONS), default="erratum")
     run(**vars(p.parse_args()))

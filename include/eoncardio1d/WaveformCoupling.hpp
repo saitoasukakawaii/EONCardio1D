@@ -37,7 +37,7 @@ WaveformCoupledStep advanceWaveformClosedLoop(Distributed& one,Lumped& zero,doub
         throw std::invalid_argument("incompatible waveform coupling controls");
     guess.validate(m);finiteVector(pressureScale,m);finiteVector(flowScale,m);
     for(std::size_t k=0;k<m;++k) if(one.ports()[k].node!=zero.ports()[k])throw std::invalid_argument("waveform port order mismatch");
-    const auto nsub=waveformSubsteps(dt,std::min(cflFraction*one.maxDt(),zero.maxStep()),minimumSubsteps);
+    const auto nsub=waveformSubsteps(dt,std::min(cflFraction*one.maxDt(),zero.maxStep()),minimumSubsteps,10000,t);
     try {
         StepResult a{};PressureTrial b{};
         // Scale the second residual by the discrete norm of the affine basis.

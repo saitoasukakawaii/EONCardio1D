@@ -1,6 +1,7 @@
 #include "NodePlan.h"
 #include "ArteryNode.h"
 #include <algorithm>
+#include <bit>
 #include <cstdint>
 #include <numeric>
 
@@ -16,8 +17,9 @@ int weight(const NetNode& n, int history) {
     case NodeBase::CONJUNCTIONS: return 14;
     case NodeBase::INLET: return 2;
     case NodeBase::OUTLET:
-        // The history convolution is skipped during the first period.
-        return n.boundaryType == NodeBase::STRUCTURETREE ? 1 + history / 256 : 1;
+        if (n.boundaryType != NodeBase::STRUCTURETREE) return 1;
+        // Only direct sums have a cost proportional to the populated lags.
+        return n.partitionedTree ? 3 : 1 + history/256;
     default: return 1;
     }
 }
@@ -29,9 +31,15 @@ NodePlan::Bins NodePlan::prepare(const std::vector<NetNode>& nodes, const TimeIn
 #if defined(HREATS_NODE_PLAN) && defined(_OPENMP)
     const auto groups = vesselBins.size();
     if (groups < 2 || nodes.size() <= 2) return {};
-    const int history = clock.step > static_cast<std::uint64_t>(clock.tmstps) ? clock.tmstps : 0;
-    if (topology == nodes.data() && nodeCount == nodes.size() &&
-        historyLength == history && bins.size() == groups) return bins;
+    const bool same = topology == nodes.data() && nodeCount == nodes.size();
+    if (!same) directTrees = std::any_of(nodes.begin(),nodes.end(),[](const NetNode& n) {
+        return n.boundaryType==NodeBase::STRUCTURETREE && !n.partitionedTree;
+    });
+    // Update at geometric intervals, starting with no known pressures.
+    // A partitioned kernel or a network without SST needs only one plan.
+    const int history = directTrees && clock.stHistory()>=256
+                        ? int(std::bit_floor(unsigned(clock.stHistory()))) : 0;
+    if (same && historyLength == history && bins.size() == groups) return bins;
 
     // Longest jobs first. Prefer a neighboring vessel's group on equal load.
     std::size_t vesselCount = 0;

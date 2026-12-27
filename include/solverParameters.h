@@ -24,8 +24,6 @@
 #include <cmath>
 #include <exception>
 
-const int maxIterWK3 =500;
-const double NREPSWK3 = 1e-12;
 const int maxIter =1000;
 const double NREPS = 1e-8;
 const double initial_step_bound = 20.0;
@@ -55,19 +53,15 @@ void thomas (double *a, double *b, double *c, double *x, int n)
     const double EPS=1e-18;
     int i;
     double g = 0;
-    if(std::abs(b[0])<EPS) {
-        std::cerr << "...singular in thomas exit...\n";
-        exit (0);
-    }
+    if(!std::isfinite(b[0]) || std::abs(b[0])<EPS)
+        throw std::runtime_error("invalid initial viscoelastic tridiagonal pivot");
     c[0] = c[0]/b[0];
     x[0] = x[0]/b[0];
     for ( int i=1; i<n; ++i)
     {
         g = (b[i]-a[i]*c[i-1]);
-        if(std::abs(g)<EPS) {
-            std::cerr << "...singular in thomas exit...\n";
-            exit (0);
-        }
+        if(!std::isfinite(g) || std::abs(g)<EPS)
+            throw std::runtime_error("invalid viscoelastic tridiagonal pivot");
         c[i] /= g;
         x[i] = (x[i]-a[i]*x[i-1])/g;
     }

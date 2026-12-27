@@ -25,6 +25,31 @@ void local(){
         close(result.pressure,intercept+z*result.outflow,1e-6,"affine pressure equation");
         close(result.outflow/result.area+invariant(result.area),0.,1e-12,"outgoing invariant");
     }
+    // With frozen radial velocity variance the characteristic eigenvalue
+    // changes, but dp/d(log A) is determined solely by the tube stiffness.
+    constexpr double variance=5.,effective=3.;
+    auto shifted=[](double a){return effective*std::log(a/A0);};
+    for(auto end:{End::inlet,End::outlet})for(double ratio:{.85,1.12}) {
+        const double a=A0*ratio, axial=4.e-6;
+        const double u=axialSign(end)*axial/A0-effective*std::log(ratio);
+        const double q=a*u, p=pressure(a), tangent=-rho*c*c/(a*(effective-u));
+        const auto solve=[&](double x){
+            return solvePort(end,Control::outflow,x,A0,axial,rho,shifted,speed,pressure,inverse,variance);
+        };
+        const double dq=1.e-10;
+        const double fd=(solve(q+dq).pressure-solve(q-dq).pressure)/(2.*dq);
+        close(fd,tangent,2.e-8*std::abs(tangent),"variance pressure finite difference");
+        for(const auto& r:{solve(q),solvePort(end,Control::pressure,p,A0,axial,rho,shifted,
+                                               speed,pressure,inverse,variance),
+                           solveImpedancePort(end,p-1.e9*q,1.e9,A0,axial,rho,shifted,speed,
+                                              pressure,variance)}) {
+            close(r.waveSpeed,effective,1.e-14,"variance characteristic speed");
+            close(r.area,a,1.e-15,"variance area");
+            close(r.outflow,q,1.e-15,"variance flow");
+            close(r.pressure,p,1.e-7,"variance wall pressure");
+            close(r.dPressureDOutflow,tangent,1.e-10*std::abs(tangent),"variance tangent");
+        }
+    }
     bool bad=false;try{solveImpedancePort(End::outlet,p0,-1.,A0,0.,rho,invariant,speed,pressure);}
     catch(const std::invalid_argument&){bad=true;}check(bad,"negative impedance accepted");
     bad=false;try{solveImpedancePort(End::outlet,1e9,0.,A0,0.,rho,invariant,speed,pressure);}

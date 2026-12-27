@@ -25,6 +25,7 @@
 #include <cmath>
 #include <cstdint>
 #include <iostream>
+#include <limits>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -38,6 +39,10 @@
 #include <tuneWK.h>
 #include "VesselPlan.h"
 #include "eoncardio1d/ShockNetwork.hpp"
+#include "eoncardio1d/Dissection.hpp"
+#include "eoncardio1d/Kroon.hpp"
+#include "eoncardio1d/Reymond.hpp"
+#include "eoncardio1d/DissectionNetwork.hpp"
 #include "eoncardio1d/CuffDriver.hpp"
 #include "eoncardio1d/JunctionDriver.hpp"
 #include "ConfigValue.h"
@@ -48,7 +53,7 @@
 #endif
 
 namespace {
-TimeInfo readTimeInfo(const YAML::Node& solver) {
+TimeInfo readDuration(const YAML::Node& solver) {
     TimeInfo time{};
     time.Period = configValue(solver, "Period", 1.0, "solver");
     time.CFL = configValue(solver, "Ccfl", 0.9, "solver");
@@ -64,20 +69,39 @@ TimeInfo readTimeInfo(const YAML::Node& solver) {
         time.outputCycles < 0 || time.outputCycles >= time.cycles)
         throw std::invalid_argument("Check duration, outputCycles and OUTPUTNSTEP");
 
-    if (solver["nsteps"]) {
-        time.tmstps = solver["nsteps"].as<int>();
+    return time;
+}
+
+void setFixedStep(TimeInfo& time, double cap) {
+    if (!(cap>0.) || !std::isfinite(cap)) throw std::invalid_argument("dt must be positive and finite");
+    // A decimal ratio such as 0.0003/0.0001 may be one ulp below 3.
+    // Keep exact period closure and never enlarge a requested step to
+    // reach the endpoint in fewer steps (apart from roundoff at integers).
+    const double ratio=time.Period/cap;
+    if (!std::isfinite(ratio)) throw std::invalid_argument("Invalid Period / dt");
+    const double nearest=std::round(ratio);
+    const double tolerance=8.*std::numeric_limits<double>::epsilon()*ratio;
+    const double count=std::max(1.,std::abs(ratio-nearest)<=tolerance?nearest:std::ceil(ratio));
+    if (count>INT_MAX) throw std::invalid_argument("Invalid Period / dt");
+    time.tmstps=static_cast<int>(count);
+    time.dt=time.Period/count;
+    if (!(time.dt>0.)) throw std::invalid_argument("Invalid time step");
+}
+
+TimeInfo readTimeInfo(const YAML::Node& solver) {
+    auto time = readDuration(solver);
+    if (solver["nsteps"] && solver["dt"])
+        throw std::invalid_argument("choose dt or nsteps");
+    if (solver["dt"]) {
+        setFixedStep(time,configValue(solver,"dt",0.,"solver"));
     } else {
-        const double dt = solver["dt"] ? solver["dt"].as<double>() : 1.e-5;
-        if (!std::isfinite(dt) || dt <= 0.0)
-            throw std::invalid_argument("dt must be positive");
-        const double steps = time.Period / dt;
-        if (!(steps >= 1.0 && steps <= INT_MAX))
-            throw std::invalid_argument("Invalid Period / dt");
-        time.tmstps = static_cast<int>(steps);
+        // With no prescribed step the CFL controller supplies the first
+        // actual dt. No implicit fixed grid is needed for adaptive runs.
+        time.tmstps=configValue(solver,"nsteps",1,"solver");
+        if (time.tmstps<=0) throw std::invalid_argument("nsteps must be positive");
+        time.dt=time.Period/time.tmstps;
+        if (!(time.dt>0.)) throw std::invalid_argument("Invalid time step");
     }
-    if (time.tmstps <= 0) throw std::invalid_argument("nsteps must be positive");
-    time.dt = time.Period / time.tmstps;
-    if (!(time.dt > 0.0)) throw std::invalid_argument("Invalid time step");
     return time;
 }
 
@@ -172,8 +196,36 @@ int main(int argc, char *argv[]) try {
     const auto solverConfig = config["solver"];
     const auto network = config["network"];
     if (!solverConfig.IsMap()) throw std::invalid_argument("Expected solver mapping");
+    const auto scheme = solverConfig["scheme"].as<std::string>("legacy");
+    const bool cycleDiagnostics=configValue(solverConfig,"cycle_diagnostics",false,"solver");
+    if (cycleDiagnostics && (scheme!="legacy" || testCase!="default"))
+        throw std::invalid_argument("solver.cycle_diagnostics requires the default legacy run");
+    if ((solverConfig["momentum_profile"] || (solverConfig["wall_friction"] && scheme!="dissection")) &&
+        scheme!="legacy")
+        throw std::invalid_argument("solver.momentum_profile and wall_friction require the legacy arterial solver"
+                                    " except for dissection wall_friction");
+    if (scheme=="reymond") return eon::cardio1d::reymond::run(config);
+    if (config["reymond"]) throw std::invalid_argument("reymond requires solver.scheme: reymond");
+    if (scheme=="kroon") return eon::cardio1d::kroon::run(config);
+    if (config["kroon"]) throw std::invalid_argument("kroon requires solver.scheme: kroon");
+    if (scheme=="dissection") {
+        const auto definition=config["dissection"];
+        if (network.size()!=2 || (definition && (definition["pairs"] || definition["taps"]))) {
+            const auto source=std::filesystem::path(cmdlineParser.get<std::string>("input"));
+            eon::cardio1d::dissection::Network graph(config,source.parent_path());
+            graph.run(configValue(config,"outputDir",std::string("results-dissection"),"case"));
+            return 0;
+        }
+        // Paired segments use an adaptive step cap and distinct positive
+        // endpoint IDs. Neither the fixed-step nor dense node layout applies.
+        return eon::cardio1d::dissection::run(config,readDuration(solverConfig));
+    }
+    if (solverConfig["outputSamples"])
+        throw std::invalid_argument("solver.outputSamples requires solver.scheme: dissection");
     TimeInfo timeInfo = readTimeInfo(solverConfig);
     const int lenNetWork = validateNetwork(network);
+    if (config["dissection"])
+        throw std::invalid_argument("dissection requires solver.scheme: dissection");
     if (config["venousValves"]) throw std::invalid_argument("venousValves require the CoupledNetwork library driver");
     for (const auto& entry : network) {
         if (entry["inlet"].as<std::string>("") == "external" ||
@@ -183,6 +235,15 @@ int main(int argc, char *argv[]) try {
     configureThreads(config, lenNetWork);
     if(auto method=eon::cardio1d::shockfv::options(config))
         return eon::cardio1d::shockfv::run(config,timeInfo,*method);
+
+    const auto precision = configValue(solverConfig,"output_precision",std::string("fixed10"),"solver");
+    if (precision!="fixed10" && precision!="roundtrip")
+        throw std::invalid_argument("solver.output_precision must be fixed10 or roundtrip");
+    const bool roundTrip = precision=="roundtrip";
+#ifdef USE_ADIOS2
+    if (roundTrip) throw std::invalid_argument("solver.output_precision requires ordinary text output");
+#endif
+    const bool sampleCycleEnd = configValue(solverConfig,"output_cycle_end",false,"solver");
 
     Options option{};
     option.tuneWK = config["tuneWindKessel"].IsDefined();
@@ -205,6 +266,10 @@ int main(int argc, char *argv[]) try {
     std::vector<NetNode> NetNodeLists;
     makeTopology(network, NetNodeLists);
     setInletOutletType(network, NetNodeLists, option);
+    // The FFT history alone requires a fixed period lattice when no
+    // discretization was specified. Preserve its historical 10 us target.
+    if (option.useSST && !solverConfig["nsteps"] && !solverConfig["dt"])
+        setFixedStep(timeInfo,1.e-5);
     setJunctionsType(config, NetNodeLists);
     for (const auto& node : NetNodeLists) {
         if (node.profileData.empty() || node.profileData[0].size() < 2) continue;
@@ -226,18 +291,32 @@ int main(int argc, char *argv[]) try {
                            timeInfo.FinalTime < cuff.protocol().end()))
         throw std::invalid_argument("Cuff needs an ordinary run through release without heart or ST boundaries");
     for (const auto& node : NetNodeLists) {
+        // Check every profile knot before any OpenMP boundary solve, even
+        // when a time step would skip the invalid part of the waveform.
+        if (node.boundaryType == NodeBase::PRESSURE || node.boundaryType == NodeBase::AREA) {
+            auto& v = *artery[node.daughterArteries.front()];
+            for (double value : node.profileData[1]) {
+                const double area = node.boundaryType == NodeBase::AREA ? value :
+                    v.getAfromP(value, v.A0Interface.front(), v.betaInterface.front(),
+                                v.Pext.front(), v.Pdiastole);
+                if (!(area > 0.) || !std::isfinite(area))
+                    throw std::invalid_argument(v.name + ": invalid inlet area or pressure outside tube-law branch");
+            }
+        }
         if (node.boundaryType == NodeBase::STENOSIS &&
             (artery[node.fatherArteries[0]]->isVein() || artery[node.daughterArteries[0]]->isVein()))
             throw std::invalid_argument("The stenosis model requires arterial segments on both sides");
     }
     initialOutlet(network, artery, NetNodeLists, timeInfo);
     eon::cardio1d::jrs::Driver junctions(config,view,NetNodeLists);
+    if (junctions.enabled() && view.front()->womersley)
+        throw std::invalid_argument("Womersley momentum requires characteristic junctions without JRS");
     eon::cardio1d::jrs::Diagnostics jrs;
     if (junctions.enabled() && (option.parameterModel || option.tuneWK || testCase!="default"))
         throw std::invalid_argument("JRS requires ordinary network stepping");
 #ifndef USE_ADIOS2
     const auto results = files.stage(dirName);
-    VesselOutput output(config, view, results);
+    VesselOutput output(config, view, results, roundTrip);
     for (auto* v : view) v->dirName = results.string() + "/";
 #else
     const std::filesystem::path results(dirName);
@@ -265,7 +344,7 @@ int main(int argc, char *argv[]) try {
     }
     std::vector<int> stOutlets;
     if (option.useSST) {
-        initialSTOutputAll(artery, NetNodeLists);
+        initialSTOutputAll(artery, NetNodeLists, roundTrip);
         for (const auto& node : NetNodeLists)
             if (node.boundaryType == NodeBase::STRUCTURETREE)
                 stOutlets.push_back(node.fatherArteries[0]);
@@ -277,6 +356,8 @@ int main(int argc, char *argv[]) try {
         heart0D->initialOutput();
     }
 
+    std::unique_ptr<CycleOutput> cycleOutput;
+    if (cycleDiagnostics) cycleOutput=std::make_unique<CycleOutput>(view,files.stage(dirName));
     const bool ordinary = !option.parameterModel && testCase == "default";
     while (timeInfo.cycle < timeInfo.cycles) {
         const bool complete = plan.advanceClock(timeInfo, option.fixDt);
@@ -313,6 +394,7 @@ int main(int argc, char *argv[]) try {
             plan.validateState(timeInfo);
         }
 
+        if (cycleOutput) cycleOutput->add(view,timeInfo,complete);
         const double cuffPressure = cuff.enabled() ? cuff.apply(timeInfo.tstart) : 0.;
         if (monitor) {
             cuff.sampleWindow(*monitor,timeInfo.tstart,timeInfo.dt);
@@ -324,7 +406,11 @@ int main(int argc, char *argv[]) try {
         }
         if (complete && timeInfo.cycle < timeInfo.cycles && view.front()->trackC0D)
             for (auto* v : view) v->updateC0D();
-        if (timeInfo.cycle >= timeInfo.outputCycles && timeInfo.step % timeInfo.outputNstep == 0) {
+        // In endpoint mode, assign a completed step to the cycle that
+        // just ended. Preserve the historical stride convention otherwise.
+        const int sampledCycle = timeInfo.cycle - int(complete && sampleCycleEnd);
+        if (sampledCycle >= timeInfo.outputCycles &&
+            (timeInfo.step % timeInfo.outputNstep == 0 || (sampleCycleEnd && complete))) {
             if (cuff.enabled())
                 cuffLog << timeInfo.tstart << ',' << cuff.protocol().command(timeInfo.tstart)
                         << ',' << cuffPressure << ',' << cuff.displacement() << ',' << maxCuffResidual << '\n';
@@ -353,6 +439,7 @@ int main(int argc, char *argv[]) try {
 #ifndef USE_ADIOS2
     output.finish();
 #endif
+    if (cycleOutput) cycleOutput->finish();
     if (cuff.enabled()) cuffLog.close();
     if (monitor) cuffOutput.finish();
     if (junctions.enabled()) {

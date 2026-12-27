@@ -1,0 +1,21 @@
+{
+  "arterial_ml": 15.447024428810629,
+  "end_s": 0.8,
+  "limits": {
+    "domain_m3": 1e-12,
+    "inventory_m3": 1e-10,
+    "junction_m3": 1e-12
+  },
+  "maxima": {
+    "domain_m3": 1.6529901732407487e-19,
+    "inventory_m3": 2.073963326549883e-14,
+    "junction_m3": 5.670848193303853e-17
+  },
+  "rejected": 0,
+  "schema": 1,
+  "scope": "synthetic native one-period numerical qualification",
+  "sha256": "7109af1daa9a07643c0da2f2a47002247bf5304a3a691a492cd3eaa05a33a1fe",
+  "status": "pass",
+  "steps": 2000,
+  "venous_ml": 13.916646384837033
+}

@@ -25,17 +25,18 @@ the pressure-loss model.
 
     python3 tests/audit_junction_jacobians.py
 
-The script extracts nine actual local functors and seven constitutive
-methods from the current checkout, with the current vein-law header and
-junction vector/matrix types. It compiles them in a deterministic storage
+The script extracts nine local functors and eight methods from the current
+checkout, including the endpoint variance accessor. It uses the vein, cuff
+and Womersley headers and the junction vector and matrix types in a deterministic storage
 fixture, so the check is independent of YAML and Fortran. It does not
 test the outer network integrator, actual Artery construction, or nodal
 state publication. Extraction fails closed if expected source patterns
 are no longer unique.
 
-The 100 states include arterial, venous and mixed connections, unequal
-densities, stiffnesses, areas and resistances, forward, reverse, mixed
-and zero flow, and arterial stenosis. Every Jacobian entry is compared
+The 164 states include arterial, venous and mixed connections, cuffed
+parents, Womersley junctions with distinct fixed endpoint variances, and
+arterial stenosis. They cover unequal densities, stiffnesses, areas and
+resistances, and forward, reverse, mixed and zero flow. Every Jacobian entry is compared
 against a two-step central difference of the actual residual, scaled by
 its numerical row maximum. The gate is 3e-7. Two step sizes remove the
 leading O(h) error in the central difference of Q*abs(Q) at zero. A

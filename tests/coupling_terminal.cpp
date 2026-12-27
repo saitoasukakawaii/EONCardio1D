@@ -3,7 +3,33 @@
 #include <iostream>
 using namespace eon::cardio1d;
 void near(double a,double b,double tol,const char* msg){if(!std::isfinite(a)||std::abs(a-b)>tol)throw std::runtime_error(msg);}
+void energyBalance() {
+    // Integrate (Pc-Pout)^2/Rd independently for a held, possibly
+    // reversed flow. Pc(t)-Pout = B + D exp(-t/tau).
+    for (double rp : {0., 2.e8}) for (double q : {-4.e-6, 0., 7.e-6})
+    for (double x : {1.e-12, 1.e-5, .1, 1., 2., 10., 1.e6}) {
+        const TerminalLoad l{rp, 1.8e9, 2.e-10, 700.};
+        const double dt = x*l.rd*l.compliance, pc = 11000.;
+        const auto t = trialLoad(l, pc, q, dt);
+        const double b = l.rd*q, d = pc-l.reservoir-b;
+        const auto avg = [](double z) { return -std::expm1(-z)/z; };
+        const double distal = dt/l.rd*(b*b+2.*b*d*avg(x)+d*d*avg(2.*x));
+        const double work = q*(t.pressure-l.reservoir)*dt;
+        const double stored = .5*t.storageChange*(pc+t.nextPc-2.*l.reservoir);
+        const double dissipated = work-stored;
+        const double tol = 1.e-12*(std::abs(work)+std::abs(stored)+std::abs(distal));
+        near(dissipated, rp*q*q*dt+distal, tol, "RCR energy balance");
+        if (dissipated < -tol) throw std::runtime_error("active passive load");
+    }
+    // Tiny pressure increments must not be lost to a common offset.
+    const TerminalLoad stiff{0., 1.e8, 1.e-15, 9500.};
+    const auto release = trialLoad(stiff, 9501., 0., 1.e7);
+    near(release.distalVolume, stiff.compliance, 1.e-29, "stiff capacitor release volume");
+    const auto feed = trialLoad(stiff, 9500., 1.e-21, 1.e-7);
+    near(feed.distalVolume+feed.storageChange, 1.e-28, 1.e-41, "sub-ulp volume transfer");
+}
 int main()try{
+    energyBalance();
     const TerminalLoad load{2e8,1.8e9,2e-10,700.};
     for(double dt:{1e-12,1e-6,.001,.1,1.,10.})for(double q:{-4e-6,0.,7e-6}){
         const double pc=11000.;const auto r=trialLoad(load,pc,q,dt);

@@ -1,0 +1,14 @@
+{
+  "channels": 126,
+  "cycles": 29,
+  "inventory_drift_m3": 2.0831860542136482e-15,
+  "max_bin_average_junction_flow_m3_s": 2.9202070720314027e-15,
+  "max_scaled_error": 0.19128870324314473,
+  "next_sha256": "c20bbfe6891130d4f1df1017a367e99ec1dd6d8e674dbfcaebeee69d23aa61a5",
+  "phases": 40,
+  "previous_sha256": "04fc11e8bfc7938bb57fb9dd8ff7bb4a4d959479bc74b5b8bd551c00a67438cb",
+  "scope": "synthetic native all-field periodic replay",
+  "status": "pass",
+  "worst_channel": "d0_q_1",
+  "worst_phase_s": 0.12
+}

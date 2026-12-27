@@ -1,8 +1,32 @@
 """CLI verification of unsplit drag, fitted shocks and high-order closed ports."""
 import csv
 import math
+import re
+import sys
 from shock_extended import (area, audit_entropy, balance, check, cycle, fixture,
                             lineage, network, orders, rows, run, self_errors, simulate)
+
+# Only the integrated A and Q samples depend on platform libm. The same
+# sin(x)**6 pulse differed by up to 5.62e-16 relative on Linux. Allow eight
+# binary64 epsilons for the power and weighted sum, with no absolute floor.
+_number = r'-?[0-9]+(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?'
+_region = re.compile(rf'      - \{{from: ([0-9]+), A: ({_number}), Q: ({_number})\}}')
+
+
+def check_waveform_fixture(expected, actual):
+    rows_ref, rows_run = expected.splitlines(), actual.splitlines()
+    check(len(rows_ref) == len(rows_run), 'waveform line count')
+    for i, (left, right) in enumerate(zip(rows_ref, rows_run), 1):
+        a, b = _region.fullmatch(left), _region.fullmatch(right)
+        if not a or not b:
+            check(left == right, f'input line {i}: {left} != {right}')
+            continue
+        check(a[1] == b[1], f'input line {i}: cell index')
+        for j, key in enumerate(('A', 'Q'), 2):
+            x, y = float(a[j]), float(b[j])
+            check(math.isfinite(x) and math.isfinite(y) and
+                  math.isclose(x, y, rel_tol=8*sys.float_info.epsilon, abs_tol=0.0),
+                  f'input line {i}: {key} {x} != {y}')
 
 
 def drag_case(n, scheme='cell_entropy_drag4', ledger=False):
@@ -28,8 +52,8 @@ def drag():
         check(initial >= final+loss-1.e-14 and final > 0, 'net energy')
         print('initial, final and drag [J]', initial, final, loss)
 
-    check(fixture('drag-tree').replace('results-drag-tree','results-smooth-tree').splitlines() ==
-          drag_case(50,ledger=True).splitlines(), 'drag input')
+    check_waveform_fixture(fixture('drag-tree').replace('results-drag-tree','results-smooth-tree'),
+                           drag_case(50, ledger=True))
     simulate('drag-tree', audit=audit)
     for scheme in ('cell_entropy_rk4','cell_entropy_drag4'):
         fields = []
@@ -83,7 +107,7 @@ def loop_fields(root,s,cells):
 
 
 def loops():
-    check(fixture('port-tree').splitlines()==loop_case(24).splitlines(), 'port input')
+    check_waveform_fixture(fixture('port-tree'), loop_case(24))
     for space in ('fv4','fv4_port'):
         fields = [simulate('port-tree',loop_case(n,space),loop_fields,timeout=240) for n in (24,48,96,192)]
         for key,f in zip(('dA','Q','ports','volumes'),zip(*fields)):

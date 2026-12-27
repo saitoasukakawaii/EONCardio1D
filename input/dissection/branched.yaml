@@ -1,0 +1,53 @@
+# Synthetic network in SI. Node labels refer to hydraulic connections.
+# Valve-free pressure pulse, two tears, TL and FL branches, five WK3 loads.
+project_name: paired-tree
+outputDir: results-paired-tree
+blood: {rho: 1060, mu: 0.0035, sigma: 0.5}
+solver: {scheme: dissection, Period: 0.8, cycles: 1, Ccfl: 0.4, order: 2, OUTPUTNSTEP: 40}
+dissection:
+  # Optional extra opening at the shared bifurcation. Both nodes must
+  # belong to the same paired end. Omit it for mechanical coupling only.
+  # nodeTears:
+  #   - {id: fenestration, trueNode: 102, falseNode: 202, R: 1.3e7, area: 1.5e-5, Cd: 0.78}
+  pairs:
+    - trueLumen: TL
+      falseLumen: FL
+      wall: sqrt
+      kappa: [0.6, 0.6]
+      taps:
+        - {face: 6, trueNode: 101}
+        - {face: 14, trueNode: 102, falseNode: 202}
+        - {face: 23, falseNode: 203}
+      tears:
+        - {id: entry, cell: 2, R: 8.0e6, area: 2.5e-5, Cd: 0.76}
+        - {id: reentry, cell: 27, R: 1.1e7, area: 1.8e-5, Cd: 0.76}
+network:
+  - label: inlet
+    sn: 10
+    tn: 11
+    L: 0.04
+    M: 5
+    A0: 2.4e-4
+    beta: 75000
+    Pd: 8000
+    inlet:
+      type: flow
+      value: [[0, 0], [0.04, 1.0e-5], [0.12, 6.0e-5], [0.26, 3.2e-5],
+              [0.36, -3.0e-6], [0.44, 1.0e-6], [0.8, 0]]
+  - {label: TL, sn: 11, tn: 12, L: 0.24, M: 30, A0: 2.1e-4, beta: 70000, Pd: 8000}
+  - {label: FL, sn: 21, tn: 22, L: 0.24, M: 30, A0: 1.4e-4, beta: 55000, Pd: 8000,
+     inlet: wall, outlet: wall}
+  - {label: descending, sn: 12, tn: 13, L: 0.08, M: 10, A0: 2.1e-4, beta: 70000, Pd: 8000,
+     outlet: {type: wk3, R1: 2.0e7, R2: 7.0e7, Cc: 1.2e-9, Pout: 8000}}
+  - {label: T_upper, sn: 101, tn: 110, L: 0.04, M: 5, R0: 0.0048, E: 520000,
+     hR: 0.1, Pd: 8000, loss_proximal: 0.2}
+  - {label: T_upper_A, sn: 110, tn: 111, L: 0.04, M: 5, R0: 0.0035, E: 550000,
+     hR: 0.1, Pd: 8000, outletType: wk3, R1: 8.0e7, R2: 6.0e8, Cc: 1.0e-10, Pout: 8000}
+  - {label: T_upper_B, sn: 110, tn: 112, L: 0.04, M: 6, R0: 0.0031, E: 550000,
+     hR: 0.1, Pd: 8000, outlet: {type: resistance, R: 8.0e8, value: 8000}}
+  - {label: T_middle, sn: 102, tn: 120, L: 0.05, M: 6, R0: 0.0035, beta: 80000, Pd: 8000,
+     R_proximal: 1.0e7, outlet: {type: wk3, R1: 4.0e7, R2: 7.0e8, Cc: 1.1e-10, Pout: 8000}}
+  - {label: F_middle, sn: 202, tn: 220, L: 0.04, M: 6, R0: 0.0032, beta: 78000, Pd: 8000,
+     outlet: {type: wk3, R1: 7.0e7, R2: 8.0e8, Cc: 1.0e-10, Pout: 8000}}
+  - {label: F_lower, sn: 203, tn: 230, L: 0.06, M: 7, R0: 0.0035, beta: 80000, Pd: 8000,
+     outlet: {type: wk3, R1: 6.0e7, R2: 7.0e8, Cc: 1.0e-10, Pout: 8000}}

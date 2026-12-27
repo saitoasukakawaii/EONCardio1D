@@ -52,8 +52,10 @@ double error(const CoupledNetwork& a,const CoupledNetwork& b){
         const long double d=x[k].flow[j]-y[k].flow[j];sum+=d*d;scale+=static_cast<long double>(y[k].flow[j])*y[k].flow[j];}
     return std::sqrt(double(sum/scale));
 }
-void native(bool vein){
-    auto cfg=config(vein);CoupledNetwork net(cfg);const double p=vein?60.:10000.,d=vein?.03:30.;
+void native(bool vein, const char* reconstruction="mc"){
+    auto cfg=config(vein);
+    for(auto v:cfg["network"])v["reconstruction"]=reconstruction;
+    CoupledNetwork net(cfg);const double p=vein?60.:10000.,d=vein?.03:30.;
     const double macro=2.*net.maxDt();const auto c=commands(net,p,d);
     const auto cfl=net.committedCfl();require(cfl.size()==3&&cfl[0].label=="parent"&&cfl[0].cells==64,"native per-vessel CFL");
     const auto initial=net.checkpointCommitted();
@@ -87,8 +89,10 @@ void native(bool vein){
 #endif
     std::cout<<std::setprecision(17)<<(vein?"vein":"artery")<<" LTS: macro="<<macro<<" windows="<<l.windows<<" ticks="<<l.ticks<<" FV_updates="<<l.work<<" all_fast_updates="<<l.referenceWork<<" max_mass="<<l.mass<<" flow_error="<<e<<" refined_flow_error="<<ef<<" max_local_mass="<<l.localMass<<" ref_mass="<<r.mass<<"\n";
 }
-void loaded(){
-    auto cfg=config();CoupledNetwork net(cfg),reference(cfg);
+void loaded(const char* reconstruction="mc"){
+    auto cfg=config();
+    for(auto v:cfg["network"])v["reconstruction"]=reconstruction;
+    CoupledNetwork net(cfg),reference(cfg);
     std::vector<Outlet> loads{{{2e8,1e9,1e-9,10000.},10000.,0.},{{0.,1e9,0.,10000.},10000.,0.}};
     auto refLoads=loads;const auto initial=net.checkpointCommitted();
     const double macro=2*net.maxDt(),small=.25*net.maxDt();
@@ -210,4 +214,10 @@ void adaptiveAcceptance(){
         require(loads[k].pc==expectedLoads[k].pc&&loads[k].q==expectedLoads[k].q,
                 "load and network published together");
 }
-int main()try{native(false);native(true);loaded();waveformAndError();adaptiveAcceptance();return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
+int main()try{
+    native(false);native(true);loaded();waveformAndError();adaptiveAcceptance();
+    std::cout<<"characteristic_csl\n";
+    native(false,"characteristic_csl");
+    loaded("characteristic_csl");
+    return 0;
+}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

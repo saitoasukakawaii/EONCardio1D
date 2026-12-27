@@ -198,7 +198,14 @@ std::optional<Options> options(const YAML::Node &cfg) {
     if (test != "default" && (test != "test1" || cfg["network"].size() != 1))
         throw std::invalid_argument("use explicit shockRegions for Riemann tests");
     for (const auto &v : cfg["network"]) {
-        if (v["viscoelastic"].as<bool>(false) || v["phi_visco"] || v["stenosis"].as<bool>(false) ||
+        if (v["viscoelastic_boundary"])
+            throw std::invalid_argument("viscoelastic_boundary requires the Kelvin-Voigt solver");
+        if (v["tree_convolution"])
+            throw std::invalid_argument("tree_convolution requires an ordinary structured-tree outlet");
+        if (v["inlet_sampling"])
+            throw std::invalid_argument("inlet_sampling requires the ordinary file inlet solver");
+        if (v["viscoelastic"].as<bool>(false) || v["phi_visco"] || v["viscoelastic_model"] ||
+            v["stenosis"].as<bool>(false) ||
             v["pressurization"].as<bool>(false) || v["vesselType"].as<std::string>("artery") == "cuff" ||
             v["reconstruction"] || v["sn"].as<int>() == v["tn"].as<int>())
             throw std::invalid_argument(

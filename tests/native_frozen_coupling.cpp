@@ -24,16 +24,23 @@ network:
     else if(balanced)v["wellBalancedArtery"]=true;
     return c;
 }
-void run(bool venous,bool legacy,bool balanced,double& worst){
-    CoupledNetwork n(config(venous,legacy,balanced));auto e=n.makeCellResidualEvaluator();
+void run(bool venous,bool legacy,bool balanced,double& worst,bool csl=false){
+    auto cfg=config(venous,legacy,balanced);
+    if(csl)for(auto v:cfg["network"])v["reconstruction"]="characteristic_csl";
+    CoupledNetwork n(cfg);auto e=n.makeCellResidualEvaluator();
     const auto checkpoint=n.checkpointCommitted();const auto& layout=e->layout();
     const auto& b=layout.blocks().front();auto x=n.committedCellState();
-    constexpr std::array<double,5> profile{.01,.021,.039,.052,.076};
+    const auto profile=csl?std::array{.01,.034,.04,.047,.076}:std::array{.01,.021,.039,.052,.076};
     for(std::size_t j=0;j<b.cells;++j){x[b.areaOffset+j]*=1.+profile[j];x[b.flowOffset+j]=1e-8*(1.+12.*profile[j]);}
     const double p=venous?5.:200.;
     // Caller command order deliberately differs from native ports() order.
     const std::array commands{PortCommand{2,Control::pressure,p},PortCommand{1,Control::pressure,p*.7}};
     const auto columns=e->pressurePortColumns(x,commands);require(columns.size()==2,"local column shape");
+    if(csl)for(const auto& port:columns) {
+        bool third=false;
+        for(const auto& entry:port.cells)third|=entry.column==b.areaOffset+2||entry.column==b.flowOffset+2;
+        require(third,"missing third-cell contribution at the port");
+    }
     require(e->directionalBaseStats().builds==1,"expected one native base build");
     for(int k=0;k<4;++k){
         Vector direction(x.size());
@@ -71,6 +78,8 @@ void run(bool venous,bool legacy,bool balanced,double& worst){
 int main()try{
     double worst=0.;int cases=0;
     for(bool legacy:{false,true})for(int mode:{0,1,2}){run(mode==2,legacy,mode==1,worst);++cases;}
+    for(bool balanced:{false,true}){run(false,false,balanced,worst,true);++cases;}
+    run(true,false,false,worst,true);++cases;
     std::cout<<std::setprecision(12)<<"native frozen coupling configurations="<<cases<<" directions="<<4*cases
         <<" max_scaled_error="<<worst<<" cache invalidation/recovery PASS\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

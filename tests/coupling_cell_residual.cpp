@@ -103,6 +103,19 @@ void run(bool chain){
     CoupledNetwork n(config(chain));require(n.supportsCellResidual(),"supported elastic residual refused");
     const auto layout=n.cellResidualLayout();auto x=n.committedCellState();
     require(layout.blocks().size()==(chain?2:1)&&x.size()==(chain?36:16),"cell layout shape");
+    Vector direction(x.size());
+    for(std::size_t j=0;j<x.size();++j)direction[j]=double(j)-20.;
+    const auto fixed=layout.toFixedFields(direction);
+    std::size_t next=0;
+    for(const auto& block:layout.blocks())
+        for(std::size_t j=0;j<block.cells;++j,++next)
+            require(fixed[next]==direction[block.areaOffset+j] &&
+                    fixed[next+x.size()/2]==direction[block.flowOffset+j],"fixed-field permutation");
+    require(layout.fromFixedFields(fixed)==direction,"signed field direction roundtrip");
+    require(layout.fromFixedFields(layout.toFixedFields(x))==x,"state layout roundtrip");
+    rejects([&]{(void)layout.toFixedFields(Vector{x.front()});});
+    direction.back()=std::numeric_limits<double>::quiet_NaN();
+    rejects([&]{(void)layout.fromFixedFields(direction);});
     const auto payload=n.checkpointCommitted();
     const std::size_t outlet=chain?3:2;
     const std::array rest{PortCommand{1,Control::pressure,0.},PortCommand{outlet,Control::pressure,0.}};
@@ -121,6 +134,25 @@ void run(bool chain){
     }
     const auto a=n.evaluateCellRhs(x,cmd),b=n.evaluateCellRhs(x,cmd);
     require(a.rhs==b.rhs&&a.mass.defect==b.mass.defect,"repeatable native evaluation");
+    auto observer=n.makeCellResidualEvaluator();
+    const auto ends=observer->sampleVesselEnds(x,cmd);
+    require(ends.size()==layout.blocks().size()&&ends.front().label=="up","vessel end order");
+    require(ends.front().inlet.axialFlow==q&&ends.back().outlet.axialFlow==0.&&
+            ends.front().inlet.area==a.ports.front().area&&
+            ends.front().inlet.staticPressurePa==a.ports.front().pressure&&
+            ends.back().outlet.staticPressurePa==a.ports.back().pressure,"end flux and axial sign");
+    if(chain){
+        const auto left=ends[0].outlet,right=ends[1].inlet;
+        const auto head=[](const VesselEndState& s){
+            return s.staticPressurePa+530.*std::pow(s.axialFlow/s.area,2);
+        };
+        require(ends[1].label=="down"&&std::abs(left.axialFlow-right.axialFlow)<1.e-15&&
+                std::abs(head(left)-head(right))<1.e-5,"junction end mass and head");
+    }
+    auto failed=cmd;failed[0]={outlet,Control::pressure,-1.e10};
+    rejects([&]{observer->sampleVesselEnds(x,failed);});
+    require(observer->sampleVesselEnds(x,cmd).back().outlet.area==ends.back().outlet.area&&
+            n.checkpointCommitted()==payload&&!n.hasTrial(),"end probe failure recovery or source mutation");
     long double sum=0.;
     for(const auto& blk:layout.blocks())for(std::size_t j=0;j<blk.cells;++j)
         sum+=static_cast<long double>(blk.dx)*a.rhs[blk.areaOffset+j];

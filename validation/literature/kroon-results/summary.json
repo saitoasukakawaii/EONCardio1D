@@ -1,0 +1,661 @@
+{
+  "binary_sha256": "40a7d239e906cbb74f6ddc98cb8060033b1cf01179a47fd2bc7b2c5f5be1a2be",
+  "source": {
+    "kroon": {
+      "3": "593fe9683ca454ea6ff0a4c37811f7014171f5f25d165947c717bda1dc6ed073",
+      "6": "9890e9e74ae83bd32f1966f6a74805cfd9b05cf2896e7380386519f7cc65e083",
+      "7": "d11bdcf7a497fa6e695b9268ec4d8e123f75c80a2486ee3663d9788ca9c87040"
+    },
+    "mulder": {
+      "76": "87e73d03d6557ffda4e8d5ecd920baec836e759fe6d1bda9ed8cd9cec9e75f4a",
+      "77": "9f0ff24a777684ffabd4d84cc2d1c961c67ce77acc0d5f205ba8ccd23fec4ae7",
+      "85": "f39925ac0946fcea272c317a8344446b810b6527c47189f160adff6959d90938",
+      "86": "2d24b72f81c4c9f97f55c3a49d7cb75ec108c793c173e1e190eec530d22233ee"
+    },
+    "input_sha256": [
+      "78b0f3511c97ea3ab46b391833a8c07d4eeec542dcc73126dceb27e524ded079",
+      "a2f1ea2c2c1867857a1b84758596cc3969053b28d6416efdd57bf8470b436c47"
+    ],
+    "output_sha256": {
+      "network.json": "c1cd3b012a8df5e4b5acf8b76a22456dec83a0cb4b21d48a49ba5d9cdbd87629",
+      "startup.csv": "b0880bc59773f67871eb6db6b1e8813ddae502f7822846f2f7bab2b7f5fc8ca6",
+      "bars.csv": "3bcbee7d68f94d11450b2438860563b94f08eb8fc4de2c83f5fc754a78149934",
+      "aorta_p1.csv": "5a4aa06181853c5a5fb64708acfc70a892b82922384aed8e91ebe76af5fa952b",
+      "aorta_p2.csv": "cab9b3d71d4e7eea53f6e92e5c10490834a65d950ffbc575590f8f8cb1210d2a",
+      "aorta_p3.csv": "d299daada0d70f65e49686af465155a630dd07ea5dcb40a792cdef61efdbe37d",
+      "aorta_p4.csv": "5c7f32471810c3edf73ad3fad9ee29426618db3bde54ac74ebbe2ccfc80245ec",
+      "aorta_p5.csv": "d8a702f49c45b8c36db6965ab14302ac5482c787bba209667c656e43f712e747",
+      "aorta_p6.csv": "9d0de566a5ad808d485fddbec738802d970d024d3e5d83026a1ae2760f87efd1",
+      "aorta_q1.csv": "b393faf4165edc8151f5d117c5a19fb53e289dddc2edf235a77692d49341c4f6",
+      "aorta_q2.csv": "7e9263ee585fa4bf755e63245b6dc6e038d568273081eab93ff3d9f6ac583b9e",
+      "aorta_q3.csv": "28239b476e45148aae2c9edce138fd3350f79ca3cc0582700ee581cf6eba0945",
+      "aorta_q4.csv": "befd161ff6ddc3fd2deb0aa0e1cdb78ace854f3994255012d83ebaacaa64f15d",
+      "aorta_q5.csv": "c614b803846c018a5e9f1ea563f2344aaf4f901beb247461fb91cba29bdb1ab5",
+      "aorta_q6.csv": "79d792a1222788b739c45c5b5017becb84939a1c1f3ab0148244c8d9de1de701",
+      "arm_p1.csv": "5d10d5fb13924056a26b7f6124e35fcbe17c292fde7ae89c33f2a40a6f20d58a",
+      "arm_p2.csv": "d86baf1590eda280353bcfbc0ecda107f094630cec8646faee5b380f8de7a4f8",
+      "arm_p3.csv": "6f24b60ccb472da49ee8a3ae6ac839c5fb90dc2569fa4c39f325b8289923923c",
+      "arm_p4.csv": "f5198ec77e7ad6f283eb884ee6f9e29b0f85b0f5b31f4831f09c3d7226669642",
+      "arm_p5.csv": "c4a36c2b036810e6a80aaee6cb26a61c40a7057d1abed7af3b10357c34cc9768",
+      "arm_p6.csv": "1b924ef0ae68be3dc1e75f7ba5e9a5bc1235bf5699c87fc64bbe33db7e01166b",
+      "arm_q1.csv": "add2f9b8c0fc6ae14a2e9129e013d1b2d33115ebf15abb51ccba425d7e9276dd",
+      "arm_q2.csv": "8791d6b54d678f959416b448823fdacecc7a8919768cf2387946b60527b19bdc",
+      "arm_q3.csv": "d4d7f73ee35ae3c8a66e79f55b3e404f0761a9f60ce7b943d2f32002b5ed6a58",
+      "arm_q4.csv": "dec45944ce6a9b5bc3b898984a7aad99881f60ddaa1b5fd4542acc2b692f213a",
+      "arm_q5.csv": "d4ae2ef1ddaf55beb6d236311861ea43fc0afe688dbb670968a41f1a7ce59460",
+      "arm_q6.csv": "58a9142e19eef6727bfbd8cdf843ce3542cd8fd66ed82adc1c2bbb658551d21e",
+      "brain_p1.csv": "76420f5eb7c251a0e3132750621a4a35b3a5c131e737538cd2a52c6c9fbe3a41",
+      "brain_p2.csv": "c6bc359976004ac1b9d069de2b05860130745c6bea8c0aaa8d5c72c8cf2a7c43",
+      "brain_p3.csv": "adf8ddbc76cc887845e637ea3582e7929155007ec7846456d23751ac61e41aba",
+      "brain_q1.csv": "fcb65e4b54acc7f016556d3a2b0fb25d01863be5cef4ee78157cf75d4a7d5f6b",
+      "brain_q2.csv": "ace118c7b763af486591e4826de40857928b560fc238346749e594b0432c85f5",
+      "brain_q3.csv": "c5cc7bd94725b4bd43ad976a7821be2c55192f05b7cb453cfd8898ff38bf2a62",
+      "inlet.csv": "26b8cbb40a019b8e8382c268cea5144d68c3c769fa09281d0712fdea5d081e89",
+      "inlet_zero.csv": "66f40145e1fcf4d4347d978cd991d5af84326f1d66fc4a3ad4e8730eb721067d",
+      "inlet_aorta.csv": "b08f64b4a72e4adba6d1c0e348f694a392774972e1617a16a0904725145b474d",
+      "inlet_mulder.csv": "beb11180705a2c6ec42c6e33d779c1466b00abe231191e63018918923cff687d",
+      "ulnar.csv": "d2ea2e271a26dd381d0011a4c5a5ab58b9f7009aee087cfebeca16875b11b321",
+      "acom.csv": "3cbc5d4d771f15c62fea8a5ef5a7975c42ba8a57f300f9968490913bdcaf1497",
+      "ulnar12.csv": "76bd483b32dd500e20c2acc951de5d2c97123d5ef999b8129fbbbb85333031c3",
+      "acom12.csv": "16bec2b27dc0d56f83e3268e803f5e2afd1248d2cc214b12de2b97177e4fc189"
+    }
+  },
+  "source_code_sha256": {
+    "Kroon.cpp": "3d9651f844d405166ecce602ed869f8ea54e7057e9dfaf02d2a58ecece4dfe86",
+    "KroonRun.cpp": "c1dea7772a086aadb94e317e9e9ba7f6ecc5dc064d63c3922753ffaaa2c3265c",
+    "PressureAssembly.hpp": "5ccc7433722fc1424854bc961e5cd158891987c2bb6589392b6576aa945a3030",
+    "PressureRun.hpp": "0eead9f34b562f10d7ca5905ba844eec03a03ff2bc2e3290927a01b3de68ffd4",
+    "include/eoncardio1d/Kroon.hpp": "fe0d94917f1484746f363419e9859ebe074e178541ca277e49d0de0d17c8b9dc",
+    "include/eoncardio1d/KroonMomentum.hpp": "c5c73682f5f469e26b28263a9ac1b69941694e2ad3126c805fd4adfe961b38a3",
+    "validation/literature/kroon_network.py": "2f87bc63e39225fb8f30fe60c12da0aeea7032c71006ad2985a3f8376b692b17",
+    "validation/literature/kroon_sources.py": "1208b9dc1244f248a0ab84d38b82a7a9607afccfd96c441e671a3b6f284862e0",
+    "validation/literature/kroon_report.py": "70f3c57f99cf1858dfff1e5e1c5cd360c3dece0fc39b588355c72c467349189d",
+    "validation/literature/kroon_reference.py": "3b8f930909718ac9bf58f82ce1987a1c98562bede393475452cd6d12017091d4"
+  },
+  "artifacts_sha256": {
+    "inlet-pressure-01": {
+      "case.json": "d1526995781c251e6f7ae67b3029fdf69be58200d001fe29e4e38bddac552f14",
+      "results/cycles.csv": "610290acffe0d5a3f473bf25e4c7514ab2cbc765eab4be50379d577044e0d2eb",
+      "results/stations.csv": "29879cbece9c9aa4dcfeec585df2eff2129e6578dda438eeaee4bbc484fb6569",
+      "results/waveforms.csv": "9067ef9ca1754fc63be8ac2a37adb0399445f6ed69f87d113519bbaa91ebcdf0",
+      "results/capacitors.csv": "818a591df68d5c5ece5dd072d9520ed62aff9c46fe84a81f958b10e25d481a38"
+    },
+    "inlet-pressure-02": {
+      "case.json": "cc05efad68a77095c4b1fcef7c30bd1ba323edf56e27c1763fd7b25a81ad7721",
+      "results/cycles.csv": "c2e2a3a6f2d111d7e0018e52bb8eaaec7dbba98b0e8e1b7d53273f618624ff91",
+      "results/stations.csv": "07d5c2cda830d54e7dd071bdaf68d64cca3fd72c8be89f0d093b4703ff2c7c38",
+      "results/waveforms.csv": "f5422fb3df5c16160793e05b8d7e0ed6d75cf0539dfd915e93693c1a87ef5821",
+      "results/capacitors.csv": "4cc0513c1721aab5c44c7f31e382479ab487a7a3c6c48ec65e3d557b32f055a0"
+    },
+    "inlet-pressure-03": {
+      "case.json": "3f890f71681dcdbe8b9e5eea19d6bb9f778d86203744f5a2514a59ae3d368c94",
+      "results/cycles.csv": "b766c1102d56295ad60874d02d0740cfd2207739a0ecc0b3a1a044add3045bd7",
+      "results/stations.csv": "da871c6a95c20783ade09b1923253be9201878193ca07187de41a9afcaa919fd",
+      "results/waveforms.csv": "d90436eb40d2e55a1e38e36657a854c61306373c9c042a5cbad3deae85a261e7",
+      "results/capacitors.csv": "19bec8a4d09043431d72816bb5ce459f7113888afebc4ffd93053e6efab55418"
+    },
+    "inlet-pressure-04": {
+      "case.json": "d12798c87f60f2e2b31b9b3ae59bf0a06ad1d2ef0f45fd0a5cb84ff0cc3a130f",
+      "results/cycles.csv": "369b75549157539726b70dfc0fdcfbe9fcfc20e6c725b43f8b2cfc8a7eeb45de",
+      "results/stations.csv": "29879cbece9c9aa4dcfeec585df2eff2129e6578dda438eeaee4bbc484fb6569",
+      "results/waveforms.csv": "65f2f1853bbb3001787b36023c5740d563501c5a5e17c733def51dc95c6ddbd8",
+      "results/capacitors.csv": "04d388647a60caffa27ebd5f174a595fab6208017d0530a20129495822b592fc"
+    },
+    "inlet-pressure-05": {
+      "case.json": "28b74f1de54364c5ef2778d0bf0a6fc16f286a6dbdf7c69ab207e26c51de160a",
+      "results/cycles.csv": "3f30eb6d573bf7a488c6f0e0a8c19d9046e330201bad241c0a7ad88fb8ad62b6",
+      "results/stations.csv": "07d5c2cda830d54e7dd071bdaf68d64cca3fd72c8be89f0d093b4703ff2c7c38",
+      "results/waveforms.csv": "6e33898773998d7534eaef6479cdd9a19e5b8aa1bda3e565ad1f18c92e7a6602",
+      "results/capacitors.csv": "022180d0eee26d9312e0614d5af31a23843e69cb5d48cb4f458628904bdd482f"
+    },
+    "inlet-pressure-06": {
+      "case.json": "0ae8c9338aef8298a739d6309da1921c179b1c4b485968506bf2fd812881191e",
+      "results/cycles.csv": "48edc0ed700f7cbce18559d56a12758da1f99ad6937fdaad6ab927548f4a4a99",
+      "results/stations.csv": "da871c6a95c20783ade09b1923253be9201878193ca07187de41a9afcaa919fd",
+      "results/waveforms.csv": "118d66b327f6ab85091293a7de311c85599b5ec45e4d236ed1f0c66c8f8d9c97",
+      "results/capacitors.csv": "55fb3c69ddd8f8b31496f575171dfbf10bc2e9332c6bac44b33fe664ab18a4b2"
+    },
+    "inlet-pressure-07": {
+      "case.json": "265e95afa44cb3cd59d4111996c941dab74e23ac0aebfe7812ab2f56c73a3454",
+      "results/cycles.csv": "b9eb27865e78213184ac33f1f9e2329ce2d58af8094db3def191371bdca543b7",
+      "results/stations.csv": "29879cbece9c9aa4dcfeec585df2eff2129e6578dda438eeaee4bbc484fb6569",
+      "results/waveforms.csv": "da1837c044c553ce92bda8240685aea868eeaa752573ddd5252326ba485bdc5f",
+      "results/capacitors.csv": "2bf228d2196b19859e86c2c9c63ebec7d796f0d380def4afdcbc2a33853b5654"
+    },
+    "inlet-pressure-08": {
+      "case.json": "9615a5ef291413eac089aaf0b528e27bcf85534033d0e685e4c5c422f2293132",
+      "results/cycles.csv": "63370c278bb59affdd8680dc490cdba01731b6217072dfeb393229360213937d",
+      "results/stations.csv": "07d5c2cda830d54e7dd071bdaf68d64cca3fd72c8be89f0d093b4703ff2c7c38",
+      "results/waveforms.csv": "251ff69369dbf3414e60cd6a717f2f601aa823d6deb84b5fa13ca669b08f2cd6",
+      "results/capacitors.csv": "7f1732784b1db4bffbd3d87d6a4dfc5f31b2127b3f1d2c9260a86d7a521b906e"
+    },
+    "inlet-pressure-09": {
+      "case.json": "196747f672af88fbbd24c5a820de8da782ad5883877523a4a474cf0a9533db55",
+      "results/cycles.csv": "2ccdf4a7de114bbb131d16ca034f56a610311c5aaa2b6976c975681261079fa6",
+      "results/stations.csv": "da871c6a95c20783ade09b1923253be9201878193ca07187de41a9afcaa919fd",
+      "results/waveforms.csv": "c5c0fbedfe7eeeb033e5c00b2c2e4da8a002f58c16147aed0ab5c068337ef990",
+      "results/capacitors.csv": "28f88df75c85634d4ac394ffb56cbbb3c740a5a8b80d0ed14df5dbf5c5fed561"
+    },
+    "inlet-pressure-10": {
+      "case.json": "2ab62bb903a523196ea23fd0036fa285493a70149b9a5e59c9a7b88842e16836",
+      "results/cycles.csv": "21cb8b2790c1cde18b96d24848c454413d2c61fe36d26112e2df2110a4789afa",
+      "results/stations.csv": "29879cbece9c9aa4dcfeec585df2eff2129e6578dda438eeaee4bbc484fb6569",
+      "results/waveforms.csv": "cd301c9da6e35adbecb802f05af841131f38ebfdc4855107b037dd09347d90e6",
+      "results/capacitors.csv": "5c1b35f14a2d457f73f21ca26b2e7db5ef9e7fcdc56c22b26fe7d7a9ce585c4c"
+    },
+    "inlet-pressure-11": {
+      "case.json": "485786d13c919c2d2f5fb96c9f32c0e4bcd6db5bcca5c7f01fdb77b1646b1a18",
+      "results/cycles.csv": "4c762ebd48c51c4d2fbf72f5334ff4f9d7d8df78ce31aa3af83d9bc779d352ea",
+      "results/stations.csv": "07d5c2cda830d54e7dd071bdaf68d64cca3fd72c8be89f0d093b4703ff2c7c38",
+      "results/waveforms.csv": "f26213d7b461abfce10ddadd3007dc58bc086e7cadbc171d8f1f8958ebea72cb",
+      "results/capacitors.csv": "14cc45591d7743023080ea7d781ffba066a8244e3465a73056e239c12c809f3c"
+    },
+    "inlet-pressure-12": {
+      "case.json": "83178bee32dd5437f000aff9c6978b4e8b5d244eb500b77bc65bd24c4def9ff4",
+      "results/cycles.csv": "f2ac0548680cabb23d04b67bd622cff147a67c4d26450ece75085f05fd770a62",
+      "results/stations.csv": "da871c6a95c20783ade09b1923253be9201878193ca07187de41a9afcaa919fd",
+      "results/waveforms.csv": "5b4fc3adc8de71ac8d598bb1f7fe14df4590faa9b6c806b5ae05d5bc70cb9327",
+      "results/capacitors.csv": "1123c698b00b3081a297b9684ab9186c17b4cbf5e0667fe0a7c34237ff08323a"
+    },
+    "inlet_mulder-pressure-01": {
+      "case.json": "4520fdfa89c0fbcec5f1ad91171e3ca9b568bddca1ef58c023d7f3efeb2b79ea",
+      "results/cycles.csv": "6508a45b7844ea57f0380dd4e7e5d2f80c8f7cdae4f7d1f7153d7e0c4463b7b3",
+      "results/stations.csv": "29879cbece9c9aa4dcfeec585df2eff2129e6578dda438eeaee4bbc484fb6569",
+      "results/waveforms.csv": "7e1a5b90966c9210426f116a596dcaa6b36ed556ca20155f84e44b665ff4d66f",
+      "results/capacitors.csv": "3c7e8cec9bd0c421ff9ae7f51b3a50f1b2de9b4af7a4f0358db12adaf100f6b8"
+    },
+    "inlet_mulder-pressure-02": {
+      "case.json": "7f3a1424a29d1188d34a3a112226dc23923cde71cb0ed24de1e3bb66541d83a9",
+      "results/cycles.csv": "7c044a8506b3c571b36da84f89f056e29013f5b2415ef344d7ac917abf581bda",
+      "results/stations.csv": "07d5c2cda830d54e7dd071bdaf68d64cca3fd72c8be89f0d093b4703ff2c7c38",
+      "results/waveforms.csv": "0a4ec095d44f70971cc2899323b2596c64ecae886681deb9d00d07d622362bad",
+      "results/capacitors.csv": "b19747de40e1b2a1c068956766ae2353dfe6df91c7a74aef21b5078229f514b9"
+    },
+    "inlet_mulder-pressure-03": {
+      "case.json": "7ed7affe778dc1d277cbb10e3a783e42ebe070f7b0cd6003d3fd3e96e5b67e9e",
+      "results/cycles.csv": "2e21f7082e29a124767a8d846f60e4089817db26555cbcb06afe79cee39f4b3d",
+      "results/stations.csv": "da871c6a95c20783ade09b1923253be9201878193ca07187de41a9afcaa919fd",
+      "results/waveforms.csv": "01b6c2f4e569b3d1c1b4ea7d0e2b7bcc972c1ac27280e0cc18a08088ceec1731",
+      "results/capacitors.csv": "2aca3956dbd9a77a791388fbc17501e57c3fd075c3805e2eede3be8a8cd1fed1"
+    },
+    "inlet_mulder-pressure-04": {
+      "case.json": "dc1433aba44fffd6dccfc0c2aa874cc648b12f697e498b63787796832b0e7690",
+      "results/cycles.csv": "69283513aea2eace46c6ec649095937a78965cd16917f141db130265f26d5c9f",
+      "results/stations.csv": "29879cbece9c9aa4dcfeec585df2eff2129e6578dda438eeaee4bbc484fb6569",
+      "results/waveforms.csv": "236a6fb632c7324fe191ce7912c9043d79f611aa29c1c9a10a1c769dfe9effd9",
+      "results/capacitors.csv": "c8763fc3e3b8ca616675ae446722e4715689f00836ac03b2941d0024bab6e355"
+    },
+    "inlet_mulder-pressure-05": {
+      "case.json": "ca23ae04815c711e0c89e92f60f33b84338874902fcfeb24a302f71e285c60cf",
+      "results/cycles.csv": "c1ed05b878132bf0c513f21a18f0e61cd1570f5ec25502766bb88b77787fce27",
+      "results/stations.csv": "07d5c2cda830d54e7dd071bdaf68d64cca3fd72c8be89f0d093b4703ff2c7c38",
+      "results/waveforms.csv": "2f5ea8fdb9fa205037058e52ef2afb0894bd8f6c03a413a1e722c8750c77a97b",
+      "results/capacitors.csv": "a638f82602f3f5988d6fdd77fef7d0ba2f886450ae81855ff5144fbf76588361"
+    },
+    "inlet_mulder-pressure-06": {
+      "case.json": "83186f7c2dd6c09aab13b6865b25cb51fe018f1e4e22d2ed3074cbdcbbda86d4",
+      "results/cycles.csv": "4b269a82bc47e40a68ff1a89a858acf2180ce2a007538c282088d49a2cd609f8",
+      "results/stations.csv": "da871c6a95c20783ade09b1923253be9201878193ca07187de41a9afcaa919fd",
+      "results/waveforms.csv": "3ec9625195bdcd20c82a5696e26848070f92cdbe35a65b0fd44b6a7959a79980",
+      "results/capacitors.csv": "3e9114bcbe2a65ee48f1e085a5a33f42a5211b0cdfca7754dc8f60e659365746"
+    },
+    "inlet_mulder-pressure-07": {
+      "case.json": "1becae408b28c70cfa7b9c78c1b94c21da4cd1ff77e91e0af236e79e50d000ff",
+      "results/cycles.csv": "f9ffc23493198660b294f7a576b5be94c274d0116a211f3a22f1c8ab556da2a7",
+      "results/stations.csv": "29879cbece9c9aa4dcfeec585df2eff2129e6578dda438eeaee4bbc484fb6569",
+      "results/waveforms.csv": "551eee99e7e89aab5d96ba448572e878b5d27e4d0b48490202cbc4a969edc05f",
+      "results/capacitors.csv": "bda8c67aa4f26527adce31c2a26ee956623e37f35fdfdb820a4c95eb5a4d2c6e"
+    },
+    "inlet_mulder-pressure-08": {
+      "case.json": "c3f6b010f507b749ca5228193f3df171722ffcf83fe11d1cc60b09475800a1b0",
+      "results/cycles.csv": "97e9043ba7e3c5c0f34b85e0bfc8efcb45d27c2a42b4e54171c7b2a3f9724f92",
+      "results/stations.csv": "07d5c2cda830d54e7dd071bdaf68d64cca3fd72c8be89f0d093b4703ff2c7c38",
+      "results/waveforms.csv": "fe1377ba566e1ba1142c323f63a1d6f5f7f601ee79fafabf53ca1d1130d1ac0f",
+      "results/capacitors.csv": "30e5a8988b3803b3477e69a4d050bf98daf670dd016e27100201da4ffcfa71c1"
+    },
+    "inlet_mulder-pressure-09": {
+      "case.json": "d1ca48969fe403898f136a8bb7564866a5f836623a8d55ac8d2effe9611f236b",
+      "results/cycles.csv": "64e34cc75767e841490abcf99096d51ae20acead7eb2f7567207c85ea95c4cc5",
+      "results/stations.csv": "da871c6a95c20783ade09b1923253be9201878193ca07187de41a9afcaa919fd",
+      "results/waveforms.csv": "527bb03867d6477fb981f05b5385b6bd13caf542877d294501feff023db78ae1",
+      "results/capacitors.csv": "bb48481af0f3d5a1a3fe7a2fdf19ee7dea208a80714d27c1348688001d8a2bae"
+    },
+    "inlet_mulder-pressure-10": {
+      "case.json": "2cf828000a2a3484d319d6467d6170fcaec16954711da4b32684874fda8aa579",
+      "results/cycles.csv": "66a3ba36360eb8a2d42970bb010293d943acb0951ff7b94d31991609ef7c4417",
+      "results/stations.csv": "29879cbece9c9aa4dcfeec585df2eff2129e6578dda438eeaee4bbc484fb6569",
+      "results/waveforms.csv": "9e617cf5aebe03b9e7d63c47c3b921535defba15b501a465b003c326ac9b9dde",
+      "results/capacitors.csv": "656bec1ae2133e59aa751f07c28a08d5efa22a24ad4ac1ecf3d3101868aa93c3"
+    },
+    "inlet_mulder-pressure-11": {
+      "case.json": "921a51b6f0611139ffc37ad969c802127c09bb004d3c480ea15f9d4a29bff32f",
+      "results/cycles.csv": "96e6151676438a899e0c1d04a24b5aa369fbe738a2bad00491cd9c5a6d6d283a",
+      "results/stations.csv": "07d5c2cda830d54e7dd071bdaf68d64cca3fd72c8be89f0d093b4703ff2c7c38",
+      "results/waveforms.csv": "d9cf686e1b494070b020ae3861dd0f8ffaf67b6bf945707e0d3351f67002cb3f",
+      "results/capacitors.csv": "abc2c923ff057012261402602ef1e89b3b4d97d456cc2ca06ffde74ae1c9b354"
+    },
+    "inlet_mulder-pressure-12": {
+      "case.json": "418e6b5a22c7656f43d8090e883811546bd3ac14d2cba920bd5abafe40f881f1",
+      "results/cycles.csv": "5071367b05191025d3da7d7cc45c2644178db7d87dda8934b98b613bf6cd1d78",
+      "results/stations.csv": "da871c6a95c20783ade09b1923253be9201878193ca07187de41a9afcaa919fd",
+      "results/waveforms.csv": "b35b7ca10ddb5d1d46fac095215c4cae5a7b8b192e9d655b55935602050c6ae3",
+      "results/capacitors.csv": "974699b915ad3a940d09c9e3a8de752d9f519555e63e01bbe7ae82eda37e6471"
+    },
+    "inlet-area-01": {
+      "case.json": "374b0aeacf09eb7950b5fba83536d3c1d7e7048d3fae4a12f1774fa1f2e14768",
+      "results/cycles.csv": "82468c6ad02d079aae5142a7e1c59ae29423f708e1de55377e51a0bd032d366b",
+      "results/stations.csv": "29879cbece9c9aa4dcfeec585df2eff2129e6578dda438eeaee4bbc484fb6569",
+      "results/waveforms.csv": "5af41d4d9fcdb63b6a48d16413bf6f78c2d50360c0c290938b67cf6cdc15450c",
+      "results/capacitors.csv": "2989c12bf2173eba0d5b4b8d58b0f4f2b03042f98d43b396207f19d8a03bbe11"
+    },
+    "inlet-area-02": {
+      "case.json": "17ca7b90a82d3c9a322ce9128d9aa4a5beda59f38ea8cca6d6818f95fb730be4",
+      "results/cycles.csv": "606f0957ad9bf90235e81cc190c535ff2adc9b7da2ffccf34855cb95051113a2",
+      "results/stations.csv": "07d5c2cda830d54e7dd071bdaf68d64cca3fd72c8be89f0d093b4703ff2c7c38",
+      "results/waveforms.csv": "3975bd6bb45980c9fb64df21dcd964a66115e4289990269d5050a0cf4a4a2e18",
+      "results/capacitors.csv": "dd202275c17fa04770155ac299c9fef32e6ac93dc59f8975a020b90e15304ecb"
+    },
+    "inlet-area-03": {
+      "case.json": "f996a7968b60110c308f1e8ffad368489251beb676b88e023614420592949e8c",
+      "results/cycles.csv": "e4395c84b55234db347d7ba7d5cd44e3b4db4eb5a36fbca5b6e31d5e9e767b32",
+      "results/stations.csv": "da871c6a95c20783ade09b1923253be9201878193ca07187de41a9afcaa919fd",
+      "results/waveforms.csv": "af70fc74aeba4d1feadd08fadb5b57222eb0776ef4cd70a0bf760f4219880e82",
+      "results/capacitors.csv": "1c04ddd1750c947121436e7c3df8962e52126a2b4487b34a16dd9f32ce73a7f2"
+    },
+    "inlet-area-04": {
+      "case.json": "20d5ef2e311b6acf67d9ec4df20857a363b5c379e2663f3888319e471de00182",
+      "results/cycles.csv": "701d928bcbc7665d1de985b6c3aaef85a9eae3096d8ad12148b5182e262fec9f",
+      "results/stations.csv": "29879cbece9c9aa4dcfeec585df2eff2129e6578dda438eeaee4bbc484fb6569",
+      "results/waveforms.csv": "ff05a285d8c6764f56c3322a44f0881a229336b7e1bf45fc8fc84cfb079fb77a",
+      "results/capacitors.csv": "2a41540af88e363e8c304d7f2784b77a0d34bfbdf532221211f065a25e07d284"
+    },
+    "inlet-area-05": {
+      "case.json": "996f8d1b619905d85a6bbfbe7aa31af4abc607243160f8356f5ed1ea4447aa23",
+      "results/cycles.csv": "7588b7888f23140effcb0cebe5e406cc6c0af0cfc5e917669b4c5ba69c067252",
+      "results/stations.csv": "07d5c2cda830d54e7dd071bdaf68d64cca3fd72c8be89f0d093b4703ff2c7c38",
+      "results/waveforms.csv": "18feff17ea413cfb8b2beeaaf4cba0ecf9f424477d9626aa64b7fe875938d17b",
+      "results/capacitors.csv": "1f5fff76fe34826c77f34a6609b4724d54ef1b46b9f304037558032043bf4f95"
+    },
+    "inlet-area-06": {
+      "case.json": "9c8e42b3366e81c12ad246914cdbeaa844e3f5c82b61f204bc1b53c03be5936c",
+      "results/cycles.csv": "ad2d6b30e52f8b7ca5576ac2123bc20354fee636da0ea091dcf1a80a251213d3",
+      "results/stations.csv": "da871c6a95c20783ade09b1923253be9201878193ca07187de41a9afcaa919fd",
+      "results/waveforms.csv": "2a8255cb7d3375d22c7024982c03f5f187a33f278e707fd398ff299de95ca387",
+      "results/capacitors.csv": "f1b71f99682394aaa9a74014e749a01bb3d1d6d63b312eb43724d5bdd1785d70"
+    },
+    "inlet-area-07": {
+      "case.json": "0fa0f4aa0804d8bfd2d568e790191f26dace76f85986097cf3db63d2ab7eadcf",
+      "results/cycles.csv": "cb674a526616e971967a6c6132bc19346b7cbb1735bde1ed91347c962422dfe6",
+      "results/stations.csv": "29879cbece9c9aa4dcfeec585df2eff2129e6578dda438eeaee4bbc484fb6569",
+      "results/waveforms.csv": "6f13757b7e74e97dec43c91795b8377886ae7d54742a0f69920c27c4044d80e7",
+      "results/capacitors.csv": "8c6d533fa11b84a96ab065d15fe807bdca2001c5d41a982b1bd159f965c0a0c2"
+    },
+    "inlet-area-08": {
+      "case.json": "646ee5bd540183a2b4d1efb2bd4cc9c6f2596ec9c0e1aba2d378ce88217a8cae",
+      "results/cycles.csv": "5b24a6b850b8ade863885f48fa0794939a649fe1154c8ee7315893012d4537e8",
+      "results/stations.csv": "07d5c2cda830d54e7dd071bdaf68d64cca3fd72c8be89f0d093b4703ff2c7c38",
+      "results/waveforms.csv": "d01b93c5f89bcce0619bfe43982a2ea428725ffbe6f8f2ae77b2d60443d214b5",
+      "results/capacitors.csv": "49276891f614e5fa7b99d48b9c28f01bb1e7643256c39b311273cc6b6ea7c78e"
+    },
+    "inlet-area-09": {
+      "case.json": "85681d82c47870d2a3d45a842c9e263dd8e313fc2afe9bfc4918816ffade693f",
+      "results/cycles.csv": "b379d4b46182a5b54cd8f82932e894928f501a0c154ec3afe28a1bb57c67126a",
+      "results/stations.csv": "da871c6a95c20783ade09b1923253be9201878193ca07187de41a9afcaa919fd",
+      "results/waveforms.csv": "8544d6792270306887a70066032486dd912513319e76ecbd2f4a70b5a7ecc2ac",
+      "results/capacitors.csv": "7e57580bd093e9a2f3b6ae1d94ecae346174a3466dea39a3296bb4b3c390d67d"
+    },
+    "inlet-area-10": {
+      "case.json": "cd370a608f8274f781402f2bf6b197ff7c3dc139e7ba29f49ae712532f4cfac1",
+      "results/cycles.csv": "e22f70301f5ce1659647f831a1ac19d85d58675c9cbd849b8ec90277844f21e3",
+      "results/stations.csv": "29879cbece9c9aa4dcfeec585df2eff2129e6578dda438eeaee4bbc484fb6569",
+      "results/waveforms.csv": "0a677094560f95308c08bccb8e90dadb087cb70f465d062068dd77e724c1c70c",
+      "results/capacitors.csv": "dd325a9d7d0ea9c952afd60c34b14688db62e08cec4b9cc64cfc990f1c01edde"
+    },
+    "inlet-area-11": {
+      "case.json": "ae7d123f849017567842997f7e0440527ae5230003017d9bc155693aa745ca4b",
+      "results/cycles.csv": "ea295f8ee88fbfdfcfa9b05d0d7b9ce29334ed65b50386261e2318bcfff7659b",
+      "results/stations.csv": "07d5c2cda830d54e7dd071bdaf68d64cca3fd72c8be89f0d093b4703ff2c7c38",
+      "results/waveforms.csv": "39dcd4a1ba69b88ae408d3c7059c55b13e7bc3d38338ff308ba6b4498a2f3e3d",
+      "results/capacitors.csv": "eb039f3ed476a8aec2456a156e0697e7daeb210e50cc047b5884382209e617e1"
+    },
+    "inlet-area-12": {
+      "case.json": "dc7a669e329313fa67371932ba7cac9edfb1ba633e90a92882b8f841dcfaa988",
+      "results/cycles.csv": "e2e6cb61836586049da730a6bb2dc5c8b01576644eb2bbfa2d6bd76822a8daf7",
+      "results/stations.csv": "da871c6a95c20783ade09b1923253be9201878193ca07187de41a9afcaa919fd",
+      "results/waveforms.csv": "755a8c706c7fd7660911f91a9b2e118fc4ec5bf1d36f885729d3ec4578942807",
+      "results/capacitors.csv": "a978a062d7776b868a22e6f96d8bf8abc905a758072d652c659cdcc18b4c3820"
+    },
+    "inlet_mulder-area-01": {
+      "case.json": "3a6a0f09635718d5192bd2e51fc746b9b301909e5f90a03075216bcd5ecfb8a5",
+      "results/cycles.csv": "7c4d84655b19a1d27d53ec49b8947da6a70e3d71971d7a08666f8ffcb22b63c2",
+      "results/stations.csv": "29879cbece9c9aa4dcfeec585df2eff2129e6578dda438eeaee4bbc484fb6569",
+      "results/waveforms.csv": "a7e7a73beec9de22bf7278a913da8b20580620f6d16c1918aeca190ca15f9967",
+      "results/capacitors.csv": "be907000cb71d311bee4049bcd0f541263da8593cbb6ba1cebe1c1f08ff4858d"
+    },
+    "inlet_mulder-area-02": {
+      "case.json": "b74dd4f1c5b7fb51e619691d6a393cff7f8b1c96423d46c5fc0a6b9739b26146",
+      "results/cycles.csv": "a4f4a66f841c4a68bebc6c925d375203a1fa6ffb816fe5b3330f223152ba9c6b",
+      "results/stations.csv": "07d5c2cda830d54e7dd071bdaf68d64cca3fd72c8be89f0d093b4703ff2c7c38",
+      "results/waveforms.csv": "81ce34adfacf58ec829b37b64d3498ca5f7d2bc23658f54f1f52710f1038370f",
+      "results/capacitors.csv": "a48e00003566609a8569b7ee5baed477506889eb242231777663cee269d1ec4f"
+    },
+    "inlet_mulder-area-03": {
+      "case.json": "5e8d7e1e6e262cece318b22a8c8db261d151788c1c10f697f4cdbc0ed3579cb2",
+      "results/cycles.csv": "9cfc67a169ade34c17e071bb7ab309e08afaa0a97263313c3681a96bb96f3e14",
+      "results/stations.csv": "da871c6a95c20783ade09b1923253be9201878193ca07187de41a9afcaa919fd",
+      "results/waveforms.csv": "86dbe9746f95890237a7574b5faf3c7585f1c9646743114a34d2a44edf12e48d",
+      "results/capacitors.csv": "ea61e90dec72451299177db929e5d792d078886d43ce613054a5e69319149899"
+    },
+    "inlet_mulder-area-04": {
+      "case.json": "377ba8853a6d374c816a01df25a771adedee6d11a51c96cddd80eb9c6e6062e1",
+      "results/cycles.csv": "b207cb1119ec4bfc538a1a61ba48ed1e7c6b9eb0e0dc8326e599fcec9f71e6c5",
+      "results/stations.csv": "29879cbece9c9aa4dcfeec585df2eff2129e6578dda438eeaee4bbc484fb6569",
+      "results/waveforms.csv": "c3e4bb361071b9ae6d0dd480cdeceb7511447a0fc37deaf45da10b4e228577a5",
+      "results/capacitors.csv": "46bc604b2c4edb63d3cef6f3e8e003210fa3647ba725af66eddd99f1eb308c31"
+    },
+    "inlet_mulder-area-05": {
+      "case.json": "b1f801b9df8d50694219b5195b708445ee2d6627fd99395b78da1c71ad21a877",
+      "results/cycles.csv": "0295f5492c07c959a093ccf1a20c3c2104ae6d9e96de860c92a69231e9d31025",
+      "results/stations.csv": "07d5c2cda830d54e7dd071bdaf68d64cca3fd72c8be89f0d093b4703ff2c7c38",
+      "results/waveforms.csv": "c04a8fb54b56253fc72f9d1ea9be96ad1a24cd83301b01152a9c3a1ec94e5cc6",
+      "results/capacitors.csv": "c90b326466209cbc05ddf0631d2622f37261d22df9a07e9b6ea6cc382edb3145"
+    },
+    "inlet_mulder-area-06": {
+      "case.json": "f62719f310ebc12826eb77697805968828f1e760026e2a44f6528bbbabd112db",
+      "results/cycles.csv": "ee18b58d6ed255908b32d4cffc22d916d344bd9d4f8ef55bda77fee614c4a9c6",
+      "results/stations.csv": "da871c6a95c20783ade09b1923253be9201878193ca07187de41a9afcaa919fd",
+      "results/waveforms.csv": "24dabf4b02c55019975401353894f5513a73b3de4eb75c3dd670af21118a7aa3",
+      "results/capacitors.csv": "89538eda665c3638fad2287cf1461d23a4178e7a342474fa46809ab47b3cb619"
+    },
+    "inlet_mulder-area-07": {
+      "case.json": "285c7699204e9aaa70a41d462d832626b0e778ba70af436572b449bdcb98b0a0",
+      "results/cycles.csv": "9de06273a20c426c1c5c5ce4099218d572cfa3c9a843fa64666515425886ce29",
+      "results/stations.csv": "29879cbece9c9aa4dcfeec585df2eff2129e6578dda438eeaee4bbc484fb6569",
+      "results/waveforms.csv": "2248d02c909dd4c25f28db94f6b4d939a74f7bd9da9ec8a9eaa56da7501d4c4a",
+      "results/capacitors.csv": "491ba4da5738ca33572948ac461700cc11a8960faab1dcc40d70f8e42260e0b5"
+    },
+    "inlet_mulder-area-08": {
+      "case.json": "140d1d71fdd47478747c601060519c175cf0454b99bdf4a7d862d3fbdd84b72e",
+      "results/cycles.csv": "e7413f8391f4da8b50db35e52e1c5d9d3eff4049a0278d0a716ba768550f6414",
+      "results/stations.csv": "07d5c2cda830d54e7dd071bdaf68d64cca3fd72c8be89f0d093b4703ff2c7c38",
+      "results/waveforms.csv": "69b1e752926700b385809ce1868fa695899f201246270b71a82e0a633718db4d",
+      "results/capacitors.csv": "f1f91235c8d310480ff0c7946d94b35b2f05cbd4b206924d486db27669c031ff"
+    },
+    "inlet_mulder-area-09": {
+      "case.json": "e816366fa33f3d0122b7ac7fbb94a4b3f11797061e726353a3e4f038a82a09a4",
+      "results/cycles.csv": "08b048f946b61f0215cc86da8c5998dc82cc2c327945d71e7cb05a1556fc0fe0",
+      "results/stations.csv": "da871c6a95c20783ade09b1923253be9201878193ca07187de41a9afcaa919fd",
+      "results/waveforms.csv": "0add8670ceece6988f0a67c502e898c8463a457fbcb923d88f6ca01dc64c1932",
+      "results/capacitors.csv": "5c0de7d4a1d2fa2bcb41db84153a1f3a318e851e7f8837fdc28de4ecdeb9e005"
+    },
+    "inlet_mulder-area-10": {
+      "case.json": "5d681a71e797e85fee185c29d7d87d1b56d50d097185da9b50ab8dd727fc58d5",
+      "results/cycles.csv": "2766e4a70deaf78e9ccf173690e34c776ba1279081da0ab613dd13b1cca27167",
+      "results/stations.csv": "29879cbece9c9aa4dcfeec585df2eff2129e6578dda438eeaee4bbc484fb6569",
+      "results/waveforms.csv": "5426559de3d82e91a1ab4c84e4171a3f47926ee834e02705f15c6aa5dea2540a",
+      "results/capacitors.csv": "38cdef39801164d4abbb69389e8d1b8127e480f411c35c87c300095c7633de79"
+    },
+    "inlet_mulder-area-11": {
+      "case.json": "d61cfdc5e6a2e8b2d0d3cdda98f5f1bfd41b7ce45ad7df3f03e0fe6e68526736",
+      "results/cycles.csv": "5eb0d211e471004fe8a5fcf4319c55c94813f7ca9cc092e0f347a25c2809d0ed",
+      "results/stations.csv": "07d5c2cda830d54e7dd071bdaf68d64cca3fd72c8be89f0d093b4703ff2c7c38",
+      "results/waveforms.csv": "cf503d724a936a3ef317c2d13104b29ab1f32d1adf586fc4353be51f5b55ec1b",
+      "results/capacitors.csv": "1621e7ff2fa2b3e91fd7a4dbe071059b4bce89d71603f94b47e3bb51edd71685"
+    },
+    "inlet_mulder-area-12": {
+      "case.json": "981004ecd1bb011c9039693d0ae87f3072af692cdfb93bcd5c08dd2e9e998c07",
+      "results/cycles.csv": "75ae08309a706b535d472fd348ddc543aeff5f4867c6e4ab5cb8c14f9476a80c",
+      "results/stations.csv": "da871c6a95c20783ade09b1923253be9201878193ca07187de41a9afcaa919fd",
+      "results/waveforms.csv": "6457bc9b15fb69a6567b0579a5403a3949d36ed4810577d54e0429fad1e5b074",
+      "results/capacitors.csv": "e47032af64139c3e3d2ffbb84f7da64f62c9b9c3778522f6ec488766d3cc62ee"
+    },
+    "inlet-implicit-01": {
+      "case.json": "7ebb6e4d2256a004d84f3298372927ea83b986632893e0e3e3bb1a75a7f5f791",
+      "results/cycles.csv": "762bb1d8373dba1856ffd4de95532e847e2337b7e2a45d5537b82027540fe9f8",
+      "results/stations.csv": "29879cbece9c9aa4dcfeec585df2eff2129e6578dda438eeaee4bbc484fb6569",
+      "results/waveforms.csv": "d7120240e3d21ae457d0a0b45114924721b1353b485a47a5f06bb631da3ce167",
+      "results/capacitors.csv": "606cb30259feb1a383ea483b125a168e682e988a033a48a021f31f2f4a95ab05"
+    },
+    "inlet-implicit-02": {
+      "case.json": "1bd6891c1d0a648ed41a626ee11d575cfceb3e53ee760cd8131e11865211e5f4",
+      "results/cycles.csv": "b8b92389bbd8c086cba4cfc2d6bc413184eb96e0ff4c12526b586c4cab13bc06",
+      "results/stations.csv": "07d5c2cda830d54e7dd071bdaf68d64cca3fd72c8be89f0d093b4703ff2c7c38",
+      "results/waveforms.csv": "1019228523e08a252900fb9fe6601bd1cfda582f22553718f407232b55ffd15a",
+      "results/capacitors.csv": "e495e874140efe1e1b97092f998cd38a681901866ea81930afcb7b01117129d9"
+    },
+    "inlet-implicit-03": {
+      "case.json": "7938c83f75fde6d15e0d68acf988c12395d92a3e211358849abecaaf7e3a71b4",
+      "results/cycles.csv": "3b31a012cb04b1174187bcbc196a41aeff5784b08e9a6f6cf85f0cb67dcc0ad8",
+      "results/stations.csv": "da871c6a95c20783ade09b1923253be9201878193ca07187de41a9afcaa919fd",
+      "results/waveforms.csv": "2546947f0274a29a1ab3bd7aefe6d35701e1660b185ef161a6919faed26745e2",
+      "results/capacitors.csv": "b7a46985ec9ab15d87cebcd8a03f464ee6361abb0e75220c7cdbdf3f1983dc17"
+    },
+    "inlet-implicit-04": {
+      "case.json": "4bc59e05e9144caa96bdd97273cb19aa3ab77130cbaf6e5d87f2912a318c53d5",
+      "results/cycles.csv": "98636da47f7e1d0c403b66f4883aa39b8c49b12b0ecad30412745413a021bf40",
+      "results/stations.csv": "29879cbece9c9aa4dcfeec585df2eff2129e6578dda438eeaee4bbc484fb6569",
+      "results/waveforms.csv": "9ce0840d5b8565bb7756a60c3538a9f60bb9d11cfefdff34a8c26501073bd4ae",
+      "results/capacitors.csv": "61dc86cb7c724773fde450e30be2490ce4c87136b59ca248b28135fe5732eb9c"
+    },
+    "inlet-implicit-05": {
+      "case.json": "a8476163f6d01b570197d812a3252cb58d15c86fbf7c82e6df83653804c4a08b",
+      "results/cycles.csv": "5dc153868323a49e22c527603aa0042594dedbd5e2efb08098d2714ebc06607f",
+      "results/stations.csv": "07d5c2cda830d54e7dd071bdaf68d64cca3fd72c8be89f0d093b4703ff2c7c38",
+      "results/waveforms.csv": "6fcbf860c971deb173629a0c101699b0d2d172b1bed457f167f393a866736502",
+      "results/capacitors.csv": "78d92be6712ba85781519d5ac5be0c5b02f4b3ed20dec9d5ee386c8ed36eeba3"
+    },
+    "inlet-implicit-06": {
+      "case.json": "1415e45a1968ea2e6f793523bf0b314f77bcbb3782baa640186fa922afc80f01",
+      "results/cycles.csv": "7b8e3db3c0263fdb4380c19a35c3cfa58b758aa969565c3b9bc15f6ac598078c",
+      "results/stations.csv": "da871c6a95c20783ade09b1923253be9201878193ca07187de41a9afcaa919fd",
+      "results/waveforms.csv": "3fd3deb9ac7ed18a5ed93da7c0cd968002a71299b498e5454e29d18af8b9731e",
+      "results/capacitors.csv": "c6b26478d69832b628171d47438b0f31fada1242187d1f791196ba2fbda4385f"
+    },
+    "inlet-implicit-07": {
+      "case.json": "50df172b1872cc47cc1260886a6807de8bce277ac6b117019e0ac057a0e003c3",
+      "results/cycles.csv": "43c03ca0bbde7056b77216afcb1327c17d58190a444fc24f23f0b535cce751cc",
+      "results/stations.csv": "29879cbece9c9aa4dcfeec585df2eff2129e6578dda438eeaee4bbc484fb6569",
+      "results/waveforms.csv": "24ddf8a3f957055ecd9dbeb516375c2c8da3ea25e943b58ac1d5a80f5ef90ec3",
+      "results/capacitors.csv": "0994f65b5a623689045c19edc4caae6fd0a00fe3a167d6431f68b85344db18bf"
+    },
+    "inlet-implicit-08": {
+      "case.json": "7816de2b689c9764c4dbd2339eec263a36b395c961d85859dd3028351538b681",
+      "results/cycles.csv": "0c0c2ca87d68c9eb7b9fc4657e39b8d643fc1d01f461a8e3477412c2aa960e25",
+      "results/stations.csv": "07d5c2cda830d54e7dd071bdaf68d64cca3fd72c8be89f0d093b4703ff2c7c38",
+      "results/waveforms.csv": "2ffc3cb331a1375c7f61f47bf7f009cfedaaae7778f9d540c317eee76115a915",
+      "results/capacitors.csv": "9eba5c80143d222de5c0686c4939812b7de3c1d4c1bbece11858e8d39fe3ea5a"
+    },
+    "inlet-implicit-09": {
+      "case.json": "776147fca5eba669de8d4092bf6949cc0aab59624d0d88cb67125202246ad87e",
+      "results/cycles.csv": "b668efe71bee81c91df52e8296aea2c59e9eaae42275ff6f9c35e5ec769c2715",
+      "results/stations.csv": "da871c6a95c20783ade09b1923253be9201878193ca07187de41a9afcaa919fd",
+      "results/waveforms.csv": "7505764e3e8966d89201c39f14b5a6e79b1176f7aa9f1ad5389bbd7b4450e219",
+      "results/capacitors.csv": "1674cc512e0598d8305fa6bfa53e86477b8b1fed3c3e94926714331c8a66aef4"
+    },
+    "inlet-implicit-10": {
+      "case.json": "d5df55abcfe8456812f18a3d65c357b017ecb8636c159555ca9dd380a34b0a1a",
+      "results/cycles.csv": "2d0df20c0de4d4881faa24de7ced546cc9517a4ef35a8e252ee6199838606668",
+      "results/stations.csv": "29879cbece9c9aa4dcfeec585df2eff2129e6578dda438eeaee4bbc484fb6569",
+      "results/waveforms.csv": "6eb017fb498de252dd0dec04f9beff1d9189e7de6e828683f74db5a7ba928c29",
+      "results/capacitors.csv": "16a321409899f36f2ccdb494875ab15f0ea03b2f3617a86acff6d9aa07039ecd"
+    },
+    "inlet-implicit-11": {
+      "case.json": "0988c6e393c51dd5069fbd6ce80fcd0376af48756427ff83aac960726c79a9b0",
+      "results/cycles.csv": "bdb924887795933b1f266cf42902cc9bb602a7116510797beaf65b7fc97d5842",
+      "results/stations.csv": "07d5c2cda830d54e7dd071bdaf68d64cca3fd72c8be89f0d093b4703ff2c7c38",
+      "results/waveforms.csv": "bf181216c6bffe76ce23871997a5fd8c044bbf78ad803fc5e075d63fc0c60d48",
+      "results/capacitors.csv": "bbdd90368ed8a4350c96796b78c1fff2c229c0f3836336b0ea778b9498a1cdd8"
+    },
+    "inlet-implicit-12": {
+      "case.json": "9ed4fda30ad6ece2ad5160992adca11ba8c7dc8ed14b4afc1b80f7baf78ac5ad",
+      "results/cycles.csv": "7be49f7f15981998dc3794097f7dac8b10c4eead480c8725ea71076a281642df",
+      "results/stations.csv": "da871c6a95c20783ade09b1923253be9201878193ca07187de41a9afcaa919fd",
+      "results/waveforms.csv": "8ec74669a3b2a83950b7d611fd1db05d1b3f6ee338b7a02b5e26f71c77f8e69d",
+      "results/capacitors.csv": "f8f2e33ccea8e9c288062c6c74cac74dca5ca2a6ec65486f4fd452c540eaa597"
+    },
+    "inlet_mulder-implicit-01": {
+      "case.json": "8addc74ccf15247281b0614fe2cea2b15a3f791ee8a916c1c68cf891393db78b",
+      "results/cycles.csv": "f686ec34eca8ee1422e84e566a7121cd83d8cac2ceb96c412caa9a9b2ea4ace7",
+      "results/stations.csv": "29879cbece9c9aa4dcfeec585df2eff2129e6578dda438eeaee4bbc484fb6569",
+      "results/waveforms.csv": "a9a1d0e2f8011e65ce53f7c9be780157f66f9de57cd31643a310ee18ce27ca7c",
+      "results/capacitors.csv": "fc3613c22762b65d44b61ac89261f5b895028f8ea7c51afc2cd148243ec5ccca"
+    },
+    "inlet_mulder-implicit-02": {
+      "case.json": "fa62f781510298aed78d774304ec1dbbea3625a86b7db0a000cd13e1e9b4093c",
+      "results/cycles.csv": "bae56f16d1cd398959f7a04d332018e20d0db6c848934cfc620dfc0b88ad88ab",
+      "results/stations.csv": "07d5c2cda830d54e7dd071bdaf68d64cca3fd72c8be89f0d093b4703ff2c7c38",
+      "results/waveforms.csv": "fe50e9945d5095cb033e8576a8a563abcfd7d61b8f48e038141a6c17bd3652c5",
+      "results/capacitors.csv": "f15012adbeceeb2d6fba79b19c1976abbb95a820f30c5d11a46b3ace74e61c9d"
+    },
+    "inlet_mulder-implicit-03": {
+      "case.json": "de602bac1dbed5c1501074de0db7e5dd12ba843edaabd00fc3c2191d6c82175a",
+      "results/cycles.csv": "38f80a60351c716fd9d26785399f86e18e72e47a519cffe29071dad69500b3b6",
+      "results/stations.csv": "da871c6a95c20783ade09b1923253be9201878193ca07187de41a9afcaa919fd",
+      "results/waveforms.csv": "abb134349a3bda6a2be930f2bf23c32a956426eba9dd41febbb014f5005c1990",
+      "results/capacitors.csv": "bee1dc7b466b0b078625fef3c141f1a4007e043f47cecc46f06ca3e73590e831"
+    },
+    "inlet_mulder-implicit-04": {
+      "case.json": "2d854a1fa9fe18eec024aa0064402232472170723ec11c80bf0f8d6a497d1c3f",
+      "results/cycles.csv": "9371d92d331e1a3cbf0efeb546efeb21ff83af49a39d582d485651d699f97696",
+      "results/stations.csv": "29879cbece9c9aa4dcfeec585df2eff2129e6578dda438eeaee4bbc484fb6569",
+      "results/waveforms.csv": "c06c5124c16219dfe7bcdb0b7cc6a348866b307634de8856736f3596546e7023",
+      "results/capacitors.csv": "e036e1f51e9fedb853dadb6e968151b2bc326352d0e54d674f1e25533e05fe42"
+    },
+    "inlet_mulder-implicit-05": {
+      "case.json": "ffd76514f153e7ff79aeaa47b614223756d8f93a3e6f5a2eb5a30c5d64c3679a",
+      "results/cycles.csv": "8a5a0eaff4d0185b8e797c76e167153e37a51d23a2a57dceb9e16f37ffbc272e",
+      "results/stations.csv": "07d5c2cda830d54e7dd071bdaf68d64cca3fd72c8be89f0d093b4703ff2c7c38",
+      "results/waveforms.csv": "e00d8e2f61a7ea5fe5de5c4b8915cba70564682c6acfbabbe50f42a844edfbea",
+      "results/capacitors.csv": "d0ed5143c3ed65b85577d7961454474611632ee21b1ba87860eb2f3abb0889ca"
+    },
+    "inlet_mulder-implicit-06": {
+      "case.json": "fc8d48fe51dbcf29da0ae42cc701856fe18a37566385ae150f8a2d07186a36f3",
+      "results/cycles.csv": "2b650aa2ef48672fbd7357a8fe3256cc990514c1fc0546b1d55a1c38bea2a430",
+      "results/stations.csv": "da871c6a95c20783ade09b1923253be9201878193ca07187de41a9afcaa919fd",
+      "results/waveforms.csv": "51fed8bb881c0e693bdae4b5dc867aa66d38aaf6c6bdc723c32cc5758df688a0",
+      "results/capacitors.csv": "fdd847c225be96f42144ad018024f8a5f7f3c4ac0880f69a20724ce8feb501e5"
+    },
+    "inlet_mulder-implicit-07": {
+      "case.json": "167f4f8afd69282f94259d36cfcb10e593e50c4b47816bdce919df5b7fbcca1a",
+      "results/cycles.csv": "5f56502a3960cc5631560aa5b02129ee581b4a05ddf71255c89ce69c5b1b7441",
+      "results/stations.csv": "29879cbece9c9aa4dcfeec585df2eff2129e6578dda438eeaee4bbc484fb6569",
+      "results/waveforms.csv": "f0d50eb86c97c3d6eb8a3449827408b5dbd06fb7e782a8621b7822c67f9b2083",
+      "results/capacitors.csv": "e682afcfe104f0dc6907bee749b6f285e98448cc507d9948a8d665c275521551"
+    },
+    "inlet_mulder-implicit-08": {
+      "case.json": "9ae4baf68fd39bf6fc00062ea585911a610fd35898d8e22893a91cbd9f10fc1b",
+      "results/cycles.csv": "2dac4a39ca07ea75f0b9df2d2e0d6b886669e29b7b088eb0b889298bfc9b5953",
+      "results/stations.csv": "07d5c2cda830d54e7dd071bdaf68d64cca3fd72c8be89f0d093b4703ff2c7c38",
+      "results/waveforms.csv": "d6694f4825bb75f5870701fb8c5af18efda36581271fbf806da48509f7185f7a",
+      "results/capacitors.csv": "a994d1e71bcf523ab8a0641e4f48213e86b5588e7fb20d0a9aa95bfb2247a1b2"
+    },
+    "inlet_mulder-implicit-09": {
+      "case.json": "c769a3db496aeeb99dae9e584b8f5b4a8724e294da3bc5e7fe4f89247f9611be",
+      "results/cycles.csv": "0cee8ba80e7e946390a6f0227238613dc7e2d494f64913bfdc36c6ac2aee0b95",
+      "results/stations.csv": "da871c6a95c20783ade09b1923253be9201878193ca07187de41a9afcaa919fd",
+      "results/waveforms.csv": "a490acbb485b7a2cd3fd57b0cb0ed22bb78d623b4313cc57ae87782ff173f1e4",
+      "results/capacitors.csv": "2c74c79a03a7d89826db84850bef80d6595c5aba53fdf11194ec29cb2860783e"
+    },
+    "inlet_mulder-implicit-10": {
+      "case.json": "b0f5d71952729164382842e70e9142bb005807ad224cbb406dce0870d3fc74a3",
+      "results/cycles.csv": "95cbe890010cca17cbec935914f769a079b58cec2fb38e57b1b76634c94910f0",
+      "results/stations.csv": "29879cbece9c9aa4dcfeec585df2eff2129e6578dda438eeaee4bbc484fb6569",
+      "results/waveforms.csv": "cb3b1308eae845e52dc3d429aab50395ac91c29b8354438f8dc26d7e633eafaf",
+      "results/capacitors.csv": "354dfd730f62edec23e662fc517bfc2000bc3e70c3fd4d2cba2cf5ed1ecff47d"
+    },
+    "inlet_mulder-implicit-11": {
+      "case.json": "5bede5c78089df278ad4b3db830b5e2f8262f2cf485cb0d995745ca73ae0fc7f",
+      "results/cycles.csv": "04fcaf705b72dc539a1735e9661308b99184c762d102ecadfd25f2393e37e2be",
+      "results/stations.csv": "07d5c2cda830d54e7dd071bdaf68d64cca3fd72c8be89f0d093b4703ff2c7c38",
+      "results/waveforms.csv": "3c4a72e3dd305e8ad89142b57379264a1f061d9058428052b2d4df43cd357cec",
+      "results/capacitors.csv": "528ab5a39bf841338a9ea1315e5a81168ac3a03950f230ea65bbf3c33bd0863c"
+    },
+    "inlet_mulder-implicit-12": {
+      "case.json": "4e18e70a7891332b047290766a90d9ae6770652f290148010b903906e27451d3",
+      "results/cycles.csv": "67792f032c62d7ad9216a32d792cccc383d5e6cd31d35261906a69f6ed603041",
+      "results/stations.csv": "da871c6a95c20783ade09b1923253be9201878193ca07187de41a9afcaa919fd",
+      "results/waveforms.csv": "9b31a321bb940efe33d9a78a45c66ebf16a96c0af1551a3b89784184422e4658",
+      "results/capacitors.csv": "3c67b51d761aaadcf67fea670ee2f55b92e4e8a5688813be31c7850999840d4c"
+    },
+    "start10": {
+      "case.json": "45df8222b407db1de440203f71d16cea82a19d5fcadb5bf20ef8a0112022dd90",
+      "results/cycles.csv": "6cb2d4361994b7a511c8867ac83dac8268859d8cb6c5689fe59448f1958b9ca5",
+      "results/stations.csv": "29879cbece9c9aa4dcfeec585df2eff2129e6578dda438eeaee4bbc484fb6569",
+      "results/waveforms.csv": "25b133ba07f73cd118490971a9266a704240972c03d3b9c9da1115c18549dad9",
+      "results/capacitors.csv": "c9ce25337bc3789a4e307e2d0663b56b0eb001a2d891d819307354e4f456c935"
+    },
+    "mulder10": {
+      "case.json": "fd992fa5bbf523d6d03226b689f0123d7debdb6ce516e0b769ea88a2b66ff9d9",
+      "results/cycles.csv": "c8b519b7c3ef65de8acd2f2a725da5e9c822dd738c3810924f149bf42ffeff92",
+      "results/stations.csv": "29879cbece9c9aa4dcfeec585df2eff2129e6578dda438eeaee4bbc484fb6569",
+      "results/waveforms.csv": "3c2f91363fc23c553f0afe0845bce2ec4aad824800f3d6acdbbc0f84da59e486",
+      "results/capacitors.csv": "35edb9d0364796129d4016152e0a0041894b1de2697c670b38b01379a87b7a6e"
+    },
+    "strict": {
+      "case.json": "f9e1d047d9a4114c0e186a8d5d410d37a1c71c384d3ff8705b06f3509d8727f3",
+      "results/cycles.csv": "12e19c913f4ad1ef2c14cd721586f360bbf270c2496045121907694f5650b13c",
+      "results/stations.csv": "29879cbece9c9aa4dcfeec585df2eff2129e6578dda438eeaee4bbc484fb6569",
+      "results/waveforms.csv": "7dd0be4e89c85de5f007116e56c87b8cc67c29726fd5eeed6ff2ba179fbe3403",
+      "results/capacitors.csv": "ede2af389c1a14bae86f02d10edabafff9e0d8fa5dbae289469f60880c400c12"
+    },
+    "mulder_strict": {
+      "case.json": "54a2a10fbba85e85ba40509c97185bb0cc631b07ba647b570c628ce31a9e363d",
+      "results/cycles.csv": "5da8af5b29b7e41f0bcd8c0e96d46895a8f9cb53ad1ca06e5b3de7925a4cefd3",
+      "results/stations.csv": "29879cbece9c9aa4dcfeec585df2eff2129e6578dda438eeaee4bbc484fb6569",
+      "results/waveforms.csv": "e407061d40af7530dc2147e32e61401c32992304af95d77147560967664b81e0",
+      "results/capacitors.csv": "59bbd5eee34c8a153ffcabb01d4c58f42ef7583330e407f3fb2438408c4aa63c"
+    },
+    "zero_axis": {
+      "case.json": "7f53f9bd139b151ca9f67d76ac00bb850807fbe3cacd6141552127e8fd4a946d",
+      "results/cycles.csv": "426a4cfb7e0071493406def8c134e9327e230aca37f61ecd12043760f4ff88d4",
+      "results/stations.csv": "29879cbece9c9aa4dcfeec585df2eff2129e6578dda438eeaee4bbc484fb6569",
+      "results/waveforms.csv": "917819a934e9bd6898e9402aa65751be51a42a0b2b4511b707219935cd16d9f7",
+      "results/capacitors.csv": "c1d3d0c3588e8b335a80ff3f7ec8084f1800f6c91e135a7402ef0de40d58b3cf"
+    },
+    "aorta": {
+      "case.json": "23d4012004628184c702dc8eb6f8993c7be61445a6bce6e3fef7c493040d83c0",
+      "results/cycles.csv": "c02d5240f3b67f9ac0ae5b7f35b8f1450289c72046c32364d87936faf15cc067",
+      "results/stations.csv": "29879cbece9c9aa4dcfeec585df2eff2129e6578dda438eeaee4bbc484fb6569",
+      "results/waveforms.csv": "2193a704e9ad90f21fbdbfc7131949a65eac4fb3d699be80f2d46642988b4098",
+      "results/capacitors.csv": "fc54b23a46629dd4cc76063246e0f9a427289dc67927ef98315b9ecd0f2b2795"
+    },
+    "fig1_5mm": {
+      "case.json": "33adf6c8c11497434e361a0d7dd4cf64579ec5bb417578c6c02565a99e204f47",
+      "results/cycles.csv": "a4cd2c8e2873e544e05d2c67d14ac58feaaea6f601039b952134acefbaa8f170",
+      "results/stations.csv": "0274a5d3e5cd71eaf4de32b8c5a196f056789292fd47e2deb1988cdc920b7fc0",
+      "results/waveforms.csv": "a3b9e92dee1aa85324c65840f298ed4fe01dc3890c44ba817db90aef9cd5ad99",
+      "results/capacitors.csv": "31c38f72807e0fd795db81689501de75b8e71f82c1b9dde56e15321be0512822"
+    },
+    "mulder_5mm": {
+      "case.json": "691b2bff21ce70c6bfed5a0d395acc59889b482bffce74780d716f855425f9a4",
+      "results/cycles.csv": "86869fd61a82994cb90a6186dc8f01d2e404dd387a074e0b18ecfa8d621b1d62",
+      "results/stations.csv": "0274a5d3e5cd71eaf4de32b8c5a196f056789292fd47e2deb1988cdc920b7fc0",
+      "results/waveforms.csv": "2de5b2ee5f863597aa99c5fe417b6a3ba7833ea5166384c2633c2eb20c5bac93",
+      "results/capacitors.csv": "14571104536af9d844ff85a2349a5b7f79bde81582363df1f1cf057145551945"
+    },
+    "fig1_20mm": {
+      "case.json": "47d3cdeaae0334f3c8650a4c2f22ea684642559b010b00a55a6abdb4c65bc974",
+      "results/cycles.csv": "2057c6c159f4f607b2084307f9e5d3ed8714d74300553eec5c89d217580ef4ed",
+      "results/stations.csv": "b22ed5e451f727ad50915decca9130ab79bba6b13462eaf501cd83cd3dc1d56d",
+      "results/waveforms.csv": "81c5bb0f79b01dd8d935555dd9c8c2e88a0c0e23d1f52d4d2a8ad296319afe1f",
+      "results/capacitors.csv": "45a9cdcd5edf714590bccc1046b924e48a68bbc57e10ec2bb901937cac59112f"
+    },
+    "mulder_20mm": {
+      "case.json": "8fded6926719fd3e7f6fa452be1927f94ddccd5787b0051454a4cbc65160c3ff",
+      "results/cycles.csv": "c7298a39d9eb010212afdf9969e8cd99327757e135b2b47fd8ed1237e09f8f0c",
+      "results/stations.csv": "b22ed5e451f727ad50915decca9130ab79bba6b13462eaf501cd83cd3dc1d56d",
+      "results/waveforms.csv": "f47f19e363d45ad5f5bb42cc0937a24d08208c2d758ae6d65b36fc2c136cecd0",
+      "results/capacitors.csv": "4ab53dd2808c749e242016e8250ab277dcb7ef446cc979351ead845cfc474fc3"
+    }
+  },
+  "note": "Local numerical study. Figure-derived inputs and comparison series. All Fig. 5 positions are hypotheses. No qualification or clinical use.",
+  "cycles": 752,
+  "time_steps": 410000,
+  "tables_sha256": {
+    "runs": "a8a4271a09246dbd6a1dc09fe8d63ce979b4bc6b0da1dfd54cbbd9ffec6a32cc",
+    "fig6b": "6b62098c78a43868cf5e5b89df69e785ca0787ed75d5e7989ed2911fd13bf81a",
+    "grid": "ad0e9ad1779e0c7820f5e83a07651936cc87ee60b00aff6ddc2bc268612f12aa",
+    "sensitivity": "23c66340b4a8eb5e8d279cfa2b88e2eabba96c5ab51cdd9946442a205b89a6be",
+    "site_hypotheses": "756aaed11c5eda774a42dbaad5cd1694bfc0133d054d261a4880de3a8f09cf92"
+  }
+}

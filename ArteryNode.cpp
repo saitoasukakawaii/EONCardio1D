@@ -2,6 +2,7 @@
 // Created by tfblab633 on 2025/11/3.
 //
 #include "ArteryNode.h"
+#include "ConfigValue.h"
 #include "eoncardio1d/StenosisGeometry.hpp"
 using eon::cardio1d::junction::SmallVector;
 using eon::cardio1d::junction::SmallMatrix;
@@ -11,13 +12,11 @@ using eon::cardio1d::junction::solve;
 #include <sstream>
 
 
-inline
 void NetNode::readProfileData(const std::string &fileName) {
     std::ifstream infile(fileName);
 
     if (!infile.is_open()) {
-        std::cerr << "Error opening file " << fileName << std::endl;
-        exit(EXIT_FAILURE);
+        throw std::invalid_argument("Error opening inlet file " + fileName);
     }else {
         profileData.assign(2, {});
         increasingProfile = true;
@@ -48,7 +47,6 @@ void NetNode::readProfileData(const std::string &fileName) {
     }
 }
 
-inline
 double NetNode::getInterpolateValue(double time, double Period) {
     const std::vector<double> &idt = this->profileData[0];
     const std::vector<double> &idData = this->profileData[1];
@@ -78,6 +76,45 @@ double NetNode::getInterpolateValue(double time, double Period) {
         }
     }
     return idData[idx] + (time_tmp - idt[idx]) * (idData[idx+1] - idData[idx]) / (idt[idx+1] - idt[idx]);
+}
+
+double NetNode::meanInletFlow(double end, double dt, double period) const {
+    if (!std::isfinite(end) || !std::isfinite(dt) || !std::isfinite(period) ||
+        dt<=0. || period<=0. || dt>period*(1.+1.e-12) || profileData.size()!=2 ||
+        profileData[0].empty() || profileData[0].size()!=profileData[1].size())
+        throw std::invalid_argument("invalid mean inlet interval or data");
+    const auto& t=profileData[0];
+    const auto& q=profileData[1];
+    if (t.size()==1) return q.front();
+    if (!increasingProfile || t.front()!=0. || t.back()>period*(1.+1.e-12))
+        throw std::invalid_argument("mean inlet requires increasing samples in one period from zero");
+
+    // Work backwards in local time. Integrate separate linear pieces without
+    // differencing two nearly equal cumulative volumes late in a long run.
+    double phase=std::fmod(end,period);
+    if (phase<0.) phase+=period;
+    const double roundoff=8.*std::numeric_limits<double>::epsilon()*std::abs(end);
+    if (phase<=roundoff || phase>=period-roundoff) phase=period;
+    long double integral=0.;
+    double remaining=dt;
+    while (remaining>0.) {
+        auto j=static_cast<std::size_t>(std::lower_bound(t.begin()+1,t.end(),phase)-t.begin());
+        while (j>0 && remaining>0.) {
+            const double right=j<t.size()?t[j]:period;
+            const double left=t[j-1], ql=q[j-1], qr=j<q.size()?q[j]:q.front();
+            const double available=phase-left, h=std::min(remaining,available);
+            if (!(h>0.) || !(right>left)) throw std::runtime_error("degenerate inlet segment");
+            // Midpoint quadrature is exact on each affine piece.
+            integral+=static_cast<long double>(h)*std::lerp(ql,qr,(available-.5*h)/(right-left));
+            remaining-=h;
+            phase=left;
+            --j;
+        }
+        phase=period;
+    }
+    const double mean=static_cast<double>(integral/dt);
+    if (!std::isfinite(mean)) throw std::runtime_error("nonfinite integrated inlet flow");
+    return mean;
 }
 
 // Public member: provide a definition linkable from other translation units.
@@ -184,16 +221,19 @@ void makeTopology(const YAML::Node &network, std::vector<NetNode> &NetNodeLists)
 
 void solveNode(Artery *artery[], std::vector<NetNode> &NetNodeLists, const TimeInfo &timeInfo,
                      NodePlan::Bins bins) {
+    TeamFailure failure;
 #ifdef _OPENMP
 #pragma omp parallel if(NetNodeLists.size() > 2)
 #endif
     {
-        solveNodesInTeam(artery, NetNodeLists, timeInfo, bins);
+        solveNodesInTeam(artery, NetNodeLists, timeInfo, bins, false, {}, &failure);
     }
+    failure.rethrow();
 }
 
 void solveNodesInTeam(Artery *artery[], std::vector<NetNode> &NetNodeLists, const TimeInfo &timeInfo,
-                     NodePlan::Bins bins, bool serial, std::span<const unsigned char> active) {
+                     NodePlan::Bins bins, bool serial, std::span<const unsigned char> active,
+                     TeamFailure* failure) {
     if(!active.empty() && (!serial || active.size()!=NetNodeLists.size()))
         throw std::invalid_argument("node mask requires a matching serial solve");
     const double dt = timeInfo.dt;
@@ -244,24 +284,34 @@ void solveNodesInTeam(Artery *artery[], std::vector<NetNode> &NetNodeLists, cons
                         break;
             }
             case NodeBase::INLET:{
-                // NetNodeLists[i].fatherArteries
-                // NetNodeLists[i].daughterArteries
+                auto& inlet = *artery[NetNodeLists[i].daughterArteries[0]];
                 #ifdef USE_TRANSPORT
-                artery[NetNodeLists[i].daughterArteries[0]]->Psi0Star = NetNodeLists[i].get_psi(currentTime);
+                inlet.Psi0Star = NetNodeLists[i].get_psi(currentTime);
                 #endif
                 if (NetNodeLists[i].boundaryType==NodeBase::HEART) { break; }
-                // std::cout << "node " << i+1 << "with inlet conditions.\n";
+                // All clocks passed here denote the end of the step. Keep
+                // historical defaults while letting a file inlet explicitly
+                // match the Hancock predictor, or integrate every Q knot.
+                const auto timing=NetNodeLists[i].inletSampling;
+                using Sampling=NetNode::InletSampling;
+                const bool midpoint=timing==Sampling::midpoint || timing==Sampling::mean ||
+                    (timing==Sampling::automatic && (inlet.womersley || inlet.cslReconstruction ||
+                                                    (inlet.isVein() && inlet.mcReconstruction)));
+                const double sampleTime=midpoint ? currentTime-.5*dt : currentTime;
                 if (NetNodeLists[i].boundaryType==NodeBase::FLOW) {
-                    solveInletQ(*artery[NetNodeLists[i].daughterArteries[0]], NetNodeLists[i].getInterpolateValue(currentTime, Period), dt, currentTime, i+1);
+                    const double q=timing==Sampling::mean ?
+                        NetNodeLists[i].meanInletFlow(currentTime,dt,Period) :
+                        NetNodeLists[i].getInterpolateValue(sampleTime,Period);
+                    solveInletQ(inlet, q, dt, sampleTime, i+1);
                 }
                 if (NetNodeLists[i].boundaryType==NodeBase::PRESSURE) {
-                    solveInletP(*artery[NetNodeLists[i].daughterArteries[0]], NetNodeLists[i].getInterpolateValue(currentTime, Period), dt, currentTime, i+1);
+                    solveInletP(inlet, NetNodeLists[i].getInterpolateValue(sampleTime, Period), dt, sampleTime, i+1);
                 }
                 if (NetNodeLists[i].boundaryType==NodeBase::AREA) {
-                    solveInletA(*artery[NetNodeLists[i].daughterArteries[0]], NetNodeLists[i].getInterpolateValue(currentTime, Period), dt, currentTime, i+1);
+                    solveInletA(inlet, NetNodeLists[i].getInterpolateValue(sampleTime, Period), dt, sampleTime, i+1);
                 }
                 if (NetNodeLists[i].boundaryType==NodeBase::VELOCITY) {
-                    solveInletU(*artery[NetNodeLists[i].daughterArteries[0]], NetNodeLists[i].getInterpolateValue(currentTime, Period), dt, currentTime, i+1);
+                    solveInletU(inlet, NetNodeLists[i].getInterpolateValue(sampleTime, Period), dt, sampleTime, i+1);
                 }
                 break;
             }
@@ -338,9 +388,7 @@ void solveNodesInTeam(Artery *artery[], std::vector<NetNode> &NetNodeLists, cons
             }
             default:
             {
-                std::cerr << "node type must be sepecified\n";
-                exit(EXIT_FAILURE);
-                break;
+                throw std::invalid_argument("Invalid node type at node " + std::to_string(i+1));
             }
         }//end switch case
 
@@ -354,17 +402,21 @@ void solveNodesInTeam(Artery *artery[], std::vector<NetNode> &NetNodeLists, cons
 
     // A smaller actual team still visits every bin. Both paths retain the
     // work-sharing barrier before the Euler stage reads the boundary states.
+    const auto solveChecked = [&](std::size_t i) {
+        if (failure) failure->attempt(i, [&] { solveOne(i); });
+        else solveOne(i);
+    };
     if (bins.empty()) {
 #ifdef _OPENMP
 #pragma omp for schedule(static, 1)
 #endif
-        for (std::size_t i = 0; i < NetNodeLists.size(); ++i) solveOne(i);
+        for (std::size_t i = 0; i < NetNodeLists.size(); ++i) solveChecked(i);
     } else {
 #ifdef _OPENMP
 #pragma omp for schedule(static)
 #endif
         for (std::size_t g = 0; g < bins.size(); ++g)
-            for (auto id : bins[g]) solveOne(id);
+            for (auto id : bins[g]) solveChecked(id);
     }
 }
 
@@ -373,81 +425,73 @@ void solveNodesInTeam(Artery *artery[], std::vector<NetNode> &NetNodeLists, cons
 void setInletOutletType(const YAML::Node &network, std::vector<NetNode> &NetNodeLists, Options & options)
 {
     int numOfHearts = 0;
-    for(size_t i=0;i<NetNodeLists.size();++i)
-    {
-        if ( NetNodeLists[i].nodeType==NodeBase::INLET ){
-            if (network[NetNodeLists[i].daughterArteries[0]]["inlet"])
-            {
-            #ifdef USE_TRANSPORT
-                std::string psi_func_str = network[NetNodeLists[i].daughterArteries[0]]["PsiIn"].as<std::string>("0.0");
-                NetNodeLists[i].p_psi.SetExpr(psi_func_str);
-            #endif
-                // Read inlet file firstly
-                if (network[NetNodeLists[i].daughterArteries[0]]["inlet"].as<std::string>() == "heart" ||
-                    network[NetNodeLists[i].daughterArteries[0]]["inlet"].as<std::string>() == "HEART" )
-                {
-                    options.parameterModel = true;
-                    NetNodeLists[i].boundaryType = NodeBase::HEART;
-                    numOfHearts++;
-                    continue;
-                }
-                if( network[NetNodeLists[i].daughterArteries[0]]["inlet file"] ){
-                    if (network[NetNodeLists[i].daughterArteries[0]]["inlet"].as<std::string>() == "Q") {
-                            NetNodeLists[i].boundaryType=NodeBase::FLOW; }
-                    else if (network[NetNodeLists[i].daughterArteries[0]]["inlet"].as<std::string>() == "u") {
-                            NetNodeLists[i].boundaryType=NodeBase::VELOCITY; }
-                    else if (network[NetNodeLists[i].daughterArteries[0]]["inlet"].as<std::string>() == "P") {
-                            NetNodeLists[i].boundaryType=NodeBase::PRESSURE; }
-                    else if (network[NetNodeLists[i].daughterArteries[0]]["inlet"].as<std::string>() == "A") {
-                            NetNodeLists[i].boundaryType=NodeBase::AREA; }
-                    else { std::cerr << "Dont know inlet type at: " << network[NetNodeLists[i].daughterArteries[0]]["label"]; }
-                    NetNodeLists[i].readProfileData(network[NetNodeLists[i].daughterArteries[0]]["inlet file"].as<std::string>());
-                }
-                else{
-                    std::cerr << "There are not inlet file at: " << network[NetNodeLists[i].daughterArteries[0]]["label"];
-                    exit(EXIT_FAILURE);
-                }
-
-            }else{
-                std::cerr << "There are not inlet type at: " << network[NetNodeLists[i].daughterArteries[0]]["label"];
-                exit(EXIT_FAILURE);
-            } // end read INLET
-
-        } // end INLET
-
-
-        if ( NetNodeLists[i].nodeType == NodeBase::OUTLET )
-        {
-            int arteryIndex = NetNodeLists[i].fatherArteries[0];
-            std::string outlet_type_string = network[arteryIndex]["outletType"].as<std::string>();
-            if ( outlet_type_string == std::string("ST") ||
-                 outlet_type_string == std::string("st") )
-            {
+    for (const auto& entry : network) if (entry["tree_convolution"] || entry["wk3_integration"]) {
+        const auto tn=entry["tn"].as<int>();
+        if (tn<=0 || static_cast<std::size_t>(tn)>NetNodeLists.size() ||
+            NetNodeLists[tn-1].nodeType!=NodeBase::OUTLET)
+            throw std::invalid_argument("tree_convolution and wk3_integration require terminal vessels");
+    }
+    for (const auto& entry : network) if (entry["inlet_sampling"]) {
+        const auto sn=entry["sn"].as<int>();
+        if (sn<=0 || static_cast<std::size_t>(sn)>NetNodeLists.size() ||
+            NetNodeLists[sn-1].nodeType!=NodeBase::INLET || !entry["inlet file"])
+            throw std::invalid_argument("inlet_sampling requires a file on an inlet vessel");
+    }
+    for (auto& n : NetNodeLists) {
+        if (n.nodeType == NodeBase::INLET) {
+            const auto entry = network[n.daughterArteries.front()];
+            const auto label = entry["label"].as<std::string>();
+            const auto type = entry["inlet"].as<std::string>("");
+#ifdef USE_TRANSPORT
+            n.p_psi.SetExpr(entry["PsiIn"].as<std::string>("0.0"));
+#endif
+            if (type == "heart" || type == "HEART") {
+                if (entry["inlet_sampling"])
+                    throw std::invalid_argument(label + ": inlet_sampling does not apply to heart");
+                options.parameterModel = true;
+                n.boundaryType = NodeBase::HEART;
+                ++numOfHearts;
+                continue;
+            }
+            if (type == "Q") n.boundaryType = NodeBase::FLOW;
+            else if (type == "u") n.boundaryType = NodeBase::VELOCITY;
+            else if (type == "P") n.boundaryType = NodeBase::PRESSURE;
+            else if (type == "A") n.boundaryType = NodeBase::AREA;
+            else throw std::invalid_argument(label + ": unknown or missing inlet type '" + type + "'");
+            if (!entry["inlet file"])
+                throw std::invalid_argument(label + ": missing inlet file");
+            n.readProfileData(entry["inlet file"].as<std::string>());
+            const auto sampling=configValue(entry,"inlet_sampling",std::string("automatic"),label);
+            using Sampling=NetNode::InletSampling;
+            if (sampling=="automatic") n.inletSampling=Sampling::automatic;
+            else if (sampling=="end") n.inletSampling=Sampling::end;
+            else if (sampling=="midpoint") n.inletSampling=Sampling::midpoint;
+            else if (sampling=="mean" && n.boundaryType==NodeBase::FLOW && n.increasingProfile)
+                n.inletSampling=Sampling::mean;
+            else throw std::invalid_argument(label +
+                ": inlet_sampling requires automatic, end, midpoint, or mean for strictly ordered Q");
+        }
+        if (n.nodeType == NodeBase::OUTLET) {
+            const auto entry = network[n.fatherArteries.front()];
+            const auto type = entry["outletType"].as<std::string>("");
+            if (type == "ST" || type == "st") {
                 options.useSST = true;
                 options.fixDt = true;
-                NetNodeLists[i].boundaryType = NodeBase::STRUCTURETREE;
-            }
-            if ( outlet_type_string == std::string("wk3") ||
-                 outlet_type_string == std::string("WK3") )
-            {
-                NetNodeLists[i].boundaryType = NodeBase::WINDKESSEL;
-            }
-            if ( outlet_type_string == std::string("resistance") ||
-                 outlet_type_string == std::string("RESISTANCE") )
-            {
-                NetNodeLists[i].boundaryType = NodeBase::RESISTANCE;
-            }
-            if ( outlet_type_string == std::string("reflection") ||
-                 outlet_type_string == std::string("REFLECTION") )
-            {
-                NetNodeLists[i].boundaryType = NodeBase::REFLECTION;
-            }
-        }// end outlet
-    }// end for loop
-    if( numOfHearts > 1 ){
-        std::cerr << "number of heart node larger than 1, not implement now.\n";
-        exit(EXIT_FAILURE);
+                n.boundaryType = NodeBase::STRUCTURETREE;
+            } else if (type == "wk3" || type == "WK3") n.boundaryType = NodeBase::WINDKESSEL;
+            else if (type == "resistance" || type == "RESISTANCE") n.boundaryType = NodeBase::RESISTANCE;
+            else if (type == "reflection" || type == "REFLECTION") n.boundaryType = NodeBase::REFLECTION;
+            else throw std::invalid_argument(entry["label"].as<std::string>() +
+                ": unknown or missing outletType '" + type + "'");
+            if (entry["tree_convolution"] && n.boundaryType != NodeBase::STRUCTURETREE)
+                throw std::invalid_argument(entry["label"].as<std::string>() +
+                    ": tree_convolution requires outletType st");
+            if (entry["wk3_integration"] && n.boundaryType != NodeBase::WINDKESSEL)
+                throw std::invalid_argument(entry["label"].as<std::string>() +
+                    ": wk3_integration requires outletType wk3");
+        }
     }
+    if (numOfHearts > 1) throw std::invalid_argument("Only one heart inlet is supported");
 }
 
 void initialOutlet(const YAML::Node &network, Artery *artery[], std::vector<NetNode> &NetNodeLists, const TimeInfo &timeInfo) {
@@ -455,9 +499,7 @@ void initialOutlet(const YAML::Node &network, Artery *artery[], std::vector<NetN
 }
 void initialOutlet(const YAML::Node &network, Artery *artery[], std::vector<NetNode> &NetNodeLists, int _tmstps, double _Period)
 {
-    int maxGen = 0;
-    int localMaxGen;
-    std::vector<int> ArterySTIndex;
+    LegacyTreeCache cache;
     for(size_t i=0;i<NetNodeLists.size();++i)
     {
         if ( NetNodeLists[i].boundaryType == NodeBase::REFLECTION )
@@ -485,62 +527,21 @@ void initialOutlet(const YAML::Node &network, Artery *artery[], std::vector<NetN
         if ( NetNodeLists[i].boundaryType == NodeBase::STRUCTURETREE )
         {
             int arteryIndex = NetNodeLists[i].fatherArteries[0];
-            ArterySTIndex.push_back(arteryIndex);
-            const YAML::Node &node = network[arteryIndex];
-            double beta, alpha;
-            if ( node["asym"] && node["expo"] )
-            {
-                double asym   = node["asym"].as<double>();
-                double expo   = node["expo"].as<double>();
-                beta  = std::pow( std::pow(asym, expo/2) + 1.0 , -1/expo);
-                alpha = std::sqrt(asym)*beta;
-            }else if ( node["beta"] && node["alpha"] )
-            {
-                beta  = node["beta"].as<double>();
-                alpha = node["alpha"].as<double>();
-            }else
-            {
-                double asym   = 0.4048;
-                double expo   = 2.7;
-                beta  = std::pow( std::pow(asym, expo/2) + 1.0 , -1/expo);
-                alpha = std::sqrt(asym)*beta;
-            }
-
-            double betaAlpha = std::max(beta, alpha);
-            double rmin = node["rmin"].as<double>(0.0003); // 0.03 cm to 0.0003m
-            localMaxGen = getMaxGen( artery[arteryIndex]->Rd, rmin, betaAlpha); // Rd rmin: unit m
-                if ( localMaxGen > maxGen )
-                {
-                    maxGen = localMaxGen;
-                }
+            artery[arteryIndex]->initialSST(network[arteryIndex], _tmstps, _Period, &cache);
+            NetNodeLists[i].partitionedTree = bool(artery[arteryIndex]->tree->tail);
         }
-    }
-    if (ArterySTIndex.empty()) return;
-    maxGen++;
-    int tmstps = _tmstps;
-#ifdef EON_NO_LEGACY_SST
-    throw std::runtime_error("Legacy SST requires EON_LEGACY_SST=ON");
-#else
-    impedance_init_driver_(&tmstps, &maxGen);
-#endif
-    for (int j=0;j<ArterySTIndex.size();++j)
-    {
-        int arteryIndex = ArterySTIndex[j];
-        const YAML::Node &node = network[arteryIndex];
-        // (const YAML::Node &node, _tmstps, _Period)
-        artery[arteryIndex]->initialSST(node, _tmstps, _Period);
     }
 }
 
 
-void initialSTOutputAll(Artery *artery[], std::vector<NetNode> &NetNodeLists)
+void initialSTOutputAll(Artery *artery[], std::vector<NetNode> &NetNodeLists, bool roundTrip)
 {
     for(auto & NetNodeList : NetNodeLists)
     {
         if ( NetNodeList.boundaryType == NodeBase::STRUCTURETREE )
         {
             int arteryIndex = NetNodeList.fatherArteries[0];
-            artery[arteryIndex]->initialSTOutput();
+            artery[arteryIndex]->initialSTOutput(roundTrip);
         }
     }
 }
@@ -561,7 +562,7 @@ void solveHeartModel(Artery *artery[], std::vector<NetNode> &NetNodeLists, Heart
             double P0 = artery[arteryIndex]->getPressure(artery[arteryIndex]->cellAl_hat[0],
                                                         artery[arteryIndex]->A0Interface[0],
                                                         artery[arteryIndex]->betaInterface[0],
-                                                        artery[arteryIndex]->Pext[0],
+                                                        artery[arteryIndex]->boundaryOffset(0),
                                                         artery[arteryIndex]->Pdiastole);
             heart0D->P0 = P0*10;  // heart0D CGS unit,
             heart0D->solveRungeKutta(currentTime - dt, dt);
@@ -716,14 +717,14 @@ struct My_Func {
             F(3) = ( vesselP.getPressure(U(2),
                                         vesselP.A0Interface[P_INDEX+1],
                                         vesselP.betaInterface[P_INDEX+1],
-                                        vesselP.Pext[P_INDEX],
+                                        vesselP.boundaryOffset(P_INDEX),
                                         vesselP.Pdiastole)
                           +0.5*vesselP.rho*std::pow(U(0)/U(2),2) )
                         /vesselP.rho/gravity/Lr
                   - ( vesselD.getPressure(U(3),
                                   vesselD.A0Interface[D_INDEX],
                                   vesselD.betaInterface[D_INDEX],
-                                  vesselD.Pext[D_INDEX],
+                                  vesselD.boundaryOffset(D_INDEX),
                                   vesselD.Pdiastole)
                      +0.5*vesselD.rho*std::pow(U(1)/U(3),2)
                     + netNode.coef1*U(0)+netNode.coef2*U(0)*std::abs(U(0))+netNode.coef3*(U(0)-netNode.Qold)/dt
@@ -790,55 +791,43 @@ struct My_Func {
 }
 
 
-// 最后的需要在checkInfo里加入狭窄、加压、夹层的info check
-void initialPressurization(const YAML::Node &config,
-                            Options & option,
-                            PressurizationOptions & pressurizationOption)
-{
-    bool PressurizationFlags = false;
-    if(config["Pressurization"]){
-        PressurizationFlags = true;
-        pressurizationOption.Tpstart = config["Pressurization"]["Tpstart"].as<double>(2.);
-        pressurizationOption.Tpend = config["Pressurization"]["Tpend"].as<double>(20.);
-        pressurizationOption.pRate = config["Pressurization"]["pRate"].as<double>(399.966); // default 3mmHg/s=399.933Pa/s
-
-        if (pressurizationOption.Tpstart<=0.)
-        {
-            std::cerr << "Pressurization start time must be larger than 0.\n";
-            exit(EXIT_FAILURE);
-        }
-        if (pressurizationOption.Tpstart>=pressurizationOption.Tpend)
-        {
-            std::cerr << "Pressurization start time must be less than Pressurization end time.\n";
-            exit(EXIT_FAILURE);
-        }
-        if (pressurizationOption.pRate<=0.)
-        {
-            std::cerr << "Pressurization rate must be larger than 0.\n";
-            exit(EXIT_FAILURE);
+void initialPressurization(const YAML::Node& config, Options& option, PressurizationOptions& ramp) {
+    option.Pressurization = false;
+    const auto section = config["Pressurization"];
+    if (section && !section.IsMap())
+        throw std::invalid_argument("Pressurization must be a mapping");
+    for (const auto& v : config["network"]) {
+        if (configValue(v,"pressurization",false,v["label"].as<std::string>())) {
+            if (!section)
+                throw std::invalid_argument("pressurization requires a Pressurization section");
+            option.Pressurization = true;
         }
     }
-    const YAML::Node& network = config["network"];
-    bool PressurizationInArteryFlags = false;
-    for(int i=0; i<network.size(); ++i){
-        PressurizationInArteryFlags = network[i]["pressurization"].as<bool>(false);
-        if( PressurizationInArteryFlags ) { break; }
-    }
-    if ( PressurizationFlags && PressurizationInArteryFlags ){
-        option.Pressurization = true;
-    }
+    if (!section) return;
+    ramp.Tpstart = configValue(section,"Tpstart",2.,"Pressurization");
+    ramp.Tpend = configValue(section,"Tpend",20.,"Pressurization");
+    ramp.pRate = configValue(section,"pRate",399.966,"Pressurization");
+    if (!std::isfinite(ramp.Tpstart) || ramp.Tpstart < 0.)
+        throw std::invalid_argument("Pressurization.Tpstart must be finite and nonnegative");
+    if (!std::isfinite(ramp.Tpend) || !(ramp.Tpend > ramp.Tpstart))
+        throw std::invalid_argument("Pressurization.Tpend must be finite and later than Tpstart");
+    if (!std::isfinite(ramp.pRate) || !(ramp.pRate > 0.))
+        throw std::invalid_argument("Pressurization.pRate must be finite and positive");
+    if (!std::isfinite(ramp.pRate*(ramp.Tpend-ramp.Tpstart)))
+        throw std::invalid_argument("Pressurization ramp overflow");
+    if (!option.Pressurization)
+        throw std::invalid_argument("Pressurization requires a vessel with pressurization enabled");
 }
 
-
-void pressurizationSolver( Artery *artery[], int lenNetWork,
-                           PressurizationOptions & pressurizationOption,
-                           double  currentTime){
-
-    for(int i=0; i<lenNetWork; ++i){
-        if (artery[i]->pressurization) {
-            double newPext = artery[i]->Pext0 + pressurizationOption.pRate*( currentTime - pressurizationOption.Tpstart );
-            std::fill(artery[i]->Pext.begin(), artery[i]->Pext.end(), newPext);
-            // artery[i]->Pext = artery[i]->Pext0 + pressurizationOption.pRate*( currentTime - pressurizationOption.Tpstart );
-        }
+void pressurizationSolver(Artery* artery[], int count, const PressurizationOptions& ramp, double t) {
+    // Absolute time, including after a cycle wrap. Holding the exact plateau
+    // avoids overshoot when the grid does not hit Tpend.
+    const double elapsed = std::clamp(t,ramp.Tpstart,ramp.Tpend)-ramp.Tpstart;
+    for (int i=0; i<count; ++i) {
+        auto& v = *artery[i];
+        if (!v.pressurization) continue;
+        const double pressure = v.Pext0+ramp.pRate*elapsed;
+        if (!std::isfinite(pressure)) throw std::runtime_error(v.name + ": external pressure overflow");
+        std::fill(v.Pext.begin(),v.Pext.end(),pressure);
     }
 }

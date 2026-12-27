@@ -21,8 +21,8 @@
         "author_waveforms",
         "native_resolution_series"
       ],
-      "state": "source_mapped_native_pending",
-      "notes": "Uploaded Wiley pulse reference independently checked; new three-resolution native job required."
+      "state": "local_comparison_pass",
+      "notes": "B1 inviscid and viscous comparisons at 1000/2000/4000 cells in boileau-results.json and boileau-csl.json. The two coarse MC failures are retained. Fine-grid and refinement checks passed locally."
     },
     {
       "id": "LITVAL-03",
@@ -33,8 +33,8 @@
         "author_waveforms",
         "native_resolution_series"
       ],
-      "state": "source_mapped_native_pending",
-      "notes": "Uploaded CCA mid-vessel P/Q/radius and original inflow mapped; native three-grid run and pressure-gradient qualification pending."
+      "state": "local_comparison_pass",
+      "notes": "B2 CCA, three grids and instantaneous endpoints checked. Pressure, flow, radius and pressure-drop comparisons in boileau-results.json and boileau-csl.json."
     },
     {
       "id": "LITVAL-04",
@@ -45,8 +45,8 @@
         "author_waveforms",
         "native_resolution_series"
       ],
-      "state": "source_mapped_native_pending",
-      "notes": "Uploaded UTA mid-vessel P/Q/radius and original inflow mapped; native three-grid run and pressure-gradient qualification pending."
+      "state": "local_comparison_pass",
+      "notes": "B3 upper thoracic aorta, three grids and instantaneous endpoints checked. Pressure, flow, radius and pressure-drop comparisons in boileau-results.json and boileau-csl.json."
     },
     {
       "id": "LITVAL-05",
@@ -57,8 +57,8 @@
         "author_waveforms",
         "native_resolution_series"
       ],
-      "state": "source_mapped_native_pending",
-      "notes": "Original bifurcation geometry and midpoint references mapped; junction/end-point pressure-gradient qualification remains."
+      "state": "local_comparison_pass",
+      "notes": "B4 midpoint and aortic junction series, bifurcation conservation and total pressure independently checked on three grids. See boileau-results.md and characteristic-csl.md."
     },
     {
       "id": "LITVAL-06",
@@ -69,8 +69,8 @@
         "experimental_waveforms",
         "native_resolution_series"
       ],
-      "state": "source_mapped_native_pending",
-      "notes": "Original 37 segments, 16 loads and eight experimental stations mapped; 1% native grid gate and distinct viscoelastic validation remain."
+      "state": "local_comparison_pass",
+      "notes": "B5 elastic 37-segment, 16-load comparisons with eight stations and three grids in boileau-results.json and boileau-csl.json. Maximum experimental flow RMS remains about 25.66%. Separate wall experiments in matthys-gradient.json."
     },
     {
       "id": "LITVAL-07",
@@ -81,8 +81,8 @@
         "author_waveforms",
         "native_resolution_series"
       ],
-      "state": "source_mapped_native_pending",
-      "notes": "Original supplied Wiley mesh has 77 rows, 31 loads. Exact publisher member equivalence and new native run pending."
+      "state": "local_comparison_pass",
+      "notes": "B6 Figshare v1, 77 segments and 31 loads on three grids in boileau-results.json and boileau-csl.json. The six numerical member sets are content-checked. Independent release review is still required."
     },
     {
       "id": "LITVAL-08",
@@ -95,7 +95,7 @@
         "native_resolution_series"
       ],
       "state": "blocked_model_equivalence",
-      "notes": "Witzig-Womersley friction and nonlinear viscoelastic wall cannot be silently replaced by elastic Poiseuille."
+      "notes": "reymond.md documents the 103-vessel Womersley/viscoelastic reconstruction, independent spectral and volume checks, and rejected coarse meshes. Ventricular input, terminal split, coronary response, probe mapping, flow reversal and Table 6 model equivalence remain unresolved."
     },
     {
       "id": "LITVAL-09",
@@ -127,8 +127,8 @@
         "author_waveforms",
         "native_resolution_series"
       ],
-      "state": "blocked_model_equivalence",
-      "notes": "Kroon source and independent compliance reference available; full pressure-dependent wall/friction implementation, original inlet and reference comparison remain."
+      "state": "partial",
+      "notes": "Local native pressure-flow solver, Mulder thesis geometry and 24 WK3 loads, 82 runs in kroon-results/summary.json. Original inlet and site traces, nonpositive zero-pressure startup, coarse-grid mismatch and independent review remain open. See kroon.md."
     },
     {
       "id": "LITVAL-12",
@@ -138,8 +138,8 @@
         "periodic_arterial_y",
         "time_space_refinement"
       ],
-      "state": "partial",
-      "notes": "Native synthetic arterial-Y one-cycle CI passed; Mynard elastic law independent 36-case check passed; periodicity and time/space refinement remain."
+      "state": "local_synthetic_pass",
+      "notes": "Arterial Y, 13 beats. See closed-loop-refinement.json for native periodic, time, space and solver controls."
     },
     {
       "id": "LITVAL-13",
@@ -149,8 +149,8 @@
         "periodic_arterial_venous_y",
         "time_space_refinement"
       ],
-      "state": "partial",
-      "notes": "Native synthetic arterial-venous-Y one-cycle CI passed; periodicity and time/space refinement remain."
+      "state": "local_synthetic_pass",
+      "notes": "Arterial and venous Y, 12 beats. See closed-loop-refinement.json for native periodic, time, space, solver and venous reconstruction controls."
     },
     {
       "id": "LITVAL-14",
@@ -163,7 +163,7 @@
         "native_resolution_series"
       ],
       "state": "partial_source_inventory",
-      "notes": "396 source vessel rows, 56 indexed beds, one unindexed liver parameter row; literal multiplicity expansion 436, 19 unresolved reference occurrences, 16 coronary instance references. Full graph, wall law integration, viscosity, reference waveforms and native run remain."
+      "notes": "396 source vessel rows, 56 indexed beds, one unindexed liver parameter row; literal multiplicity expansion 436, 19 unresolved reference occurrences, 16 coronary instance references. The independent solver now uses the 2016 atrial erratum and checks a synthetic graph. Figure 4 is digitized from the accepted manuscript. The pair of source workbooks is needed to rerun the full topology. Wall law integration, viscosity, original traces and native runs remain."
     },
     {
       "id": "LITVAL-15",
@@ -175,7 +175,7 @@
         "published_disease_reference"
       ],
       "state": "partial",
-      "notes": "Native high-resistance and stiff-artery single-cycle CI passed; periodic sweeps and published disease reference remain."
+      "notes": "Periodic synthetic resistance and arterial modulus sweeps with independent refinement in closed-loop-refinement.json. Published disease reference still required."
     },
     {
       "id": "LITVAL-16",
@@ -188,7 +188,7 @@
         "all_01_15_pass"
       ],
       "state": "blocked_prior_gates",
-      "notes": "Current Coupling main test requires absent tangent APIs; compatible pre-MONO pinned adapter CI requested, not yet qualified. All prior gates still required."
+      "notes": "Five local adapter and loop tests passed with the current 1D worktree, 0D 10bfa63e and Coupling 356f12c2. cross-periodic.md includes a separate field-based audit. A pinned 1D review receipt and all prior stages are still required."
     }
   ]
 }
