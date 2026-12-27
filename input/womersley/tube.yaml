@@ -1,0 +1,29 @@
+# Synthetic elastic tube, SI units. The inlet velocity is sampled from
+# 0.26*sin(2*pi*t/T) + 0.09*sin(4*pi*t/T), T=0.32 s.
+project_name: womersley_tube
+write_results: [A, Q, U, C, UVar, M2, FQ, WSS, Friction]
+blood: {rho: 1060., mu: 0.004, sigma: 0.5}
+solver:
+  momentum_profile: womersley
+  wall_friction: womersley
+  Ccfl: 0.5
+  Period: 0.32
+  cycles: 9
+  OUTPUTNSTEP: 1
+network:
+  - label: tube
+    sn: 1
+    tn: 2
+    L: 0.16
+    M: 41
+    R0: 0.004
+    E: 600000.
+    h0: 0.0004
+    Pd: 0.
+    gamma_profile: 2
+    reconstruction: mc
+    inlet: u
+    inlet file: velocity.txt
+    outletType: reflection
+    RT: 0.
+    outputIndex: [0.5]

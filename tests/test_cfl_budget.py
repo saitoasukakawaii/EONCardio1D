@@ -158,12 +158,14 @@ class ResidualRunnerTests(unittest.TestCase):
                                candidate_plan=Path('/tmp/plan.yaml'),
                                candidate_profile=Path('/tmp/out/candidate-cfl.csv'))
         ctx = dict(config=Path('/tmp/case.yaml'), cycles=16, p0=10000., lp=10000.)
-        cmd = make_command(Path('/tmp/native'), args, ctx)
-        self.assertEqual(cmd[:5], ['/tmp/native', '/tmp/case.yaml', '0.004', '16',
-                                   '/tmp/out/candidate.csv'])
+        exe = Path('/tmp/native')
+        cmd = make_command(exe, args, ctx)
+        self.assertEqual(cmd[:5], [str(exe), str(ctx['config']), '0.004', '16',
+                                   str(args.candidate_csv)])
         self.assertEqual(cmd[cmd.index('--local-time')+1], '2')
         self.assertIn('--reuse-junctions', cmd)
-        self.assertEqual(cmd[cmd.index('--mesh-plan')+1], '/tmp/plan.yaml')
+        self.assertEqual(cmd[cmd.index('--mesh-plan')+1], str(args.candidate_plan))
+        self.assertEqual(cmd[cmd.index('--cfl-profile')+1], str(args.candidate_profile))
 
 
 class ResidualRegistryTests(unittest.TestCase):
@@ -191,7 +193,9 @@ class ResidualRegistryTests(unittest.TestCase):
             slot = reserve_run(root, identity, root/'one')
             rec = json.loads((slot/'reservation.json').read_text())
             self.assertEqual(rec['identity'], identity)
-            self.assertEqual(rec['output_dir'], str(root/'one'))
+            # The registry stores canonical paths. On macOS /var is a
+            # symlink to /private/var, including for temporary directories.
+            self.assertEqual(rec['output_dir'], str((root/'one').resolve()))
             with self.assertRaises(ValueError):
                 reserve_run(root, identity, root/'two')
             finish_run(slot, {'status': 'native_failed', 'native_exit': 7})

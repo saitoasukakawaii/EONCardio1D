@@ -18,10 +18,9 @@ class OutletDriver {
         std::optional<micro::Load> load;
         std::optional<micro::Bed> tree;
         std::optional<regulation::Controller> control;
-        double referenceR=0.,resistance=0.,initialResistance=0.;
-        std::vector<double> referenceY;
+        double referenceR=0.,resistance=0.,initialResistance=0.,lastPortPressure=0.;
 
-        double pressure(double area) const {
+        double elasticPressure(double area) const {
             return v.getPressure(area,v.A0Interface.back(),v.betaInterface.back(),v.Pext.back(),v.Pdiastole);
         }
         void solve(double dt) {
@@ -31,11 +30,14 @@ class OutletDriver {
                 const double y=tree->current().aa;
                 command={node,Control::impedance,-tree->bias().a/y,1./y};
             }
+            const double offset=v.boundaryOffset(v.M-1);
             const auto f=solveImpedancePort(End::outlet,command.value,command.impedance,
                 v.cellAr_hat.back(),v.cellQr_hat.back(),v.rho,
                 [&](double a){return v.characteristic(a,v.M);},
                 [&](double a){return v.getWaveSpeed(a,v.A0Interface.back(),v.betaInterface.back(),v.rho);},
-                [&](double a){return pressure(a);});
+                [&](double a){return v.getPressure(a,v.A0Interface.back(),v.betaInterface.back(),offset,v.Pdiastole);},
+                v.endVariance(v.M));
+            lastPortPressure=f.pressure;
             v.AMStar=f.area;
             v.QMStar=f.outflow;
 #ifdef USE_TRANSPORT
@@ -58,10 +60,9 @@ class OutletDriver {
                 } else if(kind==NodeBase::RESISTANCE) {
                     resistance=v.R_TOT=v.R1=r;
                 } else {
-                    // Legacy FFTW ST exposes only its periodic admittance.
-                    // Apply a uniform gain without overwriting pL or its output file.
-                    for(std::size_t i=0;i<referenceY.size();++i)
-                        v.tree->yy[i]=referenceY[i]/beat.resistanceRatio();
+                    // Preserve the original kernel, pressure history and FFT
+                    // bands. A single gain covers current and delayed terms.
+                    v.tree->admittanceGain=1./beat.resistanceRatio();
                     resistance=r;
                 }
             }
@@ -71,17 +72,6 @@ class OutletDriver {
     bool native=false;
     std::ofstream log;
 public:
-    static void bind(const YAML::Node& network,std::vector<NetNode>& nodes,Options& options) {
-        for(auto& n:nodes) if(n.nodeType==NodeBase::OUTLET) {
-            const auto spec=network[n.fatherArteries.front()];
-            if(spec["outletType"].as<std::string>()!="micro") continue;
-            const auto b=spec["load"];
-            if(!b.IsMap() || b["vein"] || b["type"].as<std::string>()=="pairedTree")
-                throw std::invalid_argument("outletType: micro needs a single-ended load; use eon-micro for paired beds");
-            if(b["type"].as<std::string>()=="singleTree") options.fixDt=true;
-            n.boundaryType=NodeBase::COUPLED;
-        }
-    }
     OutletDriver(const YAML::Node& cfg,const std::vector<NetNode>& nodes,
                  const std::vector<Artery*>& vessels,const TimeInfo& time,const std::filesystem::path& dir) {
         const auto master=regulation::settings(cfg["regulation"]);
@@ -113,9 +103,9 @@ public:
                 }
                 dcFlow=(pa-pv)/s.resistance;
             } else if(n.boundaryType==NodeBase::STRUCTURETREE) {
-                s.referenceY=v.tree->yy;
+                const auto& y=v.tree->yy;
                 const double conversion=time.dt*v.q_cgs/v.Lr3_cgs * (1.e4/v.rho/v.g_cgs/v.Lr_cgs)*v.q_cgs*1.e-6;
-                s.resistance=s.referenceR=1./(conversion*std::accumulate(s.referenceY.begin(),s.referenceY.end(),0.));
+                s.resistance=s.referenceR=1./(conversion*std::accumulate(y.begin(),y.end(),0.));
             } else {
                 s.referenceR=n.boundaryType==NodeBase::WINDKESSEL?v.R2:v.R_TOT;
                 s.resistance=v.R_TOT;
@@ -142,13 +132,16 @@ public:
     void accept(const TimeInfo& time) {
         for(auto& s:outlets) {
             const auto& v=s.v;
-            const double pressure=s.pressure(v.AMStar);
+            // Match Pface for feedback across all outlet models.
+            const double pressure=s.elasticPressure(v.AMStar);
             if(s.load) for(auto& section:s.load->sections) section.advance(time.dt,v.QMStar);
             if(s.tree) s.tree->prepare({v.QMStar,0.});
             const bool complete=s.control && s.control->observe(time.tstart-time.dt,time.tstart,v.QMStar,pressure);
             if(complete && s.control->beat().updated) s.refresh(time.dt);
             if(s.tree) {
-                s.tree->record({pressure,0.});
+                // The convolution needs the pressure actually imposed at the
+                // port, including the wall stress before the interior advance.
+                s.tree->record({s.lastPortPressure,0.});
                 s.resistance=s.tree->resistance();
             }
             if(complete) regulation::writeBeat(log,s.node,*s.control,s.resistance,s.initialResistance);

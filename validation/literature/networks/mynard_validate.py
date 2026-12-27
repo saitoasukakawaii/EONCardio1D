@@ -9,6 +9,8 @@ from pathlib import Path
 
 import numpy as np
 
+from mynard_settings import settings
+
 
 def rows(path):
     with path.open() as f:
@@ -39,23 +41,21 @@ def rms(y):
     return np.sqrt(np.mean(y * y))
 
 
-def audit(folder, fig, out):
+def audit_raw(folder):
+    """Check topology and conservation without any author waveform or score."""
     s = array(folder / "signals.csv")
-    ref = array(fig)
     cycles = rows(folder / "cycles.csv")
     nc = len(cycles)
+    controls = settings(folder, nc, allow_historical=True)
     if (
         len(s) != 810
         or nc < 2
-        or len(ref) != 25
+        or s["t"].shape != (1600,)
         or not np.allclose(
             s["t"], nc * 0.8 + np.arange(-1599, 1) * 0.001, atol=1.0e-10, rtol=0
         )
     ):
         raise ValueError("time or site count")
-    if not np.allclose(ref["t_s"], np.arange(800) * 0.001, atol=1.0e-12, rtol=0):
-        raise ValueError("Figure 4 clock")
-    final = {k: v[-801:-1] for k, v in s.items()}
     e = array(folder / "transfers.csv")
     v = array(folder / "storage.csv")
     ledger = rows(folder / "ledger.csv")
@@ -67,8 +67,11 @@ def audit(folder, fig, out):
         v["id"], np.arange(n)
     ):
         raise ValueError("indices")
+    if (n < 948 or m != n+166 or np.any(e["kind"] < 0) or np.any(e["kind"] > 4)
+            or any(not np.array_equal(e[k], np.floor(e[k])) for k in ("a", "b", "kind"))):
+        raise ValueError("edge type or index")
     a, b = e["a"].astype(int), e["b"].astype(int)
-    if np.any((a < 0) | (b < 0) | (a >= n) | (b >= n)) or not np.array_equal(
+    if np.any((a < 0) | (b < 0) | (a >= n) | (b >= n) | (a == b)) or not np.array_equal(
         np.bincount(e["kind"].astype(int)), [n - 552 + 396, 198, 48, 72, 4]
     ):
         raise ValueError("edges")
@@ -80,13 +83,24 @@ def audit(folder, fig, out):
         - np.bincount(a, weights=flux, minlength=n)
     )
     vessel = []
+    used = np.zeros(m, dtype=bool)
+    covered = set()
     for r in ledger:
         i, j = int(r["first"]), int(r["last"])
+        if not (0 <= i < j < m and (j-i) % 2 == 1) or np.any(used[i:j+1]):
+            raise ValueError("ledger range or overlap")
+        used[i:j+1] = True
         if not np.array_equal(b[i:j], a[i + 1 : j + 1]) or np.any(
             e["kind"][i : j + 1] != 0
         ):
             raise ValueError("discontinuous segment")
         ids = b[i:j]
+        if np.min(ids) < 4 or len(set(ids)) != len(ids) or covered.intersection(ids):
+            raise ValueError("ledger cell overlap")
+        covered.update(ids)
+        if (not all(np.isfinite(float(r[k])) for k in ("peak_mid", "peak_segment", "prev_mid", "prev_segment"))
+                or np.any(v["initial_ml"][ids] <= 0.) or np.any(v["final_ml"][ids] <= 0.)):
+            raise ValueError("invalid segment state")
         start = v["initial_ml"][ids].sum()
         end = v["final_ml"][ids].sum()
         if not np.allclose(
@@ -117,28 +131,59 @@ def audit(folder, fig, out):
                 rms(y[800:] - y[:800]),
             ]
         )
+    if not np.array_equal(used, e["kind"] == 0) or len(covered) != n-552:
+        raise ValueError("ledger coverage")
     err = max(abs(r[4]) for r in vessel)
     if err > 1e-8 or abs(balance).max() > 1e-8:
         raise ValueError("mass balance")
     conv = rows(folder / "convergence.csv")
-    if len(conv) != nc:
+    if len(conv) != nc or any([int(r["beat"]) for r in records] != list(range(1, nc+1))
+                              for records in (cycles, conv)):
         raise ValueError("missing cycles")
+    for records, labels in ((cycles, {"worst"}), (conv, {"mid_worst", "segment_worst"})):
+        if any(not np.isfinite(float(x)) for r in records for k, x in r.items() if k not in labels):
+            raise ValueError("nonfinite cycle metrics")
     for key, prev, stat in [
         ("peak_mid", "prev_mid", "mid_max_pct"),
         ("peak_segment", "prev_segment", "segment_max_pct"),
     ]:
-        change = max(abs(float(r[key]) / float(r[prev]) - 1) for r in ledger) * 100
+        change = max(abs(float(r[key])-float(r[prev]))/max(abs(float(r[prev])), 1.e-9)
+                     for r in ledger) * 100
         if abs(change - float(conv[-1][stat])) > 1.0e-8:
             raise ValueError("convergence mismatch")
 
     def first(key):
         good = np.array([0 <= float(r[key]) < 1 for r in conv])
+        if good[0]:
+            raise ValueError("first beat cannot demonstrate convergence")
         return int(np.where(~good)[0].max() + 2) if good[-1] else None
 
     if any(np.min(s[k]) < 0 or np.max(s[k]) > 1 for k in ["Ztv", "Zmv", "Zav", "Zpv"]):
         raise ValueError("leaflet bounds")
     if any(np.min(s[k]) <= 0 for k in ["Vlv", "Vrv", "Vra", "Vla"]):
         raise ValueError("volume")
+    summary = {
+        "paper_qualified": False,
+        "settings": controls,
+        "beats": nc,
+        "cells": n-552,
+        "junction_and_storage_error_ml": max(abs(balance)),
+        "segment_error_ml": err,
+        "mid_stable_from": first("mid_max_pct"),
+        "segment_stable_from": first("segment_max_pct"),
+        "peak_mid_change_pct": float(conv[-1]["mid_max_pct"]),
+        "peak_segment_change_pct": float(conv[-1]["segment_max_pct"]),
+    }
+    return summary, vessel, s, cycles
+
+
+def audit(folder, fig, out):
+    summary, vessel, s, cycles = audit_raw(folder)
+    ref = array(fig)
+    if (len(ref) != 25 or ref["t_s"].shape != (800,) or
+            not np.allclose(ref["t_s"], np.arange(800) * .001, atol=1.e-12, rtol=0)):
+        raise ValueError("Figure 4 clock or site count")
+    final = {k: v[-801:-1] for k, v in s.items()}
     out.mkdir()
     save(
         out / "segments.csv",
@@ -221,23 +266,14 @@ def audit(folder, fig, out):
         "key unit paper simulated relative_error_pct",
         [[k, u, r, y, 100 * (y - r) / abs(r)] for k, u, r, y in line],
     )
-    summary = {
-        "paper_qualified": False,
-        "beats": nc,
-        "cells": n - 552,
+    summary.update({
         "final_net_sv_ml": av * 0.8,
         "outflow_difference_ml": (av - pv) * 0.8,
-        "junction_and_storage_error_ml": max(abs(balance)),
-        "segment_error_ml": err,
-        "mid_stable_from": first("mid_max_pct"),
-        "segment_stable_from": first("segment_max_pct"),
-        "peak_mid_change_pct": float(conv[-1]["mid_max_pct"]),
-        "peak_segment_change_pct": float(conv[-1]["segment_max_pct"]),
         "Fig4_correlations_ge_0.9": int(sum(r[-1] >= 0.9 for r in table)),
         "CO_L_min": av * 0.06,
         "AoRt_rmse_mmHg": rms(ao - ref["P_AoRt"]),
         "LAD_r": float(next(r[-1] for r in table if r[0] == "Q_LAD(III)")),
-    }
+    })
     (out / "summary.json").write_text(json.dumps(summary, indent=2, allow_nan=False))
     print(summary)
 

@@ -1,6 +1,7 @@
 #pragma once
 #include "Port.hpp"
 #include "CuffWindow.hpp"
+#include "WindowJunctionTangent.hpp"
 #include "Multiport.hpp"
 #include "Exchange.hpp"
 #include "PressureWaveform.hpp"
@@ -50,6 +51,16 @@ struct StepResult {
     jrs::Diagnostics junctions{};
     double cuffPressureMmHg=0, cuffDisplacementMl=0; // trial endpoint
     CuffWindow cuffWindow{}; // optional, trial-local
+    // Opt-in candidate-only pressure tangent. Empty on unsupported or nonsmooth branches.
+    // Port Jacobian rows are outward volumes. State matrices are [pressure column][flattened cell].
+    // Offsets (including terminal sentinel) follow committedFields vessel order.
+    std::vector<std::size_t> sensitivityCellOffsets,sensitivityPreviousAreaOffsets;
+    std::vector<std::string> sensitivityVessels;
+    Matrix outwardVolumeJacobian, areaSensitivity, flowSensitivity, previousAreaSensitivity;
+    Matrix outwardWorkJacobian;
+    // Local last-substep implicit junction receipts only; not the macro-window network Jacobian.
+    std::vector<JunctionTangent> lastJunctionTangents;
+    bool lastJunctionTangentsComplete=false;
     PortWindowExchange exchange(std::size_t k) const {
         const auto& p=ports.at(k);
         return {startTime,endTime,p.outwardVolume,p.meanPressure,p.outwardPressureWork};
@@ -62,6 +73,15 @@ struct CellSpatialRhs {
     std::vector<double> rhs; // dA/dt, dQ/dt in CellResidualLayout order
     std::vector<PortSample> ports;
     SpatialMassBalance mass;
+};
+// Instantaneous elastic end states. Both flows follow the vessel axis
+// from sn to tn, including at internal junctions.
+struct VesselEndState {
+    double area, axialFlow, staticPressurePa;
+};
+struct VesselEnds {
+    std::string label;
+    VesselEndState inlet, outlet;
 };
 // Command directions are aligned with the caller's command array, not ports().
 struct CellPortCommandDirection { double dValue=0.,dImpedance=0.; };
@@ -94,6 +114,18 @@ struct VesselSnapshot {
     // staticPressurePa is empty for viscoelastic vessels: this diagnostic
     // never presents an elastic-only value as their total wall pressure.
     Vector positionM, staticPressurePa;
+    // Local elastic wave speed at the same cell centers, in m/s. As for
+    // staticPressurePa, leave this empty for a history-dependent wall.
+    Vector waveSpeedMPerS;
+    // Only for history-dependent walls. Includes the viscous term from
+    // the last actual substep, with zero rate at the initial condition.
+    Vector viscoelasticPressurePa;
+};
+// Fixed-step arbitrary-field map with its directional derivative.
+// State layout [all vessel cell areas, all axial flows] in native vessel order;
+// outward integrated volumes in native port order.
+struct FixedFieldStep {
+    Vector state, outwardVolume, stateDirection, outwardVolumeDirection;
 };
 
 // A single transactional 1D network, with all terminal nodes marked external.
@@ -156,6 +188,16 @@ public:
     StepResult prepareCellBackwardEuler(double dt,std::span<const double> candidate,
         std::span<const PortCommand> commands,std::span<const double> residualScale,
         double tolerance=1e-10);
+    // Fixed-grid map with native junctions. State and direction both use
+    // [all areas, all flows]. For a multi-vessel committedCellState() call
+    // cellResidualLayout().toFixedFields() before this map, and the inverse
+    // fromFixedFields() before using the result in cell residuals.
+    bool supportsFixedFields() const noexcept;
+    FixedFieldStep fixedFieldStep(double dt,const Vector& previous,const Vector& pressure,
+        const Vector& previousDirection,const Vector& pressureDirection,double cflFraction) const;
+    // Verify the supplied globally solved end state against an independent
+    // native explicit step and commit those supplied fields (not its computed fields).
+    StepResult acceptFixedFieldStep(double dt,const Vector& state,const Vector& pressure,double cflFraction);
     StepResult trialStep(double dt, std::span<const PortCommand> commands);
     // Piecewise constant commands over an entire macro-step, with CFL subcycling.
     StepResult trialWindow(double dt, std::span<const PortCommand> commands,
@@ -164,6 +206,13 @@ public:
     // Reject the entire trial if any substep violates the local CFL bound.
     StepResult trialPressureWaveform(double dt,const PressureWaveform& pressure,
                                      std::size_t substeps,double cflFraction=0.8);
+    StepResult trialWindowLinearized(double dt, std::span<const PortCommand> commands,
+                           double cflFraction=0.8, std::size_t maxSubsteps=10000);
+    // Same midpoint subwindow schedule as the coupling adapter (.9*cfl).
+    // startPressure is in native port order; endpoint commands may be unordered.
+    StepResult trialRampLinearized(double dt, std::span<const PortCommand> endpoint,
+                           const Vector& startPressure,double cflFraction=0.8,
+                           std::size_t maxSubsteps=10000);
     // Full-window mean static pressure derivatives w.r.t. outward flow.
     // All ports must be flow-controlled. Leaves no pending trial.
     Matrix flowResponse(double dt, const Vector& flows, const Vector& scales,
@@ -176,7 +225,8 @@ private:
     friend class CellResidualEvaluator;
     std::vector<VesselSnapshot> sampleFields() const;
     StepResult trialImpl(double dt, std::span<const PortCommand> commands,
-                         bool subcycle, double cflFraction, std::size_t maxSubsteps,
+                         bool subcycle, double cflFraction, std::size_t maxSubsteps, bool linearize=false,
+                         const Vector* startPressure=nullptr,bool recordJunctions=false,
                          const PressureWaveform* waveform=nullptr);
     LocalStepResult trialLocalImpl(double dt,std::span<const PortCommand> commands,
                                   double fraction,std::size_t maxTicks,std::span<const Outlet> loads,
@@ -196,7 +246,13 @@ public:
     const std::vector<PortInfo>& ports() const noexcept;
     CellSpatialRhs evaluate(std::span<const double> state,
                             std::span<const PortCommand> commands);
-    // With selectNewtonMC, select fixed derivatives at zero differences and exact active MC ties.
+    // Resolve both ends of every vessel from the supplied instantaneous
+    // state and commands, in layout order. No time predictor or advance.
+    // For RCR give the current Pc and Rp, without averaging a future step.
+    std::vector<VesselEnds> sampleVesselEnds(std::span<const double> state,
+                                            std::span<const PortCommand> commands);
+    // With selectNewtonMC freeze zero differences and exact active ties
+    // for both MC and characteristic_csl at a fixed Newton base.
     // Analytic active-branch spatial direction; same immutable geometry.
     // Throws on discontinuous branches or inconsistent native primal states.
     CellSpatialDirection evaluateDirection(std::span<const double> state,

@@ -61,8 +61,19 @@ target_compile_features(literature-pmr-heart PRIVATE cxx_std_20)
 target_link_libraries(literature-pmr-heart PRIVATE EON::Cardio1D)
 
 # Independent staggered time-domain model for literature comparison.
+add_executable(literature-mynard-heart networks/test_mynard_heart.cpp)
+target_compile_features(literature-mynard-heart PRIVATE cxx_std_20)
 add_executable(literature-mynard396 networks/mynard_time.cpp)
 target_compile_features(literature-mynard396 PRIVATE cxx_std_20)
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(literature-mynard-heart PRIVATE -fno-fast-math -ffp-contract=off)
     target_compile_options(literature-mynard396 PRIVATE -fno-fast-math -ffp-contract=off)
+endif()
+enable_testing()
+add_test(NAME mynard-heart COMMAND literature-mynard-heart)
+find_package(Python3 COMPONENTS Interpreter NumPy QUIET)
+if(Python3_Interpreter_FOUND AND Python3_NumPy_FOUND)
+    add_test(NAME mynard-synthetic COMMAND "${Python3_EXECUTABLE}" -B
+        "${CMAKE_CURRENT_SOURCE_DIR}/networks/test_mynard_fixture.py"
+        $<TARGET_FILE:literature-mynard396>)
 endif()

@@ -1,5 +1,6 @@
 // Time-domain Mynard & Smolich experiment. cgs with pressure in mmHg.
 // Staggered volumes and flows. Linearly implicit pressure and flux solve.
+#include "mynard_heart.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -17,16 +18,9 @@
 #include <vector>
 namespace {
 using namespace std;
-using Vec=vector<double>;
-using Four=array<double,4>;
-constexpr double conv=1333.22368,rho=1.06,pi=numbers::pi;
+using namespace mynard396;
+constexpr double pi=numbers::pi;
 void require(bool ok,const string& msg){if(!ok)throw runtime_error(msg);}
-struct Edge{
-    int a,b,kind,ab,ba;
-    double r=0,pref=0;
-    int layer=0,part=0;
-    double q=0,g=0,source=0,velocityTerm=0,integral=0;
-};
 // Eliminate a fixed network in minimum degree order. The two directions
 // of each coupling differ in the chamber rows (source resistance).
 struct Factor{
@@ -70,7 +64,7 @@ struct Factor{
     void solve(Vec& rhs){
         for(auto& p:plan){
             const int i=p.i;
-            if(!(x[i]>0.))throw runtime_error("singular pressure pivot");
+            if(!(x[i]>0.) || !isfinite(x[i]))throw runtime_error("singular pressure pivot");
             double inv=1./x[i];int slot=0;
             for(auto j:p.next){
                 double m=x[j.ji]*inv;
@@ -82,81 +76,32 @@ struct Factor{
             double v=rhs[it->i];
             for(auto j:it->next)v-=x[j.ij]*rhs[j.j];
             rhs[it->i]=v/x[it->i];
+            if(!isfinite(rhs[it->i]))throw runtime_error("nonfinite pressure solution");
         }
     }
 };
 struct Cell{int id;double dx,A0,copies,c0,p0,eta,exponent;};
-struct Layer{int a,b,region;double depth,v1,v2,weight,im=0;};
 struct Site{string label;int node,left,right,copies,cells;};
-struct Heart{
-    // RA, LA, LV, RV. Outflow of a ventricle is measured at its tract inlet.
-    Four initial{67,71,136,172},rest{7,3,10,40},ks{.0005,.00025,.0005,.001};
-    Four z{},E{},sept{},scale{};
-    double pc=0;
-    bool textOrder=false;
-    array<int,4> valve{},exit{};
-    static double shape(double t,bool atrial){
-        double u=pow(t/(atrial?.042:.215),atrial?1.99:1.32);
-        double v=pow(t/(atrial?.138:.362),atrial?11.2:21.9);
-        return u/((1+u)*(1+v));
-    }
-    Heart(){
-        Four lo{.045,.09,.07,.035},hi{.09,.13,2.8,.45};
-        for(int j=0;j<4;j++){
-            double peak=0;
-            for(int k=0;k<8000;++k)peak=max(peak,shape(.0001*k,j<2));
-            scale[j]=(hi[j]-lo[j])/peak;
-        }
-    }
-    void update(double t,const Vec& volume,const vector<Edge>& links){
-        Four fw{.045,.09,.07,.035};
-        pc=.5*exp((accumulate(volume.begin(),volume.begin()+4,0.)+222.-641.)/40.);
-        for(int j=0;j<4;j++){
-            double phase=t-(j<2?.65:0.);
-            phase-=.8*floor(phase/.8);
-            fw[j]+=scale[j]*shape(phase,j<2);
-        }
-        for(int j=0;j<4;j++){
-            sept[j]=(fw[j]+fw[j^1])*(j<2?2.:6.);
-            E[j]=fw[j]*sept[j]/(fw[j]+sept[j]);
-            if(j<2){
-                // Table 4 assigns 0.033 to RA and 0.050 to LA.
-                // The prose describes the opposite ordering.
-                double piston=((j==0)!=textOrder)?.033:.050;
-                E[j]-=piston*links[exit[3-j]].q/conv;
-            }
-            if(!(E[j]>0))throw runtime_error("nonpositive chamber elastance");
-        }
-    }
-    double external(const Layer& l,const Vec& p,const Vec& v)const{
-        int k=l.region==1?3:2;
-        double outer=l.region==2?p[3]:pc;
-        return outer+l.depth*(p[k]-outer)+8.2*p[k]/(v[k]-rest[k]);
-    }
-    void advanceGates(double h,const Vec& p,vector<Edge>& edges){
-        const Four area{6,5.1,4.9,5.7},length{2,2,1,1.5};
-        for(int j=0;j<4;j++){
-            auto& f=edges[valve[j]];
-            double dp=(p[f.a]-p[f.b])*conv;
-            double k=dp>0?(j==0?.03:.02):(j<2?.04:.02);
-            z[j]+=((dp>0?1.:0.)-z[j])*(-expm1(-k*h*abs(dp)));
-            double a=z[j]*area[j];
-            f.g=f.source=0;
-            if(a>1.e-8){
-                double m=rho*length[j]/(a*h*conv);
-                double r=rho*abs(f.q)/(2*a*a*conv);
-                f.g=1/(m+r);f.source=f.g*m*f.q;
-            }
-        }
-    }
-};
 }
 int main(int argc,char** argv) try{
-    if(argc!=7&&argc!=8)throw invalid_argument("network.dat NEW_DIR beats steps_per_beat pzf_mmHg compression_scale [table|text]");
-    const int beats=stoi(argv[3]),steps=stoi(argv[4]);
-    const double h=.8/steps,pzf=stod(argv[5]),compression=stod(argv[6]);
+    if(argc!=7&&argc!=8)throw invalid_argument("network.dat NEW_DIR beats steps_per_beat pzf_mmHg compression_scale [erratum|table|text|net]");
+    auto integer=[](const string& s){
+        size_t count=0;
+        int v=stoi(s,&count);
+        require(count==s.size(),"integer argument");
+        return v;
+    };
+    auto real=[](const string& s){
+        size_t count=0;
+        double v=stod(s,&count);
+        require(count==s.size()&&isfinite(v),"numeric argument");
+        return v;
+    };
+    const int beats=integer(argv[3]),steps=integer(argv[4]);
+    const double pzf=real(argv[5]),compression=real(argv[6]);
     require(beats>=1&&beats<=200&&steps>=800&&steps<=32000&&steps%800==0&&
             abs(pzf)<20&&compression>=0&&compression<=2,"controls");
+    const double h=.8/steps;
     ifstream in(argv[1]);in.exceptions(ios::failbit|ios::badbit);
     int n,m,nc,nl,ns;in>>n>>m>>nc>>nl>>ns;
     require(nc>=396&&nc<20000&&n==nc+552&&m==nc+718&&nl==24&&ns==396,"dimensions");
@@ -166,37 +111,52 @@ int main(int argc,char** argv) try{
     vector<Layer> layers(nl);
     vector<Site> sites(ns);
     Heart heart;
-    if(argc==8){
-        string mode=argv[7];
-        require(mode=="text"||mode=="table","piston mode");
-        heart.textOrder=mode=="text";
-    }
+    if(argc==8)heart.mode=atrialMode(argv[7]);
     for(int j=0;j<n;j++){
         in>>p[j]>>cap[j];vol[j]=p[j]*cap[j];base[j]=p[j];
         require(cap[j]>=0&&isfinite(vol[j]),"pressure data");
     }
     auto valid=[&](int i){return i>=0&&i<n;};
+    array<int,5> counts{};
     for(auto& f:edges){
         in>>f.a>>f.b>>f.kind;
         require(valid(f.a)&&valid(f.b)&&f.a!=f.b&&f.kind>=0&&f.kind<=4,"edge");
+        ++counts[f.kind];
         if(f.kind>=1&&f.kind<=3){in>>f.r;require(f.r>0,"resistance");}
         if(f.kind==2){in>>f.pref;require(f.pref>pzf,"zero flow pressure");}
         if(f.kind==3){in>>f.layer>>f.part;require(f.layer>=0&&f.layer<nl&&f.part>=0&&f.part<3,"layer");}
         if(f.kind==4)in>>f.part;
     }
+    require(counts==array<int,5>{nc+396,198,48,72,4},"edge counts");
     set<int> cellIds;
+    vector<double> copies(n);
     for(auto& c:cells){
         in>>c.id>>c.dx>>c.A0>>c.copies>>c.c0>>c.p0>>c.eta;
         require(valid(c.id)&&c.id>=4&&cellIds.insert(c.id).second&&c.dx>0&&c.A0>0&&c.copies>=1&&c.c0>0&&c.p0>0&&c.eta>0,"geometry");
+        require(cap[c.id]==0&&floor(c.copies)==c.copies,"cell capacitance or multiplicity");
+        copies[c.id]=c.copies;
         vol[c.id]=c.A0*c.dx*c.copies;
         c.exponent=rho*c.c0*c.c0/(conv*(c.p0+10.));
     }
+    set<int> intramyocardial;
     for(auto& l:layers){
         in>>l.a>>l.b>>l.region>>l.depth>>l.v1>>l.v2>>l.weight;
         require(valid(l.a)&&valid(l.b)&&l.region>=0&&l.region<3&&l.v1>0&&l.v2>0,"myocardium");
+        require(l.depth>=0&&l.depth<=1&&l.weight>0,"myocardial depth or weight");
+        for(int id:{l.a,l.b})
+            require(id>=4 && cap[id]>0 && !cellIds.contains(id) &&
+                    intramyocardial.insert(id).second,"layer pressure node");
         vol[l.a]=l.v1;vol[l.b]=l.v2;
     }
+    set<pair<int,int>> parts;
+    for(const auto& f:edges)if(f.kind==3){
+        const auto& l=layers[f.layer];
+        require(parts.emplace(f.layer,f.part).second,"duplicate layer part");
+        require(f.part==0 ? f.b==l.a : f.part==1 ? f.a==l.a&&f.b==l.b : f.a==l.b,
+                "layer direction");
+    }
     set<int> covered;
+    vector<bool> used(m);
     set<string> unique;
     for(auto& s:sites){
         in>>s.label>>s.node>>s.left>>s.right>>s.copies>>s.cells;
@@ -204,17 +164,31 @@ int main(int argc,char** argv) try{
                 s.cells<=nc&&s.cells%2==1&&s.copies>=1&&unique.insert(s.label).second,"site");
         int half=s.cells/2;
         require(s.left>=half&&s.right+half<m,"site indices");
+        for(int k=s.left-half;k<=s.right+half;++k){
+            require(!used[k]&&edges[k].kind==0,"segment coverage");
+            used[k]=true;
+        }
         for(int k=-half;k<=half;k++){
             int node=s.node+k;
-            require(cellIds.contains(node)&&covered.insert(node).second&&
+            require(cellIds.contains(node)&&copies[node]==s.copies&&covered.insert(node).second&&
                     edges[s.left+k].b==node&&edges[s.right+k].a==node,"site mapping");
         }
     }
     for(auto& j:heart.valve){in>>j;require(j>=0&&j<m&&edges[j].kind==4,"valve");}
     require(covered==cellIds,"missing sites");
+    in.exceptions(ios::badbit);
+    in>>ws;
+    require(in.eof(),"unexpected trailing network data");
     for(int i=0;i<4;i++)require(edges[heart.valve[i]].part==i,"valve order");
     heart.exit=heart.valve;
-    for(int j=0;j<m;j++)if(edges[j].a==2||edges[j].a==3)heart.exit[edges[j].a]=j;
+    int exits[4]={};
+    for(int j=0;j<m;j++)if(edges[j].a<4){
+        const int i=edges[j].a;
+        require(++exits[i]==1,"multiple chamber exits");
+        if(i>=2)heart.exit[i]=j;
+    }
+    for(int j=0;j<2;++j)
+        require(edges[heart.valve[j]].b==3-j,"wrong atrioventricular connection");
     for(int i=0;i<4;i++){
         require(edges[heart.exit[i]].a==i,"chamber direction");
         vol[i]=heart.initial[i];
@@ -235,6 +209,13 @@ int main(int argc,char** argv) try{
     Factor mat(n,edges);
     filesystem::path root(argv[2]);
     require(filesystem::create_directory(root),"output exists");
+    ofstream metadata(root/"settings.csv");
+    metadata.exceptions(ios::badbit|ios::failbit);
+    metadata<<"mode,mu_RA_cgs,mu_LA_cgs,ventricular_flow,beats,steps,pzf_mmHg,compression_scale\n"
+            <<modeName(heart.mode)<<','<<coefficient(heart.mode,0)<<','<<coefficient(heart.mode,1)
+            <<','<<(heart.mode==AtrialMode::net?"net":"ejection")<<','<<beats<<','<<steps
+            <<','<<setprecision(17)<<pzf<<','<<compression<<'\n';
+    metadata.close();
     ofstream wave(root/"signals.csv"),check(root/"cycles.csv"),layersOut(root/"myocardium.csv");
     for(auto f:{&wave,&check,&layersOut}){
         f->exceptions(ios::failbit|ios::badbit);*f<<setprecision(14);

@@ -1,0 +1,1802 @@
+{
+  "dataset": "10.6084/m9.figshare.1586944.v1",
+  "paper": "10.1002/cnm.2732",
+  "archive_sha256": "48fa15d06872da9fae1dcad1e8848c33c69c2b741c37756b73495fd0d0664fa8",
+  "numerical_text_sha256": {
+    "B1": "adfd5eb1b8837f342ef5627dac57ef5051f64f6f70eb323b0f493bdf2b6314ef",
+    "B2": "ab1dfeddca8370a4780acc55a502cc284e6d256a41e3869c3adb855dab0adf83",
+    "B3": "98b305325f01bae0266e5c27b7ec3c8d5d1966f40bfd3ef01bdee861622f716f",
+    "B4": "087d8a8b6b3c3f4c159b60793bc552b9e3ee715b3aca477e3408dac274ad2cf5",
+    "B5": "4147551d6daed96c79a4e9649e530b1506bdb61a5600a6e9a3479ef4ed6d7daf",
+    "B6": "2f3f4e19aa046437f32be028af8742250905379b78ae8ff8f6d8341e6471aa58"
+  },
+  "scope": "Local numerical comparison. Gates apply to finest grids and refinement.",
+  "cases": {
+    "B1": {
+      "runs": [
+        {
+          "cells": 1000,
+          "mu_pa_s": 0.0,
+          "raw_sha256": "12055eb22f9ca0aff9fd890dbbdbbaa7eb2a4fdf1edc42d1e2f3a77713dbe108",
+          "profiles": 16,
+          "max_relative_l2": 0.17884514420598271,
+          "max_nrmse_pulse": 0.0158294543813717,
+          "pass": false,
+          "fine": false
+        },
+        {
+          "cells": 2000,
+          "mu_pa_s": 0.0,
+          "raw_sha256": "37e665a0e38f8f72369890f9a12528199324df9d9657bfa7265d23aa579d1ece",
+          "profiles": 16,
+          "max_relative_l2": 0.05237118260424391,
+          "max_nrmse_pulse": 0.004635335499953899,
+          "pass": true,
+          "fine": false
+        },
+        {
+          "cells": 4000,
+          "mu_pa_s": 0.0,
+          "raw_sha256": "3b3777949b36c9d9c88f3f41f6f17029b0c30a535538b58dcfdb631f188ef204",
+          "profiles": 16,
+          "max_relative_l2": 0.01754854261607196,
+          "max_nrmse_pulse": 0.0015532088166773713,
+          "pass": true,
+          "fine": true
+        },
+        {
+          "cells": 1000,
+          "mu_pa_s": 0.004,
+          "raw_sha256": "5a43cbff6cdc980523ab7821502d0b70ae89e094701b4c13c8fda7fb181e944b",
+          "profiles": 16,
+          "max_relative_l2": 0.17622933211941183,
+          "max_nrmse_pulse": 0.01571719205415362,
+          "pass": false,
+          "fine": false
+        },
+        {
+          "cells": 2000,
+          "mu_pa_s": 0.004,
+          "raw_sha256": "41b7733a111c288533542dc8a9f067fed3094bdf1f284c9a6d8ca81ef9efba91",
+          "profiles": 16,
+          "max_relative_l2": 0.050197860075197456,
+          "max_nrmse_pulse": 0.004476947157552685,
+          "pass": true,
+          "fine": false
+        },
+        {
+          "cells": 4000,
+          "mu_pa_s": 0.004,
+          "raw_sha256": "fa2167389dd2dcab95f348eed78ba9a4e6bfcffeba1537939d65cde0faa297e5",
+          "profiles": 16,
+          "max_relative_l2": 0.016478301230458955,
+          "max_nrmse_pulse": 0.0014696340390703388,
+          "pass": true,
+          "fine": true
+        }
+      ],
+      "worst_fine_grid_change": 0.041704556501963225,
+      "grid_change_limit": 0.05,
+      "pass": true
+    },
+    "B2": {
+      "runs": [
+        {
+          "dx_target_m": 0.004,
+          "cells": 32,
+          "vessels": 1,
+          "loads": 1,
+          "inlet_ml_per_beat": 7.15,
+          "inputs": {
+            "case.yaml": "44a9bd295faaf6baa92ba4a2160d3b1bf89af2373cc3b1d1bf59f26ba452ea50",
+            "network.yaml": "f4916e77736d30a77a6784a629600904d1993f4391b5314aed13783b448d85c6",
+            "inflow.dat": "34fa950de1cb90a995f233d72faae1d9ccf0ddf77c4d89f4db9223c6ec9a75a4"
+          },
+          "raw_sha256": "f51a825321c7c96a7f6b1fc889968e0a1f9ed5a91890f82d765941d86965dc2b",
+          "channels": 12,
+          "mass_m3": 4.87890977618477e-19,
+          "storage_error_m3": 0.0,
+          "periodicity_worst_relative_l2": 3.582316186268173e-10,
+          "worst_by_reference": {
+            "FVM_P": {
+              "site": "mid",
+              "rms_pct": 0.05748132248673647,
+              "limit_pct": 1.0
+            },
+            "FVM_Q": {
+              "site": "mid",
+              "rms_pct": 0.03058234656674435,
+              "limit_pct": 2.0
+            },
+            "FVM_dR": {
+              "site": "mid",
+              "rms_pct": 0.14766509661965313,
+              "limit_pct": 6.0
+            },
+            "FVM_dP": {
+              "site": "inlet_minus_outlet",
+              "rms_pct": 0.3812161963859295,
+              "limit_pct": 2.0
+            },
+            "DCG_P": {
+              "site": "mid",
+              "rms_pct": 0.025106693438679946,
+              "limit_pct": 1.0
+            },
+            "DCG_Q": {
+              "site": "mid",
+              "rms_pct": 0.014375566724970175,
+              "limit_pct": 2.0
+            },
+            "DCG_dR": {
+              "site": "mid",
+              "rms_pct": 0.06409094571219992,
+              "limit_pct": 6.0
+            },
+            "DCG_dP": {
+              "site": "inlet_minus_outlet",
+              "rms_pct": 0.32905189488676706,
+              "limit_pct": 2.0
+            },
+            "3D_P": {
+              "site": "mid",
+              "rms_pct": 0.3124622249733015,
+              "limit_pct": 1.0
+            },
+            "3D_Q": {
+              "site": "mid",
+              "rms_pct": 0.34942067221610745,
+              "limit_pct": 1.0
+            },
+            "3D_dR": {
+              "site": "mid",
+              "rms_pct": 1.108730166738837,
+              "limit_pct": 2.0
+            },
+            "3D_dP": {
+              "site": "inlet_minus_outlet",
+              "rms_pct": 4.40069976654979,
+              "limit_pct": 5.0
+            }
+          },
+          "site_rms_pct": {
+            "mid": {
+              "FVM_P": 0.05748132248673647,
+              "FVM_Q": 0.03058234656674435,
+              "FVM_dR": 0.14766509661965313,
+              "DCG_P": 0.025106693438679946,
+              "DCG_Q": 0.014375566724970175,
+              "DCG_dR": 0.06409094571219992,
+              "3D_P": 0.3124622249733015,
+              "3D_Q": 0.34942067221610745,
+              "3D_dR": 1.108730166738837
+            },
+            "inlet_minus_outlet": {
+              "FVM_dP": 0.3812161963859295,
+              "DCG_dP": 0.32905189488676706,
+              "3D_dP": 4.40069976654979
+            }
+          },
+          "pass": true,
+          "fine": false,
+          "instantaneous_ends": {
+            "sha256": "a41578a2b1a7c719b3f0be0e4b401ea8b5de8a0cccac839444962a554223c76d",
+            "rows": 13212,
+            "max_wall_pa": 2.1827872842550278e-11,
+            "max_load_pa": 9.888026397675276e-09,
+            "max_inlet_m3_s": 2.0667603913004928e-19,
+            "max_junction_mass_m3_s": 0.0,
+            "max_junction_head_pa": 0.0
+          },
+          "reference_3d_time_origin_s": 8.855
+        },
+        {
+          "dx_target_m": 0.002,
+          "cells": 63,
+          "vessels": 1,
+          "loads": 1,
+          "inlet_ml_per_beat": 7.15,
+          "inputs": {
+            "case.yaml": "44a9bd295faaf6baa92ba4a2160d3b1bf89af2373cc3b1d1bf59f26ba452ea50",
+            "network.yaml": "c16ea463ab40ec9e09900f9a266a494c6faa0c49a8e9b939182fe445ac137c6c",
+            "inflow.dat": "34fa950de1cb90a995f233d72faae1d9ccf0ddf77c4d89f4db9223c6ec9a75a4"
+          },
+          "raw_sha256": "599198aff5ea150d1f5a3d33bfb5c2cc9f748f56fd69b229bdf2b519395f9c3e",
+          "channels": 12,
+          "mass_m3": 9.351243737687476e-19,
+          "storage_error_m3": 0.0,
+          "periodicity_worst_relative_l2": 3.582194035686586e-10,
+          "worst_by_reference": {
+            "FVM_P": {
+              "site": "mid",
+              "rms_pct": 0.057341836668537684,
+              "limit_pct": 1.0
+            },
+            "FVM_Q": {
+              "site": "mid",
+              "rms_pct": 0.03064059412238599,
+              "limit_pct": 2.0
+            },
+            "FVM_dR": {
+              "site": "mid",
+              "rms_pct": 0.14733679432747143,
+              "limit_pct": 6.0
+            },
+            "FVM_dP": {
+              "site": "inlet_minus_outlet",
+              "rms_pct": 0.22616328310247083,
+              "limit_pct": 2.0
+            },
+            "DCG_P": {
+              "site": "mid",
+              "rms_pct": 0.02496209625992924,
+              "limit_pct": 1.0
+            },
+            "DCG_Q": {
+              "site": "mid",
+              "rms_pct": 0.014320823937956592,
+              "limit_pct": 2.0
+            },
+            "DCG_dR": {
+              "site": "mid",
+              "rms_pct": 0.06375409721087907,
+              "limit_pct": 6.0
+            },
+            "DCG_dP": {
+              "site": "inlet_minus_outlet",
+              "rms_pct": 0.16717758977793454,
+              "limit_pct": 2.0
+            },
+            "3D_P": {
+              "site": "mid",
+              "rms_pct": 0.3125764498761902,
+              "limit_pct": 1.0
+            },
+            "3D_Q": {
+              "site": "mid",
+              "rms_pct": 0.349262823491693,
+              "limit_pct": 1.0
+            },
+            "3D_dR": {
+              "site": "mid",
+              "rms_pct": 1.108832977969101,
+              "limit_pct": 2.0
+            },
+            "3D_dP": {
+              "site": "inlet_minus_outlet",
+              "rms_pct": 4.277713942196383,
+              "limit_pct": 5.0
+            }
+          },
+          "site_rms_pct": {
+            "mid": {
+              "FVM_P": 0.057341836668537684,
+              "FVM_Q": 0.03064059412238599,
+              "FVM_dR": 0.14733679432747143,
+              "DCG_P": 0.02496209625992924,
+              "DCG_Q": 0.014320823937956592,
+              "DCG_dR": 0.06375409721087907,
+              "3D_P": 0.3125764498761902,
+              "3D_Q": 0.349262823491693,
+              "3D_dR": 1.108832977969101
+            },
+            "inlet_minus_outlet": {
+              "FVM_dP": 0.22616328310247083,
+              "DCG_dP": 0.16717758977793454,
+              "3D_dP": 4.277713942196383
+            }
+          },
+          "pass": true,
+          "fine": false,
+          "instantaneous_ends": {
+            "sha256": "496ca00ef7a362d2a3ea1cb7eb4751e58d785b0b32971975a7f58eeebdd15446",
+            "rows": 13212,
+            "max_wall_pa": 2.1827872842550278e-11,
+            "max_load_pa": 8.454662747681141e-09,
+            "max_inlet_m3_s": 2.0667603913004928e-19,
+            "max_junction_mass_m3_s": 0.0,
+            "max_junction_head_pa": 0.0
+          },
+          "reference_3d_time_origin_s": 8.855
+        },
+        {
+          "dx_target_m": 0.001,
+          "cells": 126,
+          "vessels": 1,
+          "loads": 1,
+          "inlet_ml_per_beat": 7.15,
+          "inputs": {
+            "case.yaml": "44a9bd295faaf6baa92ba4a2160d3b1bf89af2373cc3b1d1bf59f26ba452ea50",
+            "network.yaml": "715a3a54a0901663366200953b55823ff9f8b836e751f01aabc78f64fd8ca461",
+            "inflow.dat": "34fa950de1cb90a995f233d72faae1d9ccf0ddf77c4d89f4db9223c6ec9a75a4"
+          },
+          "raw_sha256": "1f1f1f55b4bf0dbe6bb9d7eecc6ae33faf35d5d5ac6e8893623dc4743c550975",
+          "channels": 12,
+          "mass_m3": 4.621411760219463e-18,
+          "storage_error_m3": 0.0,
+          "periodicity_worst_relative_l2": 3.582335903215254e-10,
+          "worst_by_reference": {
+            "FVM_P": {
+              "site": "mid",
+              "rms_pct": 0.057301382121694944,
+              "limit_pct": 1.0
+            },
+            "FVM_Q": {
+              "site": "mid",
+              "rms_pct": 0.030693317501848734,
+              "limit_pct": 2.0
+            },
+            "FVM_dR": {
+              "site": "mid",
+              "rms_pct": 0.14724139967031488,
+              "limit_pct": 6.0
+            },
+            "FVM_dP": {
+              "site": "inlet_minus_outlet",
+              "rms_pct": 0.15823358991994188,
+              "limit_pct": 2.0
+            },
+            "DCG_P": {
+              "site": "mid",
+              "rms_pct": 0.02492178910100524,
+              "limit_pct": 1.0
+            },
+            "DCG_Q": {
+              "site": "mid",
+              "rms_pct": 0.014363791652987599,
+              "limit_pct": 2.0
+            },
+            "DCG_dR": {
+              "site": "mid",
+              "rms_pct": 0.06365688639447786,
+              "limit_pct": 6.0
+            },
+            "DCG_dP": {
+              "site": "inlet_minus_outlet",
+              "rms_pct": 0.09220436825032445,
+              "limit_pct": 2.0
+            },
+            "3D_P": {
+              "site": "mid",
+              "rms_pct": 0.3126095719687031,
+              "limit_pct": 1.0
+            },
+            "3D_Q": {
+              "site": "mid",
+              "rms_pct": 0.349293060128639,
+              "limit_pct": 1.0
+            },
+            "3D_dR": {
+              "site": "mid",
+              "rms_pct": 1.1088798545866985,
+              "limit_pct": 2.0
+            },
+            "3D_dP": {
+              "site": "inlet_minus_outlet",
+              "rms_pct": 4.21904629828668,
+              "limit_pct": 5.0
+            }
+          },
+          "site_rms_pct": {
+            "mid": {
+              "FVM_P": 0.057301382121694944,
+              "FVM_Q": 0.030693317501848734,
+              "FVM_dR": 0.14724139967031488,
+              "DCG_P": 0.02492178910100524,
+              "DCG_Q": 0.014363791652987599,
+              "DCG_dR": 0.06365688639447786,
+              "3D_P": 0.3126095719687031,
+              "3D_Q": 0.349293060128639,
+              "3D_dR": 1.1088798545866985
+            },
+            "inlet_minus_outlet": {
+              "FVM_dP": 0.15823358991994188,
+              "DCG_dP": 0.09220436825032445,
+              "3D_dP": 4.21904629828668
+            }
+          },
+          "pass": true,
+          "fine": true,
+          "instantaneous_ends": {
+            "sha256": "d7461cc0417d00f303c5c36c9267dd216bb4f1c1c9aa45dd07b69f42d24607ef",
+            "rows": 13212,
+            "max_wall_pa": 2.1827872842550278e-11,
+            "max_load_pa": 9.713403414934874e-09,
+            "max_inlet_m3_s": 2.0667603913004928e-19,
+            "max_junction_mass_m3_s": 0.0,
+            "max_junction_head_pa": 0.0
+          },
+          "reference_3d_time_origin_s": 8.855
+        }
+      ],
+      "worst_fine_grid_change": 0.0028543210774654064,
+      "grid_change_limit": 0.01,
+      "pass": true
+    },
+    "B3": {
+      "runs": [
+        {
+          "dx_target_m": 0.004,
+          "cells": 61,
+          "vessels": 1,
+          "loads": 1,
+          "inlet_ml_per_beat": 98.44617499999998,
+          "inputs": {
+            "case.yaml": "4f9f29eab64504a0ec9933e141f7411df2c601619e621b7a10b2ffa0cb26746b",
+            "network.yaml": "2ec925078560397f10bdfa9ecfc9a11461ff8d5fe4066f33989890f4d5b819f9",
+            "inflow.dat": "4542523ea59ddb02e450688a7b7e06878ee0f1082f574c25c360587cddfc0b70"
+          },
+          "raw_sha256": "31a8d2ef4cd8f2def056bb146d5cde4f18bd9b33695e31f7d87ecf5864bc6e86",
+          "channels": 12,
+          "mass_m3": 2.5804011705155006e-17,
+          "storage_error_m3": 0.0,
+          "periodicity_worst_relative_l2": 1.134922276196827e-06,
+          "worst_by_reference": {
+            "FVM_P": {
+              "site": "mid",
+              "rms_pct": 0.25047037372048453,
+              "limit_pct": 1.0
+            },
+            "FVM_Q": {
+              "site": "mid",
+              "rms_pct": 0.14985309940024233,
+              "limit_pct": 2.0
+            },
+            "FVM_dR": {
+              "site": "mid",
+              "rms_pct": 0.5161804391265584,
+              "limit_pct": 6.0
+            },
+            "FVM_dP": {
+              "site": "inlet_minus_outlet",
+              "rms_pct": 0.3272682573727245,
+              "limit_pct": 2.0
+            },
+            "DCG_P": {
+              "site": "mid",
+              "rms_pct": 0.24991480093833887,
+              "limit_pct": 1.0
+            },
+            "DCG_Q": {
+              "site": "mid",
+              "rms_pct": 0.09310375595225895,
+              "limit_pct": 2.0
+            },
+            "DCG_dR": {
+              "site": "mid",
+              "rms_pct": 0.4729899249974307,
+              "limit_pct": 6.0
+            },
+            "DCG_dP": {
+              "site": "inlet_minus_outlet",
+              "rms_pct": 0.15984433025278072,
+              "limit_pct": 2.0
+            },
+            "3D_P": {
+              "site": "mid",
+              "rms_pct": 1.3062508431005693,
+              "limit_pct": 3.0
+            },
+            "3D_Q": {
+              "site": "mid",
+              "rms_pct": 1.7480782845159668,
+              "limit_pct": 3.0
+            },
+            "3D_dR": {
+              "site": "mid",
+              "rms_pct": 2.6011664858271897,
+              "limit_pct": 4.0
+            },
+            "3D_dP": {
+              "site": "inlet_minus_outlet",
+              "rms_pct": 6.563393904644722,
+              "limit_pct": 8.0
+            }
+          },
+          "site_rms_pct": {
+            "mid": {
+              "FVM_P": 0.25047037372048453,
+              "FVM_Q": 0.14985309940024233,
+              "FVM_dR": 0.5161804391265584,
+              "DCG_P": 0.24991480093833887,
+              "DCG_Q": 0.09310375595225895,
+              "DCG_dR": 0.4729899249974307,
+              "3D_P": 1.3062508431005693,
+              "3D_Q": 1.7480782845159668,
+              "3D_dR": 2.6011664858271897
+            },
+            "inlet_minus_outlet": {
+              "FVM_dP": 0.3272682573727245,
+              "DCG_dP": 0.15984433025278072,
+              "3D_dP": 6.563393904644722
+            }
+          },
+          "pass": true,
+          "fine": false,
+          "instantaneous_ends": {
+            "sha256": "8cd022c685f792545cb6e95825f1f6603e3e2e5ccf2514185effe960eef05c51",
+            "rows": 22944,
+            "max_wall_pa": 1.4551915228366852e-11,
+            "max_load_pa": 1.1103111319243908e-08,
+            "max_inlet_m3_s": 2.6075062248276382e-17,
+            "max_junction_mass_m3_s": 0.0,
+            "max_junction_head_pa": 0.0
+          },
+          "reference_3d_time_origin_s": 19.1
+        },
+        {
+          "dx_target_m": 0.002,
+          "cells": 121,
+          "vessels": 1,
+          "loads": 1,
+          "inlet_ml_per_beat": 98.44617499999998,
+          "inputs": {
+            "case.yaml": "4f9f29eab64504a0ec9933e141f7411df2c601619e621b7a10b2ffa0cb26746b",
+            "network.yaml": "e976ccfec1fe146fdf5510d971fdf320a6df394cf58778d1c0b69a9d84f86933",
+            "inflow.dat": "4542523ea59ddb02e450688a7b7e06878ee0f1082f574c25c360587cddfc0b70"
+          },
+          "raw_sha256": "f121082c82b3b402a2f5e008451af8052b6ae17505fb53f7cd9903184b0189df",
+          "channels": 12,
+          "mass_m3": 4.0766001685454967e-17,
+          "storage_error_m3": 0.0,
+          "periodicity_worst_relative_l2": 1.134904363779442e-06,
+          "worst_by_reference": {
+            "FVM_P": {
+              "site": "mid",
+              "rms_pct": 0.2506857107217165,
+              "limit_pct": 1.0
+            },
+            "FVM_Q": {
+              "site": "mid",
+              "rms_pct": 0.1529488758808769,
+              "limit_pct": 2.0
+            },
+            "FVM_dR": {
+              "site": "mid",
+              "rms_pct": 0.5166945344873661,
+              "limit_pct": 6.0
+            },
+            "FVM_dP": {
+              "site": "inlet_minus_outlet",
+              "rms_pct": 0.29279147484733575,
+              "limit_pct": 2.0
+            },
+            "DCG_P": {
+              "site": "mid",
+              "rms_pct": 0.24993641475343953,
+              "limit_pct": 1.0
+            },
+            "DCG_Q": {
+              "site": "mid",
+              "rms_pct": 0.0937703466037637,
+              "limit_pct": 2.0
+            },
+            "DCG_dR": {
+              "site": "mid",
+              "rms_pct": 0.4731561051378181,
+              "limit_pct": 6.0
+            },
+            "DCG_dP": {
+              "site": "inlet_minus_outlet",
+              "rms_pct": 0.1238504072389043,
+              "limit_pct": 2.0
+            },
+            "3D_P": {
+              "site": "mid",
+              "rms_pct": 1.3063399544225784,
+              "limit_pct": 3.0
+            },
+            "3D_Q": {
+              "site": "mid",
+              "rms_pct": 1.748204448271639,
+              "limit_pct": 3.0
+            },
+            "3D_dR": {
+              "site": "mid",
+              "rms_pct": 2.6010667360133155,
+              "limit_pct": 4.0
+            },
+            "3D_dP": {
+              "site": "inlet_minus_outlet",
+              "rms_pct": 6.51321352030523,
+              "limit_pct": 8.0
+            }
+          },
+          "site_rms_pct": {
+            "mid": {
+              "FVM_P": 0.2506857107217165,
+              "FVM_Q": 0.1529488758808769,
+              "FVM_dR": 0.5166945344873661,
+              "DCG_P": 0.24993641475343953,
+              "DCG_Q": 0.0937703466037637,
+              "DCG_dR": 0.4731561051378181,
+              "3D_P": 1.3063399544225784,
+              "3D_Q": 1.748204448271639,
+              "3D_dR": 2.6010667360133155
+            },
+            "inlet_minus_outlet": {
+              "FVM_dP": 0.29279147484733575,
+              "DCG_dP": 0.1238504072389043,
+              "3D_dP": 6.51321352030523
+            }
+          },
+          "pass": true,
+          "fine": false,
+          "instantaneous_ends": {
+            "sha256": "50310e6a8bfa114911f34f8afc554e8f048c0fba1a2192dbc5028bf9328fccf8",
+            "rows": 22944,
+            "max_wall_pa": 1.4551915228366852e-11,
+            "max_load_pa": 1.1410520528443158e-08,
+            "max_inlet_m3_s": 2.6075062248276382e-17,
+            "max_junction_mass_m3_s": 0.0,
+            "max_junction_head_pa": 0.0
+          },
+          "reference_3d_time_origin_s": 19.1
+        },
+        {
+          "dx_target_m": 0.001,
+          "cells": 242,
+          "vessels": 1,
+          "loads": 1,
+          "inlet_ml_per_beat": 98.44617499999998,
+          "inputs": {
+            "case.yaml": "4f9f29eab64504a0ec9933e141f7411df2c601619e621b7a10b2ffa0cb26746b",
+            "network.yaml": "20d4f3a5de36c79bb27d71293d3a9c830072486c742023ae8941b12ce7c963ad",
+            "inflow.dat": "4542523ea59ddb02e450688a7b7e06878ee0f1082f574c25c360587cddfc0b70"
+          },
+          "raw_sha256": "1bdf96e5f636eacfc10667f7a512084b6e6b804b636f704c1e99703bd8965b9e",
+          "channels": 12,
+          "mass_m3": 3.5128150388530344e-17,
+          "storage_error_m3": 0.0,
+          "periodicity_worst_relative_l2": 1.1349008834288143e-06,
+          "worst_by_reference": {
+            "FVM_P": {
+              "site": "mid",
+              "rms_pct": 0.2507294805513416,
+              "limit_pct": 1.0
+            },
+            "FVM_Q": {
+              "site": "mid",
+              "rms_pct": 0.15361245945157728,
+              "limit_pct": 2.0
+            },
+            "FVM_dR": {
+              "site": "mid",
+              "rms_pct": 0.5167976265831744,
+              "limit_pct": 6.0
+            },
+            "FVM_dP": {
+              "site": "inlet_minus_outlet",
+              "rms_pct": 0.2738328386608779,
+              "limit_pct": 2.0
+            },
+            "DCG_P": {
+              "site": "mid",
+              "rms_pct": 0.2499421848560454,
+              "limit_pct": 1.0
+            },
+            "DCG_Q": {
+              "site": "mid",
+              "rms_pct": 0.09392685097904999,
+              "limit_pct": 2.0
+            },
+            "DCG_dR": {
+              "site": "mid",
+              "rms_pct": 0.47319185079925336,
+              "limit_pct": 6.0
+            },
+            "DCG_dP": {
+              "site": "inlet_minus_outlet",
+              "rms_pct": 0.11050999742516575,
+              "limit_pct": 2.0
+            },
+            "3D_P": {
+              "site": "mid",
+              "rms_pct": 1.306366763031605,
+              "limit_pct": 3.0
+            },
+            "3D_Q": {
+              "site": "mid",
+              "rms_pct": 1.7482651196802843,
+              "limit_pct": 3.0
+            },
+            "3D_dR": {
+              "site": "mid",
+              "rms_pct": 2.6010663096386857,
+              "limit_pct": 4.0
+            },
+            "3D_dP": {
+              "site": "inlet_minus_outlet",
+              "rms_pct": 6.481506951631209,
+              "limit_pct": 8.0
+            }
+          },
+          "site_rms_pct": {
+            "mid": {
+              "FVM_P": 0.2507294805513416,
+              "FVM_Q": 0.15361245945157728,
+              "FVM_dR": 0.5167976265831744,
+              "DCG_P": 0.2499421848560454,
+              "DCG_Q": 0.09392685097904999,
+              "DCG_dR": 0.47319185079925336,
+              "3D_P": 1.306366763031605,
+              "3D_Q": 1.7482651196802843,
+              "3D_dR": 2.6010663096386857
+            },
+            "inlet_minus_outlet": {
+              "FVM_dP": 0.2738328386608779,
+              "DCG_dP": 0.11050999742516575,
+              "3D_dP": 6.481506951631209
+            }
+          },
+          "pass": true,
+          "fine": true,
+          "instantaneous_ends": {
+            "sha256": "6d79f622172a45fbb76ff0a5cb8e75cdb598c00dcbb995112d0021bf78aca233",
+            "rows": 22944,
+            "max_wall_pa": 1.4551915228366852e-11,
+            "max_load_pa": 1.1539668776094913e-08,
+            "max_inlet_m3_s": 2.6075062248276382e-17,
+            "max_junction_mass_m3_s": 0.0,
+            "max_junction_head_pa": 0.0
+          },
+          "reference_3d_time_origin_s": 19.1
+        }
+      ],
+      "worst_fine_grid_change": 0.001505134253249745,
+      "grid_change_limit": 0.01,
+      "pass": true
+    },
+    "B4": {
+      "runs": [
+        {
+          "dx_target_m": 0.004,
+          "cells": 66,
+          "vessels": 3,
+          "loads": 2,
+          "inlet_ml_per_beat": 8.78383,
+          "inputs": {
+            "case.yaml": "7e6c748df0d556e89eefe91d45f3c5d28c3191c5a6f5fdf0db00804c6d1881aa",
+            "network.yaml": "66823545c786ef83a725fe424570ec9c7df3c3278ebef8defd5c407c4745e647",
+            "inflow.dat": "6df7af880fdc8182d96e7ead5e608cb6e30986571649f0cb2a70575fd75db68c"
+          },
+          "raw_sha256": "8cf48caf62643dd185a8ccd67b889c3f086b37e159e38863b6a94f90976252d0",
+          "channels": 27,
+          "mass_m3": 6.743737512859838e-17,
+          "storage_error_m3": 0.0,
+          "periodicity_worst_relative_l2": 6.190093157141661e-07,
+          "worst_by_reference": {
+            "FVM_P": {
+              "site": "junction",
+              "rms_pct": 0.07829138736542086,
+              "limit_pct": 1.0
+            },
+            "FVM_Q": {
+              "site": "iliac_mid",
+              "rms_pct": 0.13662713678426217,
+              "limit_pct": 2.0
+            },
+            "FVM_dR": {
+              "site": "junction",
+              "rms_pct": 0.1420257482419136,
+              "limit_pct": 6.0
+            },
+            "DCG_P": {
+              "site": "junction",
+              "rms_pct": 0.04810967857496961,
+              "limit_pct": 1.0
+            },
+            "DCG_Q": {
+              "site": "iliac_mid",
+              "rms_pct": 0.06830472090356285,
+              "limit_pct": 2.0
+            },
+            "DCG_dR": {
+              "site": "junction",
+              "rms_pct": 0.08663011195683484,
+              "limit_pct": 6.0
+            },
+            "3D_P": {
+              "site": "iliac_mid",
+              "rms_pct": 0.4861315153938375,
+              "limit_pct": 2.0
+            },
+            "3D_Q": {
+              "site": "junction",
+              "rms_pct": 1.1585228486580565,
+              "limit_pct": 2.0
+            },
+            "3D_dR": {
+              "site": "iliac_mid",
+              "rms_pct": 4.309330481681515,
+              "limit_pct": 6.0
+            }
+          },
+          "site_rms_pct": {
+            "aorta_mid": {
+              "FVM_P": 0.06181280104417485,
+              "FVM_Q": 0.036731813695436856,
+              "FVM_dR": 0.11603411988358386,
+              "DCG_P": 0.030820628924774534,
+              "DCG_Q": 0.019544691252770568,
+              "DCG_dR": 0.058170701736618355,
+              "3D_P": 0.4305221607860288,
+              "3D_Q": 0.9322378147340351,
+              "3D_dR": 2.498555924076553
+            },
+            "iliac_mid": {
+              "FVM_P": 0.05986405037308713,
+              "FVM_Q": 0.13662713678426217,
+              "FVM_dR": 0.11007327810482581,
+              "DCG_P": 0.029865668836739804,
+              "DCG_Q": 0.06830472090356285,
+              "DCG_dR": 0.05668276889398391,
+              "3D_P": 0.4861315153938375,
+              "3D_Q": 0.5925871514726078,
+              "3D_dR": 4.309330481681515
+            },
+            "junction": {
+              "FVM_P": 0.07829138736542086,
+              "FVM_Q": 0.0789957640994469,
+              "FVM_dR": 0.1420257482419136,
+              "DCG_P": 0.04810967857496961,
+              "DCG_Q": 0.02448137952077851,
+              "DCG_dR": 0.08663011195683484,
+              "3D_P": 0.4532147770384997,
+              "3D_Q": 1.1585228486580565,
+              "3D_dR": 4.075427919858576
+            }
+          },
+          "pass": true,
+          "fine": false,
+          "instantaneous_ends": {
+            "sha256": "90a559f6b8cc04a161c199c069a7bf277a06369e9f64d9a57dd1681616c0e6a0",
+            "rows": 35232,
+            "max_wall_pa": 2.9103830456733704e-11,
+            "max_load_pa": 1.1314114090055227e-08,
+            "max_inlet_m3_s": 5.7801528320633455e-18,
+            "max_junction_mass_m3_s": 4.797594613248357e-17,
+            "max_junction_head_pa": 7.848939276300371e-10
+          },
+          "reference_3d_time_origin_s": 28.6
+        },
+        {
+          "dx_target_m": 0.002,
+          "cells": 129,
+          "vessels": 3,
+          "loads": 2,
+          "inlet_ml_per_beat": 8.78383,
+          "inputs": {
+            "case.yaml": "7e6c748df0d556e89eefe91d45f3c5d28c3191c5a6f5fdf0db00804c6d1881aa",
+            "network.yaml": "ac82d2881ae3049dcae00c31dc01ec805500a312cf29292b41429a6bb16f3e95",
+            "inflow.dat": "6df7af880fdc8182d96e7ead5e608cb6e30986571649f0cb2a70575fd75db68c"
+          },
+          "raw_sha256": "47bea87826f10ed92af1883203f523029a19073fbb68e8655275fad70b31b5db",
+          "channels": 27,
+          "mass_m3": 9.269928574751063e-18,
+          "storage_error_m3": 0.0,
+          "periodicity_worst_relative_l2": 6.189938164485533e-07,
+          "worst_by_reference": {
+            "FVM_P": {
+              "site": "junction",
+              "rms_pct": 0.06854855769542526,
+              "limit_pct": 1.0
+            },
+            "FVM_Q": {
+              "site": "iliac_mid",
+              "rms_pct": 0.13730212466003314,
+              "limit_pct": 2.0
+            },
+            "FVM_dR": {
+              "site": "junction",
+              "rms_pct": 0.12543441481202025,
+              "limit_pct": 6.0
+            },
+            "DCG_P": {
+              "site": "junction",
+              "rms_pct": 0.038079368501873434,
+              "limit_pct": 1.0
+            },
+            "DCG_Q": {
+              "site": "iliac_mid",
+              "rms_pct": 0.0688628425800768,
+              "limit_pct": 2.0
+            },
+            "DCG_dR": {
+              "site": "junction",
+              "rms_pct": 0.06976146706590657,
+              "limit_pct": 6.0
+            },
+            "3D_P": {
+              "site": "iliac_mid",
+              "rms_pct": 0.4863410911420845,
+              "limit_pct": 2.0
+            },
+            "3D_Q": {
+              "site": "junction",
+              "rms_pct": 1.1698870061141171,
+              "limit_pct": 2.0
+            },
+            "3D_dR": {
+              "site": "iliac_mid",
+              "rms_pct": 4.309318405858686,
+              "limit_pct": 6.0
+            }
+          },
+          "site_rms_pct": {
+            "aorta_mid": {
+              "FVM_P": 0.061119174862858464,
+              "FVM_Q": 0.036851514028371744,
+              "FVM_dR": 0.11485378633034589,
+              "DCG_P": 0.030096174805731436,
+              "DCG_Q": 0.019489907377241825,
+              "DCG_dR": 0.056966984243188634,
+              "3D_P": 0.4308893728402703,
+              "3D_Q": 0.9320044010691158,
+              "3D_dR": 2.498684803613555
+            },
+            "iliac_mid": {
+              "FVM_P": 0.05922342730806994,
+              "FVM_Q": 0.13730212466003314,
+              "FVM_dR": 0.10901840721611211,
+              "DCG_P": 0.029189194949139304,
+              "DCG_Q": 0.0688628425800768,
+              "DCG_dR": 0.05562804529831802,
+              "3D_P": 0.4863410911420845,
+              "3D_Q": 0.5923249958851895,
+              "3D_dR": 4.309318405858686
+            },
+            "junction": {
+              "FVM_P": 0.06854855769542526,
+              "FVM_Q": 0.09916151309075122,
+              "FVM_dR": 0.12543441481202025,
+              "DCG_P": 0.038079368501873434,
+              "DCG_Q": 0.02247450780336035,
+              "DCG_dR": 0.06976146706590657,
+              "3D_P": 0.4577446133139847,
+              "3D_Q": 1.1698870061141171,
+              "3D_dR": 4.076394934946888
+            }
+          },
+          "pass": true,
+          "fine": false,
+          "instantaneous_ends": {
+            "sha256": "604b7e941058659ed5a5be889258b03edffa85b6a94ba8b0c6d8b3fe3c07705a",
+            "rows": 35232,
+            "max_wall_pa": 2.9103830456733704e-11,
+            "max_load_pa": 1.1648808140307665e-08,
+            "max_inlet_m3_s": 5.7801528320633455e-18,
+            "max_junction_mass_m3_s": 3.211948935988307e-18,
+            "max_junction_head_pa": 6.548361852765083e-11
+          },
+          "reference_3d_time_origin_s": 28.6
+        },
+        {
+          "dx_target_m": 0.001,
+          "cells": 256,
+          "vessels": 3,
+          "loads": 2,
+          "inlet_ml_per_beat": 8.78383,
+          "inputs": {
+            "case.yaml": "7e6c748df0d556e89eefe91d45f3c5d28c3191c5a6f5fdf0db00804c6d1881aa",
+            "network.yaml": "934e89f822d80c24ed8205cd71af292d862d0093eb7e48c2b5fdc77d2b9fb3df",
+            "inflow.dat": "6df7af880fdc8182d96e7ead5e608cb6e30986571649f0cb2a70575fd75db68c"
+          },
+          "raw_sha256": "bd5537db87572747fa62e88651aba58704dabb5ad4cd40428c0eaf5accbbe5b8",
+          "channels": 27,
+          "mass_m3": 1.4609624274242172e-17,
+          "storage_error_m3": 0.0,
+          "periodicity_worst_relative_l2": 6.18989873346124e-07,
+          "worst_by_reference": {
+            "FVM_P": {
+              "site": "junction",
+              "rms_pct": 0.06399745196406538,
+              "limit_pct": 1.0
+            },
+            "FVM_Q": {
+              "site": "iliac_mid",
+              "rms_pct": 0.13780147600591153,
+              "limit_pct": 2.0
+            },
+            "FVM_dR": {
+              "site": "junction",
+              "rms_pct": 0.11771012537273955,
+              "limit_pct": 6.0
+            },
+            "DCG_P": {
+              "site": "junction",
+              "rms_pct": 0.033415028215509054,
+              "limit_pct": 1.0
+            },
+            "DCG_Q": {
+              "site": "iliac_mid",
+              "rms_pct": 0.06934745495427766,
+              "limit_pct": 2.0
+            },
+            "DCG_dR": {
+              "site": "junction",
+              "rms_pct": 0.06198658066724982,
+              "limit_pct": 6.0
+            },
+            "3D_P": {
+              "site": "iliac_mid",
+              "rms_pct": 0.48642887576335386,
+              "limit_pct": 2.0
+            },
+            "3D_Q": {
+              "site": "junction",
+              "rms_pct": 1.1760186194388729,
+              "limit_pct": 2.0
+            },
+            "3D_dR": {
+              "site": "iliac_mid",
+              "rms_pct": 4.309313277537159,
+              "limit_pct": 6.0
+            }
+          },
+          "site_rms_pct": {
+            "aorta_mid": {
+              "FVM_P": 0.06092791111398385,
+              "FVM_Q": 0.03694748650027207,
+              "FVM_dR": 0.11452071215606485,
+              "DCG_P": 0.029899586398717724,
+              "DCG_Q": 0.01955453983327598,
+              "DCG_dR": 0.056632828996230664,
+              "3D_P": 0.4309983026553329,
+              "3D_Q": 0.9319984928838126,
+              "3D_dR": 2.498713878268765
+            },
+            "iliac_mid": {
+              "FVM_P": 0.05898536734097727,
+              "FVM_Q": 0.13780147600591153,
+              "FVM_dR": 0.10862402727070139,
+              "DCG_P": 0.02894135041791699,
+              "DCG_Q": 0.06934745495427766,
+              "DCG_dR": 0.055235132746996346,
+              "3D_P": 0.48642887576335386,
+              "3D_Q": 0.5924536205596356,
+              "3D_dR": 4.309313277537159
+            },
+            "junction": {
+              "FVM_P": 0.06399745196406538,
+              "FVM_Q": 0.11067585430965597,
+              "FVM_dR": 0.11771012537273955,
+              "DCG_P": 0.033415028215509054,
+              "DCG_Q": 0.032652895694987465,
+              "DCG_dR": 0.06198658066724982,
+              "3D_P": 0.4599860701835462,
+              "3D_Q": 1.1760186194388729,
+              "3D_dR": 4.076713709091977
+            }
+          },
+          "pass": true,
+          "fine": true,
+          "instantaneous_ends": {
+            "sha256": "4b6fe9a0e651c9e8c7fe96b26b2606317760cae25c07bfed8daa091f0b04e737",
+            "rows": 35232,
+            "max_wall_pa": 2.9103830456733704e-11,
+            "max_load_pa": 1.1397787602618337e-08,
+            "max_inlet_m3_s": 5.7801528320633455e-18,
+            "max_junction_mass_m3_s": 2.168404344971009e-19,
+            "max_junction_head_pa": 5.275069270282984e-11
+          },
+          "reference_3d_time_origin_s": 28.6
+        }
+      ],
+      "worst_fine_grid_change": 0.0004167124153973742,
+      "grid_change_limit": 0.01,
+      "pass": true
+    },
+    "B5": {
+      "runs": [
+        {
+          "dx_target_m": 0.004,
+          "cells": 1329,
+          "vessels": 37,
+          "loads": 16,
+          "inlet_ml_per_beat": 43.00262166666666,
+          "inputs": {
+            "case.yaml": "f727c86592ef6dd9747efc6683efa1599ef677509ee0afd93486654d061b2532",
+            "network.yaml": "36ac792a673478e0c363927d95851002d64b4b3e7d94d6a6acc41cccb8987ac5",
+            "inflow.dat": "fcae254934f93586059a58520444c153c777d57d17f3b230ffeb32aeadf6b163"
+          },
+          "raw_sha256": "368794b5fa538de00b0b93b9744bda1daa33481a9b1b24c0db0abadc51491027",
+          "channels": 48,
+          "mass_m3": 1.0784559009713313e-15,
+          "storage_error_m3": 0.0,
+          "periodicity_worst_relative_l2": 2.3467688042386277e-05,
+          "worst_by_reference": {
+            "FVM_P": {
+              "site": "RAnteriorTibial",
+              "rms_pct": 0.11156050675630491,
+              "limit_pct": 2.0
+            },
+            "FVM_Q": {
+              "site": "RUlnar",
+              "rms_pct": 0.27846973499134253,
+              "limit_pct": 5.0
+            },
+            "DCG_P": {
+              "site": "RAnteriorTibial",
+              "rms_pct": 0.21085342421039863,
+              "limit_pct": 2.0
+            },
+            "DCG_Q": {
+              "site": "RAnteriorTibial",
+              "rms_pct": 0.911209711641857,
+              "limit_pct": 5.0
+            },
+            "Exp_P": {
+              "site": "RIliacFemoralII",
+              "rms_pct": 3.7590910865637173,
+              "limit_pct": 4.0
+            },
+            "Exp_Q": {
+              "site": "ThoracicAortaII",
+              "rms_pct": 25.604531594069407,
+              "limit_pct": 26.0
+            }
+          },
+          "site_rms_pct": {
+            "AorticArchII": {
+              "FVM_P": 0.04531626577571497,
+              "FVM_Q": 0.20984782795233606,
+              "DCG_P": 0.054463826008221215,
+              "DCG_Q": 0.5105228140551018,
+              "Exp_P": 1.79040277407941,
+              "Exp_Q": 12.320950205791354
+            },
+            "ThoracicAortaII": {
+              "FVM_P": 0.04993924584631278,
+              "FVM_Q": 0.198038324805613,
+              "DCG_P": 0.09573787074875727,
+              "DCG_Q": 0.3499047844223441,
+              "Exp_P": 2.39076321598528,
+              "Exp_Q": 25.604531594069407
+            },
+            "LSubclavianI": {
+              "FVM_P": 0.053537338093267224,
+              "FVM_Q": 0.1217523417688729,
+              "DCG_P": 0.08003476453978427,
+              "DCG_Q": 0.19116391614399728,
+              "Exp_P": 3.051447716335881,
+              "Exp_Q": 14.275947864194952
+            },
+            "RIliacFemoralII": {
+              "FVM_P": 0.07887561520544438,
+              "FVM_Q": 0.24437725532251955,
+              "DCG_P": 0.20346089495271485,
+              "DCG_Q": 0.7303447754399661,
+              "Exp_P": 3.7590910865637173,
+              "Exp_Q": 24.409053972312698
+            },
+            "LUlnar": {
+              "FVM_P": 0.05564452712892285,
+              "FVM_Q": 0.23282313422924913,
+              "DCG_P": 0.06702414654181472,
+              "DCG_Q": 0.47136850763565075,
+              "Exp_P": 2.631517784594024,
+              "Exp_Q": 12.608174812803588
+            },
+            "RAnteriorTibial": {
+              "FVM_P": 0.11156050675630491,
+              "FVM_Q": 0.2230421138337079,
+              "DCG_P": 0.21085342421039863,
+              "DCG_Q": 0.911209711641857,
+              "Exp_P": 3.5693334888048205,
+              "Exp_Q": 10.247606358090264
+            },
+            "RUlnar": {
+              "FVM_P": 0.07588308549076826,
+              "FVM_Q": 0.27846973499134253,
+              "DCG_P": 0.10241715555072042,
+              "DCG_Q": 0.5676433530730864,
+              "Exp_P": 2.5305614171573514,
+              "Exp_Q": 11.668722981540638
+            },
+            "Splenic": {
+              "FVM_P": 0.06361835116597167,
+              "FVM_Q": 0.1844586734215333,
+              "DCG_P": 0.07892125222073768,
+              "DCG_Q": 0.34441038731742424,
+              "Exp_P": 2.309922664723359,
+              "Exp_Q": 9.324399585347756
+            }
+          },
+          "pass": true,
+          "fine": false
+        },
+        {
+          "dx_target_m": 0.002,
+          "cells": 2635,
+          "vessels": 37,
+          "loads": 16,
+          "inlet_ml_per_beat": 43.00262166666666,
+          "inputs": {
+            "case.yaml": "f727c86592ef6dd9747efc6683efa1599ef677509ee0afd93486654d061b2532",
+            "network.yaml": "ee0b4dc83f5bb308563f2f4e1ec6762d619ddb3896c104c505198713985f2cf2",
+            "inflow.dat": "fcae254934f93586059a58520444c153c777d57d17f3b230ffeb32aeadf6b163"
+          },
+          "raw_sha256": "c5ec11b24cec65d5085a0becc4fa43c095d1f198ec4d2475de36596d9e245ea5",
+          "channels": 48,
+          "mass_m3": 1.7553233172540317e-16,
+          "storage_error_m3": 0.0,
+          "periodicity_worst_relative_l2": 2.3501669998532597e-05,
+          "worst_by_reference": {
+            "FVM_P": {
+              "site": "RAnteriorTibial",
+              "rms_pct": 0.09766046949939629,
+              "limit_pct": 2.0
+            },
+            "FVM_Q": {
+              "site": "LUlnar",
+              "rms_pct": 0.27352637407524305,
+              "limit_pct": 5.0
+            },
+            "DCG_P": {
+              "site": "RAnteriorTibial",
+              "rms_pct": 0.1898201594034916,
+              "limit_pct": 2.0
+            },
+            "DCG_Q": {
+              "site": "RAnteriorTibial",
+              "rms_pct": 0.8822671766302451,
+              "limit_pct": 5.0
+            },
+            "Exp_P": {
+              "site": "RIliacFemoralII",
+              "rms_pct": 3.769519438732157,
+              "limit_pct": 4.0
+            },
+            "Exp_Q": {
+              "site": "ThoracicAortaII",
+              "rms_pct": 25.64732808903279,
+              "limit_pct": 26.0
+            }
+          },
+          "site_rms_pct": {
+            "AorticArchII": {
+              "FVM_P": 0.04569497146184109,
+              "FVM_Q": 0.1962741929100681,
+              "DCG_P": 0.05384090211033566,
+              "DCG_Q": 0.528243258828445,
+              "Exp_P": 1.7917325872151204,
+              "Exp_Q": 12.342338106930189
+            },
+            "ThoracicAortaII": {
+              "FVM_P": 0.04820001374940022,
+              "FVM_Q": 0.18860887283762193,
+              "DCG_P": 0.09711083648479976,
+              "DCG_Q": 0.34645000935278764,
+              "Exp_P": 2.3932304101162782,
+              "Exp_Q": 25.64732808903279
+            },
+            "LSubclavianI": {
+              "FVM_P": 0.05330367317008371,
+              "FVM_Q": 0.14715111870611497,
+              "DCG_P": 0.06886803922744997,
+              "DCG_Q": 0.18612808357433808,
+              "Exp_P": 3.05426807269102,
+              "Exp_Q": 14.289615430010008
+            },
+            "RIliacFemoralII": {
+              "FVM_P": 0.074642633037067,
+              "FVM_Q": 0.25869470715378884,
+              "DCG_P": 0.1870562391257868,
+              "DCG_Q": 0.7520172897440432,
+              "Exp_P": 3.769519438732157,
+              "Exp_Q": 24.49290655198322
+            },
+            "LUlnar": {
+              "FVM_P": 0.05782370019026406,
+              "FVM_Q": 0.27352637407524305,
+              "DCG_P": 0.05969175277531553,
+              "DCG_Q": 0.3873782626241688,
+              "Exp_P": 2.637414356789129,
+              "Exp_Q": 12.67595775109529
+            },
+            "RAnteriorTibial": {
+              "FVM_P": 0.09766046949939629,
+              "FVM_Q": 0.25969025312028454,
+              "DCG_P": 0.1898201594034916,
+              "DCG_Q": 0.8822671766302451,
+              "Exp_P": 3.595730591108569,
+              "Exp_Q": 10.361947002115288
+            },
+            "RUlnar": {
+              "FVM_P": 0.06636585997748154,
+              "FVM_Q": 0.229608481055175,
+              "DCG_P": 0.10871602721944536,
+              "DCG_Q": 0.6062503930080247,
+              "Exp_P": 2.53313382204814,
+              "Exp_Q": 11.717599212954983
+            },
+            "Splenic": {
+              "FVM_P": 0.06181413257552217,
+              "FVM_Q": 0.20761544767813767,
+              "DCG_P": 0.06951287836600323,
+              "DCG_Q": 0.29470201626969345,
+              "Exp_P": 2.3224666484021177,
+              "Exp_Q": 9.396701581598753
+            }
+          },
+          "pass": true,
+          "fine": false
+        },
+        {
+          "dx_target_m": 0.001,
+          "cells": 5249,
+          "vessels": 37,
+          "loads": 16,
+          "inlet_ml_per_beat": 43.00262166666666,
+          "inputs": {
+            "case.yaml": "f727c86592ef6dd9747efc6683efa1599ef677509ee0afd93486654d061b2532",
+            "network.yaml": "f87d00ebea7e188db4398e4863945b88cedf7c592de5219f0cffdd30984edd74",
+            "inflow.dat": "fcae254934f93586059a58520444c153c777d57d17f3b230ffeb32aeadf6b163"
+          },
+          "raw_sha256": "3330a3219499cedc39b829e3e66ef6b28c8673134de367216d6d23a5c7b30235",
+          "channels": 48,
+          "mass_m3": 7.166576360129184e-17,
+          "storage_error_m3": 0.0,
+          "periodicity_worst_relative_l2": 2.3511978650429527e-05,
+          "worst_by_reference": {
+            "FVM_P": {
+              "site": "RAnteriorTibial",
+              "rms_pct": 0.09961075360223645,
+              "limit_pct": 2.0
+            },
+            "FVM_Q": {
+              "site": "LUlnar",
+              "rms_pct": 0.3049674621579447,
+              "limit_pct": 5.0
+            },
+            "DCG_P": {
+              "site": "RAnteriorTibial",
+              "rms_pct": 0.18649477318884747,
+              "limit_pct": 2.0
+            },
+            "DCG_Q": {
+              "site": "RAnteriorTibial",
+              "rms_pct": 0.8830909239925834,
+              "limit_pct": 5.0
+            },
+            "Exp_P": {
+              "site": "RIliacFemoralII",
+              "rms_pct": 3.7725320970273155,
+              "limit_pct": 4.0
+            },
+            "Exp_Q": {
+              "site": "ThoracicAortaII",
+              "rms_pct": 25.65950416310304,
+              "limit_pct": 26.0
+            }
+          },
+          "site_rms_pct": {
+            "AorticArchII": {
+              "FVM_P": 0.04617512973451304,
+              "FVM_Q": 0.20310748985640456,
+              "DCG_P": 0.05397181294431662,
+              "DCG_Q": 0.5363943539930142,
+              "Exp_P": 1.792109009885513,
+              "Exp_Q": 12.34846602223136
+            },
+            "ThoracicAortaII": {
+              "FVM_P": 0.04871548867734965,
+              "FVM_Q": 0.19930574882683227,
+              "DCG_P": 0.09794227809493344,
+              "DCG_Q": 0.35232253427352456,
+              "Exp_P": 2.3939192633461146,
+              "Exp_Q": 25.65950416310304
+            },
+            "LSubclavianI": {
+              "FVM_P": 0.05480777998017083,
+              "FVM_Q": 0.16122427897715452,
+              "DCG_P": 0.06680230649321685,
+              "DCG_Q": 0.19086456182084868,
+              "Exp_P": 3.0550482014485416,
+              "Exp_Q": 14.29328026027801
+            },
+            "RIliacFemoralII": {
+              "FVM_P": 0.07797051647045686,
+              "FVM_Q": 0.2872277825007066,
+              "DCG_P": 0.18399168668580818,
+              "DCG_Q": 0.7662151378807992,
+              "Exp_P": 3.7725320970273155,
+              "Exp_Q": 24.516992228700968
+            },
+            "LUlnar": {
+              "FVM_P": 0.05959794481582603,
+              "FVM_Q": 0.3049674621579447,
+              "DCG_P": 0.0587189675519866,
+              "DCG_Q": 0.37794574884923865,
+              "Exp_P": 2.638997212744798,
+              "Exp_Q": 12.694206106198106
+            },
+            "RAnteriorTibial": {
+              "FVM_P": 0.09961075360223645,
+              "FVM_Q": 0.2978195280109045,
+              "DCG_P": 0.18649477318884747,
+              "DCG_Q": 0.8830909239925834,
+              "Exp_P": 3.6031405679406476,
+              "Exp_Q": 10.394598381392626
+            },
+            "RUlnar": {
+              "FVM_P": 0.06568130511947284,
+              "FVM_Q": 0.2323767042967314,
+              "DCG_P": 0.11145213323086403,
+              "DCG_Q": 0.6219617039681014,
+              "Exp_P": 2.5339090082633953,
+              "Exp_Q": 11.730764542081703
+            },
+            "Splenic": {
+              "FVM_P": 0.0632692859800204,
+              "FVM_Q": 0.23322573984065426,
+              "DCG_P": 0.06850116512974869,
+              "DCG_Q": 0.2942964197270307,
+              "Exp_P": 2.325923722373038,
+              "Exp_Q": 9.416676707570911
+            }
+          },
+          "pass": true,
+          "fine": true
+        }
+      ],
+      "worst_fine_grid_change": 0.0012778193214005279,
+      "grid_change_limit": 0.01,
+      "pass": true
+    },
+    "B6": {
+      "runs": [
+        {
+          "dx_target_m": 0.004,
+          "cells": 2284,
+          "vessels": 77,
+          "loads": 31,
+          "inlet_ml_per_beat": 112.40111958130001,
+          "inputs": {
+            "case.yaml": "d0f168b63a6884a754285f406dfecf0c89dc1e0a0f9505a0ef8958a83986c1ac",
+            "network.yaml": "65bf0869bb53c5a7f4327164b9f1b400212f868250e74ff7cf5125f5293ac9dc",
+            "inflow.dat": "a1893cc283c76ed649983cf293349505779492066d6ab7b8a5c721bf2e20ab78"
+          },
+          "raw_sha256": "abd4e46365c1931eab9b54ecc192abec4cc6a472ae7134215579e9cfe131af15",
+          "channels": 48,
+          "mass_m3": 2.8839777788114418e-15,
+          "storage_error_m3": 0.0,
+          "periodicity_worst_relative_l2": 1.782075457737683e-07,
+          "worst_by_reference": {
+            "FVM_P": {
+              "site": "RightAntTibial",
+              "rms_pct": 0.16737134252876262,
+              "limit_pct": 2.0
+            },
+            "FVM_Q": {
+              "site": "RightInternalIliac",
+              "rms_pct": 0.32421838981475215,
+              "limit_pct": 5.0
+            },
+            "DCG_P": {
+              "site": "RightAntTibial",
+              "rms_pct": 0.16980004016844763,
+              "limit_pct": 2.0
+            },
+            "DCG_Q": {
+              "site": "RightInternalIliac",
+              "rms_pct": 0.3588976926163056,
+              "limit_pct": 5.0
+            }
+          },
+          "site_rms_pct": {
+            "AorticArchI": {
+              "FVM_P": 0.06248596039757679,
+              "FVM_Q": 0.12878435457824483,
+              "DCG_P": 0.0751681930022822,
+              "DCG_Q": 0.0880240417880912
+            },
+            "ThoAortaIII": {
+              "FVM_P": 0.0659635927079878,
+              "FVM_Q": 0.17008201725377192,
+              "DCG_P": 0.08419005186627887,
+              "DCG_Q": 0.13520136538221905
+            },
+            "AbdomAortaV": {
+              "FVM_P": 0.09627998987737157,
+              "FVM_Q": 0.22866057163965794,
+              "DCG_P": 0.11373852425107832,
+              "DCG_Q": 0.20059652387892468
+            },
+            "RightCCA": {
+              "FVM_P": 0.07094595874954035,
+              "FVM_Q": 0.20377165527881835,
+              "DCG_P": 0.08487102705460983,
+              "DCG_Q": 0.16867319335431866
+            },
+            "RightRenal": {
+              "FVM_P": 0.08426808310041523,
+              "FVM_Q": 0.1959123080502282,
+              "DCG_P": 0.10067461909591525,
+              "DCG_Q": 0.21654290437087098
+            },
+            "RightCommonIliac": {
+              "FVM_P": 0.10336962608426425,
+              "FVM_Q": 0.21517842339217216,
+              "DCG_P": 0.11985135529945172,
+              "DCG_Q": 0.2015917682646187
+            },
+            "RightICA": {
+              "FVM_P": 0.07842210623266216,
+              "FVM_Q": 0.19744179178837382,
+              "DCG_P": 0.0921440291663291,
+              "DCG_Q": 0.21185640994193347
+            },
+            "RightRadial": {
+              "FVM_P": 0.09767381209792271,
+              "FVM_Q": 0.18537973467191723,
+              "DCG_P": 0.12175698710575696,
+              "DCG_Q": 0.218438321420708
+            },
+            "RightInternalIliac": {
+              "FVM_P": 0.11624526213208787,
+              "FVM_Q": 0.32421838981475215,
+              "DCG_P": 0.13241071187190845,
+              "DCG_Q": 0.3588976926163056
+            },
+            "RightPOstInteross": {
+              "FVM_P": 0.09952513572407361,
+              "FVM_Q": 0.1890591599402442,
+              "DCG_P": 0.13615715037736287,
+              "DCG_Q": 0.2532742613117223
+            },
+            "RightFemoralII": {
+              "FVM_P": 0.13197816834146278,
+              "FVM_Q": 0.25476364993820183,
+              "DCG_P": 0.14925989511132354,
+              "DCG_Q": 0.24532383183210935
+            },
+            "RightAntTibial": {
+              "FVM_P": 0.16737134252876262,
+              "FVM_Q": 0.2188487178417344,
+              "DCG_P": 0.16980004016844763,
+              "DCG_Q": 0.18869847957083224
+            }
+          },
+          "pass": true,
+          "fine": false
+        },
+        {
+          "dx_target_m": 0.002,
+          "cells": 4494,
+          "vessels": 77,
+          "loads": 31,
+          "inlet_ml_per_beat": 112.40111958130001,
+          "inputs": {
+            "case.yaml": "d0f168b63a6884a754285f406dfecf0c89dc1e0a0f9505a0ef8958a83986c1ac",
+            "network.yaml": "17b91b403ea1c26a01775b23417660098e5a281011c2d578d5856ba688e3075a",
+            "inflow.dat": "a1893cc283c76ed649983cf293349505779492066d6ab7b8a5c721bf2e20ab78"
+          },
+          "raw_sha256": "1f4c40ef55b3773bada78095b26de90ed9f7e23153f276a7401c5173e5f2f6e5",
+          "channels": 48,
+          "mass_m3": 1.4840559336981585e-15,
+          "storage_error_m3": 0.0,
+          "periodicity_worst_relative_l2": 1.781628183011786e-07,
+          "worst_by_reference": {
+            "FVM_P": {
+              "site": "RightAntTibial",
+              "rms_pct": 0.11553832257394922,
+              "limit_pct": 2.0
+            },
+            "FVM_Q": {
+              "site": "RightCCA",
+              "rms_pct": 0.17470493681245794,
+              "limit_pct": 5.0
+            },
+            "DCG_P": {
+              "site": "RightPOstInteross",
+              "rms_pct": 0.10965033415654961,
+              "limit_pct": 2.0
+            },
+            "DCG_Q": {
+              "site": "RightInternalIliac",
+              "rms_pct": 0.12219535346774041,
+              "limit_pct": 5.0
+            }
+          },
+          "site_rms_pct": {
+            "AorticArchI": {
+              "FVM_P": 0.0610909246164462,
+              "FVM_Q": 0.11412081642334468,
+              "DCG_P": 0.07341509322120617,
+              "DCG_Q": 0.03953061722486991
+            },
+            "ThoAortaIII": {
+              "FVM_P": 0.05926746553332803,
+              "FVM_Q": 0.12439581745758405,
+              "DCG_P": 0.0766436361335254,
+              "DCG_Q": 0.0515640625978171
+            },
+            "AbdomAortaV": {
+              "FVM_P": 0.07288331658789445,
+              "FVM_Q": 0.14827680411813576,
+              "DCG_P": 0.08366028699131832,
+              "DCG_Q": 0.07295646796904245
+            },
+            "RightCCA": {
+              "FVM_P": 0.06639093982137928,
+              "FVM_Q": 0.17470493681245794,
+              "DCG_P": 0.07522356068212259,
+              "DCG_Q": 0.06193587572497892
+            },
+            "RightRenal": {
+              "FVM_P": 0.06653367196278565,
+              "FVM_Q": 0.11241807329792554,
+              "DCG_P": 0.08099957420954786,
+              "DCG_Q": 0.08269030337349753
+            },
+            "RightCommonIliac": {
+              "FVM_P": 0.07421821953557527,
+              "FVM_Q": 0.12837498413804077,
+              "DCG_P": 0.08416756977897033,
+              "DCG_Q": 0.0678464270784257
+            },
+            "RightICA": {
+              "FVM_P": 0.07186691621897069,
+              "FVM_Q": 0.1574104009850554,
+              "DCG_P": 0.0782040138938011,
+              "DCG_Q": 0.06978471542150244
+            },
+            "RightRadial": {
+              "FVM_P": 0.08391635988941884,
+              "FVM_Q": 0.15004213705556502,
+              "DCG_P": 0.09169745104861907,
+              "DCG_Q": 0.07319584058838133
+            },
+            "RightInternalIliac": {
+              "FVM_P": 0.0789688736349905,
+              "FVM_Q": 0.15799235484090973,
+              "DCG_P": 0.08758732593498025,
+              "DCG_Q": 0.12219535346774041
+            },
+            "RightPOstInteross": {
+              "FVM_P": 0.08289369800896693,
+              "FVM_Q": 0.16381141302725272,
+              "DCG_P": 0.10965033415654961,
+              "DCG_Q": 0.10682259649658365
+            },
+            "RightFemoralII": {
+              "FVM_P": 0.08757310055626544,
+              "FVM_Q": 0.16545580535088386,
+              "DCG_P": 0.09066712288866799,
+              "DCG_Q": 0.08057795762414229
+            },
+            "RightAntTibial": {
+              "FVM_P": 0.11553832257394922,
+              "FVM_Q": 0.15424516882220562,
+              "DCG_P": 0.1025997247927994,
+              "DCG_Q": 0.06684671053825313
+            }
+          },
+          "pass": true,
+          "fine": false
+        },
+        {
+          "dx_target_m": 0.001,
+          "cells": 8931,
+          "vessels": 77,
+          "loads": 31,
+          "inlet_ml_per_beat": 112.40111958130001,
+          "inputs": {
+            "case.yaml": "d0f168b63a6884a754285f406dfecf0c89dc1e0a0f9505a0ef8958a83986c1ac",
+            "network.yaml": "33548dd0991c1172ca34d914b2cdf852aa48ab223899abd0ff51ca0b54e7de86",
+            "inflow.dat": "a1893cc283c76ed649983cf293349505779492066d6ab7b8a5c721bf2e20ab78"
+          },
+          "raw_sha256": "db41b055288c36ccba9385500811eb915ea72d9f8a52e93513063004b802edea",
+          "channels": 48,
+          "mass_m3": 2.0985817250629424e-15,
+          "storage_error_m3": 0.0,
+          "periodicity_worst_relative_l2": 1.7814381702158585e-07,
+          "worst_by_reference": {
+            "FVM_P": {
+              "site": "RightAntTibial",
+              "rms_pct": 0.11497293776234958,
+              "limit_pct": 2.0
+            },
+            "FVM_Q": {
+              "site": "RightPOstInteross",
+              "rms_pct": 0.21996566970958206,
+              "limit_pct": 5.0
+            },
+            "DCG_P": {
+              "site": "RightPOstInteross",
+              "rms_pct": 0.10900565229319853,
+              "limit_pct": 2.0
+            },
+            "DCG_Q": {
+              "site": "RightPOstInteross",
+              "rms_pct": 0.13123549110616048,
+              "limit_pct": 5.0
+            }
+          },
+          "site_rms_pct": {
+            "AorticArchI": {
+              "FVM_P": 0.061385855403102874,
+              "FVM_Q": 0.11967184276226384,
+              "DCG_P": 0.0734187802662132,
+              "DCG_Q": 0.040003864002652934
+            },
+            "ThoAortaIII": {
+              "FVM_P": 0.059657005369655736,
+              "FVM_Q": 0.12763626266595018,
+              "DCG_P": 0.07542995830142127,
+              "DCG_Q": 0.043616734917740596
+            },
+            "AbdomAortaV": {
+              "FVM_P": 0.07416137088034924,
+              "FVM_Q": 0.14915413923214704,
+              "DCG_P": 0.07873398062284487,
+              "DCG_Q": 0.04750950814626461
+            },
+            "RightCCA": {
+              "FVM_P": 0.06798958287275497,
+              "FVM_Q": 0.18776462542819916,
+              "DCG_P": 0.0748621842899435,
+              "DCG_Q": 0.069326663656503
+            },
+            "RightRenal": {
+              "FVM_P": 0.06616261533302158,
+              "FVM_Q": 0.13075299391530423,
+              "DCG_P": 0.07805400144709787,
+              "DCG_Q": 0.06321215934260666
+            },
+            "RightCommonIliac": {
+              "FVM_P": 0.07594361236929505,
+              "FVM_Q": 0.13266997601499347,
+              "DCG_P": 0.07959714991458704,
+              "DCG_Q": 0.04747104852368925
+            },
+            "RightICA": {
+              "FVM_P": 0.07431971641722698,
+              "FVM_Q": 0.18303691584477866,
+              "DCG_P": 0.07793754539396722,
+              "DCG_Q": 0.07782528537232948
+            },
+            "RightRadial": {
+              "FVM_P": 0.09206430197941708,
+              "FVM_Q": 0.18729547306467753,
+              "DCG_P": 0.09274249076200693,
+              "DCG_Q": 0.09055061928145669
+            },
+            "RightInternalIliac": {
+              "FVM_P": 0.08030805690561106,
+              "FVM_Q": 0.18274583160758306,
+              "DCG_P": 0.08140349147395796,
+              "DCG_Q": 0.0837909211176669
+            },
+            "RightPOstInteross": {
+              "FVM_P": 0.0890115221968176,
+              "FVM_Q": 0.21996566970958206,
+              "DCG_P": 0.10900565229319853,
+              "DCG_Q": 0.13123549110616048
+            },
+            "RightFemoralII": {
+              "FVM_P": 0.09176993073269275,
+              "FVM_Q": 0.17879799722528467,
+              "DCG_P": 0.08324237437219342,
+              "DCG_Q": 0.05532595217435596
+            },
+            "RightAntTibial": {
+              "FVM_P": 0.11497293776234958,
+              "FVM_Q": 0.1589942977024707,
+              "DCG_P": 0.0935967729052852,
+              "DCG_Q": 0.05208327419188775
+            }
+          },
+          "pass": true,
+          "fine": true
+        }
+      ],
+      "worst_fine_grid_change": 0.0025650738629842563,
+      "grid_change_limit": 0.01,
+      "pass": true
+    }
+  },
+  "pass": true
+}

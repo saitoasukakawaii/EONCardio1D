@@ -46,19 +46,28 @@ __device__ bool windkessel(Terminal& w, Ends prediction, Fields fields, double d
     const End e = w.end;
     double a = prediction.ar;
     const double outgoing = prediction.qr/a + 4.*(speed(e,a)-e.c0);
-    const double tolerance = 1.e-6 + 1.e-10*fmax(1.,fabs(w.pc));
+    if (!(fabs(prediction.qr/a)<speed(e,a)) || !isfinite(w.pc)) return false;
     for (int i = 0; i < maxIterWK3; ++i) {
         const double c = speed(e,a);
         const double u = outgoing-4.*(c-e.c0);
         const double p = pressure(e,a);
-        const double f = a*w.r1*u-p+w.pc;
+        const double q = a*u;
+        const double f = p-w.pc-w.r1*q;
+        if (!(fabs(u)<c) || !isfinite(f)) return false;
+        const double tolerance = 1.e-8 + 1.e-13*fmax(fabs(p),fmax(fabs(w.pc),fabs(w.r1*q)));
         if (fabs(f) <= tolerance) {
-            const double q = (p-w.pc)/w.r1;
-            w.pc += dt/w.compliance*(q-(w.pc-w.distal)/w.r2);
+            // Same local damping requirement as solveOutletWK3. The
+            // characteristic supplies q even when R1 is very small.
+            const double tangent = -e.rho*c*c/(a*(c-u));
+            const double relaxation = dt/w.compliance*(1./w.r2 + 1./(w.r1-tangent));
+            const double nextPc = w.pc + dt/w.compliance*(q-(w.pc-w.distal)/w.r2);
+            if (!isfinite(tangent) || !isfinite(relaxation) || relaxation>=2. ||
+                !isfinite(nextPc)) return false;
+            w.pc = nextPc;
             publish(fields,e,true,a,q,c);
-            return isfinite(w.pc) && isfinite(q);
+            return true;
         }
-        const double df = w.r1*u-w.r1*a*(c/a)-dpda(e,a);
+        const double df = dpda(e,a)+w.r1*(c-u);
         const double next = a-f/df;
         if (!(next>0.) || !isfinite(next) || next==a) return false;
         a = next;
@@ -69,15 +78,19 @@ __device__ bool windkessel(Terminal& w, Ends prediction, Fields fields, double d
 __device__ bool inlet(const End& e, Ends prediction, Fields fields, double q) {
     double a = prediction.al;
     const double outgoing = prediction.ql/a - 4.*(speed(e,a)-e.c0);
+    if (!(fabs(prediction.ql/a)<speed(e,a)) || !isfinite(q)) return false;
     for (int i = 0; i < maxIterWK3; ++i) {
         const double c = speed(e,a);
-        const double f = q/a-4.*(c-e.c0)-outgoing;
-        const double change = -f/(-q/a/a-c/a);
-        if (fabs(f)<NREPSWK3 || fabs(change)<NREPSWK3) {
+        // Match solvePort's flow residual on the subcritical branch.
+        const double u = outgoing+4.*(c-e.c0);
+        const double f = a*u-q;
+        if (!(fabs(u)<c) || !isfinite(f)) return false;
+        if (fabs(f)<=NREPSWK3*fmax(fabs(q),a*c)) {
+            if (!(fabs(q/a)<c) || !isfinite(pressure(e,a))) return false;
             publish(fields,e,false,a,q,c);
             return true;
         }
-        a += change;
+        a -= f/(u+c);
         if (!(a>0.) || !isfinite(a)) return false;
     }
     return false;

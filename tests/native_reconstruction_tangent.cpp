@@ -23,12 +23,14 @@ network:
   - {label: tube, sn: 1, tn: 2, L: 0.05, M: 5, Rp: 0.003, Rd: 0.0025, E: 700000., h0: 0.00025, Pd: 0., Pext: 0.}
 )");
     auto node=cfg["network"][0];node["M"]=count;
-    node["reconstruction"]=kind==ReconstructionKind::mc?"mc":"legacy";
+    node["reconstruction"]=kind==ReconstructionKind::characteristic_csl?"characteristic_csl":
+                           kind==ReconstructionKind::mc?"mc":"legacy";
     if(mode==1)node["wellBalancedArtery"]=true;
     if(mode==2){node["vesselType"]="vein";node.remove("E");node["K"]=40.;}
     VesselPlan plan(cfg);auto& v=*plan.view().at(0);Workspace work(v.M);
     check(v.M==count&&v.isVein()==(mode==2)&&v.wellBalancedArtery==(mode==1)&&
-          v.mcReconstruction==(kind==ReconstructionKind::mc),"native fixture mode");
+          v.mcReconstruction==(kind==ReconstructionKind::mc)&&
+          v.cslReconstruction==(kind==ReconstructionKind::characteristic_csl),"native fixture mode");
     const auto wall=v.isVein()?WallKind::vein:WallKind::artery;
     const auto n=static_cast<std::size_t>(v.M);
     std::vector<FaceMaterial> mat(n),faces(n+1);std::vector<FaceDirection> cells(n);
@@ -71,7 +73,8 @@ network:
 }
 int main()try{
     Stats s;for(int mode:{0,1,2})for(auto kind:{ReconstructionKind::legacy,ReconstructionKind::mc})for(int n:{1,5})run(mode,kind,n,s);
-    check(s.cases==72&&s.cells==216,"native case coverage");
+    for(int mode:{0,1,2})for(int n:{1,2,3,4,5})run(mode,ReconstructionKind::characteristic_csl,n,s);
+    check(s.cases==162&&s.cells==486,"native case coverage");
     std::cout<<std::setprecision(12)<<"native reconstruction cases="<<s.cases<<" cells="<<s.cells
              <<" max_scaled_value_error="<<s.primal<<" max_scaled_direction_error="<<s.direction<<'\n';return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

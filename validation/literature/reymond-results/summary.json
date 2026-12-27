@@ -1,0 +1,1718 @@
+{
+  "paper_qualified": false,
+  "source": {
+    "source": "https://infoscience.epfl.ch/bitstreams/563c43b7-69ad-4513-a4c6-5c1aec84f091/download",
+    "doi": "10.5075/epfl-thesis-5029",
+    "pdf_sha256": "510a13c4087a736100a8dec2367c5cc17923a09082d5613f990c416707976feb",
+    "files": {
+      "axis.csv": "787536fe33e0072e9fee26c0072d430e5b3202b89a53de836fb0db0e54d88cc0",
+      "elastance.csv": "bb5cd32c3f9e6129fa518bd6bf6b63bca28e8f030a363097efeb281fc4a79cf5",
+      "panels.csv": "0a2570c26513f7212a8691490dcf0167c89534a8211bb4bedf60017600614eee",
+      "table2.csv": "ea5804e290cfc950312aadfd27eea9d2509c9ad0e127fd6887b9b27d4914ab92"
+    },
+    "verified_journal_sha256": "b596ad7a84dcdc9e4bf2af5dd56748aeb255fda1716ad327f40b131733b56960",
+    "panels": {
+      "4A": {
+        "measured": [
+          470.0,
+          0.5,
+          103.0
+        ],
+        "model": [
+          420.0,
+          -33.0,
+          96.0
+        ],
+        "digitization": {
+          "valid_columns": 233,
+          "held_columns": [
+            1,
+            3
+          ],
+          "units_per_pixel": 5.623383274915913,
+          "extracted": [
+            416.15770400200057,
+            -42.44050320084124,
+            88.34603410610686
+          ],
+          "minus_model": [
+            -3.842295997999429,
+            -9.440503200841242,
+            -7.653965893893144
+          ],
+          "journal": [
+            416.6142533311253,
+            -41.88014684103632,
+            89.14066959501952
+          ],
+          "raster_rmse": 1.4761015257662042
+        },
+        "site": [
+          "Q",
+          95,
+          0.5
+        ]
+      },
+      "4B": {
+        "measured": [
+          303.0,
+          -2.5,
+          68.0
+        ],
+        "model": [
+          235.0,
+          14.0,
+          71.0
+        ],
+        "digitization": {
+          "valid_columns": 244,
+          "held_columns": [
+            0,
+            4
+          ],
+          "units_per_pixel": 3.3706183183487566,
+          "extracted": [
+            234.43800481732646,
+            11.758382332874563,
+            69.05901674865117
+          ],
+          "minus_model": [
+            -0.5619951826735416,
+            -2.2416176671254373,
+            -1.9409832513488254
+          ],
+          "journal": [
+            234.45637638553004,
+            11.174662290436457,
+            68.45573402315289
+          ],
+          "raster_rmse": 2.2034870628387115
+        },
+        "site": [
+          "Q",
+          18,
+          0.5
+        ]
+      },
+      "4C": {
+        "measured": [
+          123.0,
+          -21.0,
+          20.0
+        ],
+        "model": [
+          87.0,
+          -10.0,
+          18.0
+        ],
+        "digitization": {
+          "valid_columns": 244,
+          "held_columns": [
+            2,
+            3
+          ],
+          "units_per_pixel": 2.1042347660716483,
+          "extracted": [
+            88.28725124765417,
+            -10.88716654113939,
+            17.504483152168312
+          ],
+          "minus_model": [
+            1.2872512476541687,
+            -0.8871665411393899,
+            -0.4955168478316878
+          ],
+          "journal": [
+            88.70249139700283,
+            -10.768257898908816,
+            17.50511497495914
+          ],
+          "raster_rmse": 0.8426465517293167
+        },
+        "site": [
+          "Q",
+          41,
+          0.5
+        ]
+      },
+      "4D": {
+        "measured": [
+          38.0,
+          -7.5,
+          7.5
+        ],
+        "model": [
+          34.0,
+          -2.4,
+          7.8
+        ],
+        "digitization": {
+          "valid_columns": 231,
+          "held_columns": [
+            1,
+            4
+          ],
+          "units_per_pixel": 0.7067134138397253,
+          "extracted": [
+            34.99452511683257,
+            -2.360423661960521,
+            8.098154458669967
+          ],
+          "minus_model": [
+            0.9945251168325697,
+            0.03957633803947891,
+            0.29815445866996715
+          ],
+          "journal": [
+            35.09380197883893,
+            -2.002575018501774,
+            8.277337608520378
+          ],
+          "raster_rmse": 0.26240183110452436
+        },
+        "site": [
+          "Q",
+          42,
+          0.5
+        ]
+      },
+      "4E": {
+        "measured": [
+          28.0,
+          -5.7,
+          5.1
+        ],
+        "model": [
+          17.0,
+          -0.3,
+          3.8
+        ],
+        "digitization": {
+          "valid_columns": 232,
+          "held_columns": [
+            0,
+            3
+          ],
+          "units_per_pixel": 0.3496204021055852,
+          "extracted": [
+            16.498960387662173,
+            -0.28649449616985895,
+            3.739729792485759
+          ],
+          "minus_model": [
+            -0.5010396123378271,
+            0.013505503830141041,
+            -0.06027020751424095
+          ],
+          "journal": [
+            16.44274135635354,
+            -0.28832372736505174,
+            3.6972712556791087
+          ],
+          "raster_rmse": 0.17923266706862986
+        },
+        "site": [
+          "Q",
+          46,
+          0.5
+        ]
+      },
+      "5E": {
+        "measured": [
+          22.0,
+          2.5,
+          6.5
+        ],
+        "model": [
+          22.0,
+          0.7,
+          5.4
+        ],
+        "digitization": {
+          "valid_columns": 227,
+          "held_columns": [
+            1,
+            3
+          ],
+          "units_per_pixel": 0.1751731017982297,
+          "extracted": [
+            21.81274277117265,
+            0.37542233521216767,
+            5.150020953273279
+          ],
+          "minus_model": [
+            -0.18725722882734885,
+            -0.3245776647878323,
+            -0.24997904672672178
+          ],
+          "journal": [
+            21.863827636827686,
+            0.37174913599094234,
+            5.1598057039661605
+          ],
+          "raster_rmse": 0.40007484009461985
+        },
+        "site": [
+          "Q",
+          5,
+          0.5
+        ]
+      },
+      "5D": {
+        "measured": [
+          9.0,
+          2.2,
+          3.6
+        ],
+        "model": [
+          9.8,
+          2.7,
+          3.9
+        ],
+        "digitization": {
+          "valid_columns": 226,
+          "held_columns": [
+            1,
+            4
+          ],
+          "units_per_pixel": 0.06907684799339266,
+          "extracted": [
+            9.662283216746314,
+            2.6276205267870956,
+            3.8438133512944486
+          ],
+          "minus_model": [
+            -0.13771678325368697,
+            -0.07237947321290461,
+            -0.056186648705551345
+          ],
+          "journal": [
+            9.674145076701656,
+            2.6325202401837178,
+            3.8381440711131063
+          ],
+          "raster_rmse": 0.10576798628592092
+        },
+        "site": [
+          "Q",
+          12,
+          0.5
+        ]
+      },
+      "5C": {
+        "measured": [
+          2.4,
+          0.8,
+          1.2
+        ],
+        "model": [
+          2.9,
+          0.8,
+          1.2
+        ],
+        "digitization": {
+          "valid_columns": 228,
+          "held_columns": [
+            0,
+            2
+          ],
+          "units_per_pixel": 0.024341634845050267,
+          "extracted": [
+            2.838524425909142,
+            0.8338545207477164,
+            1.238435171032347
+          ],
+          "minus_model": [
+            -0.06147557409085813,
+            0.03385452074771633,
+            0.03843517103234695
+          ],
+          "journal": [
+            2.851988605228103,
+            0.8327846425793621,
+            1.2366366596326908
+          ],
+          "raster_rmse": 0.024457650573930005
+        },
+        "site": [
+          "Q",
+          6,
+          0.5
+        ]
+      },
+      "5A": {
+        "measured": [
+          3.9,
+          1.7,
+          2.5
+        ],
+        "model": [
+          2.7,
+          1.5,
+          1.9
+        ],
+        "digitization": {
+          "valid_columns": 227,
+          "held_columns": [
+            0,
+            4
+          ],
+          "units_per_pixel": 0.025659905017855162,
+          "extracted": [
+            2.6779157181746416,
+            1.5202100897053594,
+            1.8562871182853338
+          ],
+          "minus_model": [
+            -0.022084281825358598,
+            0.020210089705359424,
+            -0.04371288171466614
+          ],
+          "journal": [
+            2.6827183201139158,
+            1.5177783430408582,
+            1.8540875163454347
+          ],
+          "raster_rmse": 0.013378583555905195
+        },
+        "site": [
+          "Q",
+          70,
+          0.5
+        ]
+      },
+      "4F": {
+        "measured": [
+          122.0,
+          69.0,
+          87.0,
+          53.0
+        ],
+        "model": [
+          125.0,
+          74.0,
+          90.0,
+          51.0
+        ],
+        "digitization": {
+          "valid_columns": 231,
+          "held_columns": [
+            1,
+            4
+          ],
+          "units_per_pixel": 0.5584034635816749,
+          "extracted": [
+            120.21160902560499,
+            75.10476385516861,
+            90.38420532306813,
+            45.10684517043637
+          ],
+          "minus_model": [
+            -4.788390974395014,
+            1.1047638551686134,
+            0.38420532306813016,
+            -5.893154829563628
+          ],
+          "journal": [
+            120.25070463489848,
+            75.11225921352589,
+            90.30560882573161,
+            45.138445421372595
+          ],
+          "raster_rmse": 0.3771379621923707
+        },
+        "site": [
+          "P",
+          8,
+          0.5
+        ]
+      },
+      "5F": {
+        "measured": [
+          101.0,
+          68.0,
+          85.0,
+          33.0
+        ],
+        "model": [
+          115.0,
+          81.0,
+          97.0,
+          34.0
+        ],
+        "digitization": {
+          "valid_columns": 227,
+          "held_columns": [
+            0,
+            3
+          ],
+          "units_per_pixel": 0.6519689828189144,
+          "extracted": [
+            118.83720280351372,
+            82.73941058967252,
+            99.03114509727209,
+            36.0977922138412
+          ],
+          "minus_model": [
+            3.837202803513719,
+            1.7394105896725165,
+            2.0311450972720877,
+            2.0977922138412026
+          ],
+          "journal": [
+            118.73874484714368,
+            82.72412062015934,
+            99.06560703812451,
+            36.01462422698434
+          ],
+          "raster_rmse": 0.39435805569940124
+        },
+        "site": [
+          "P",
+          5,
+          0.5
+        ]
+      },
+      "5B": {
+        "measured": [
+          106.0,
+          71.0,
+          87.0,
+          35.0
+        ],
+        "model": [
+          119.0,
+          79.0,
+          96.0,
+          40.0
+        ],
+        "digitization": {
+          "valid_columns": 226,
+          "held_columns": [
+            1,
+            4
+          ],
+          "units_per_pixel": 0.8320889812845937,
+          "extracted": [
+            116.09047204642101,
+            75.55903201251111,
+            92.63175248571451,
+            40.5314400339099
+          ],
+          "minus_model": [
+            -2.909527953578987,
+            -3.4409679874888894,
+            -3.3682475142854855,
+            0.5314400339099024
+          ],
+          "journal": [
+            116.02490806684295,
+            75.83432835793867,
+            92.56621027460386,
+            40.19057970890428
+          ],
+          "raster_rmse": 0.4638893195832194
+        },
+        "site": [
+          "P",
+          87,
+          0.5
+        ]
+      }
+    },
+    "effects": {
+      "100": [
+        1.5,
+        4.0,
+        2.3,
+        1.4,
+        2.3,
+        0.09
+      ],
+      "010": [
+        0.4,
+        4.0,
+        2.0,
+        1.5,
+        2.0,
+        0.09
+      ],
+      "001": [
+        1.3,
+        11.3,
+        6.3,
+        4.4,
+        2.1,
+        0.07
+      ],
+      "111": [
+        2.5,
+        11.1,
+        6.8,
+        4.8,
+        3.7,
+        0.11
+      ]
+    }
+  },
+  "study": {
+    "executable": "ef4af4ccf3dbb0ea1fbaef7369ce635ea6af1d77701b76c27e77859e983b60d1",
+    "pdf": "510a13c4087a736100a8dec2367c5cc17923a09082d5613f990c416707976feb",
+    "journal": "b596ad7a84dcdc9e4bf2af5dd56748aeb255fda1716ad327f40b131733b56960",
+    "input": {
+      "axis.csv": "787536fe33e0072e9fee26c0072d430e5b3202b89a53de836fb0db0e54d88cc0",
+      "elastance.csv": "bb5cd32c3f9e6129fa518bd6bf6b63bca28e8f030a363097efeb281fc4a79cf5",
+      "panels.csv": "0a2570c26513f7212a8691490dcf0167c89534a8211bb4bedf60017600614eee",
+      "table2.csv": "ea5804e290cfc950312aadfd27eea9d2509c9ad0e127fd6887b9b27d4914ab92"
+    },
+    "cases": {
+      "bounds-base": {
+        "drive": "bounds",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "dx": 0.01,
+        "steps": 800
+      },
+      "bounds-time": {
+        "drive": "bounds",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "dx": 0.01,
+        "steps": 1600
+      },
+      "bounds-space": {
+        "drive": "bounds",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "dx": 0.005,
+        "steps": 800
+      },
+      "bounds-half": {
+        "drive": "bounds",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "dx": 0.005,
+        "steps": 1600
+      },
+      "bounds-fine": {
+        "drive": "bounds",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "dx": 0.0025,
+        "steps": 3200
+      },
+      "bounds-base-000": {
+        "drive": "bounds",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "dx": 0.01,
+        "steps": 800,
+        "physics": "000"
+      },
+      "bounds-half-000": {
+        "drive": "bounds",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "dx": 0.005,
+        "steps": 1600,
+        "physics": "000"
+      },
+      "bounds-base-100": {
+        "drive": "bounds",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "dx": 0.01,
+        "steps": 800,
+        "physics": "100"
+      },
+      "bounds-half-100": {
+        "drive": "bounds",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "dx": 0.005,
+        "steps": 1600,
+        "physics": "100"
+      },
+      "bounds-base-010": {
+        "drive": "bounds",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "dx": 0.01,
+        "steps": 800,
+        "physics": "010"
+      },
+      "bounds-half-010": {
+        "drive": "bounds",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "dx": 0.005,
+        "steps": 1600,
+        "physics": "010"
+      },
+      "bounds-base-001": {
+        "drive": "bounds",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "dx": 0.01,
+        "steps": 800,
+        "physics": "001"
+      },
+      "bounds-half-001": {
+        "drive": "bounds",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "dx": 0.005,
+        "steps": 1600,
+        "physics": "001"
+      },
+      "bounds-head": {
+        "drive": "bounds",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "junction": "total_head"
+      },
+      "bounds-midpoint": {
+        "drive": "bounds",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "split": "midpoint"
+      },
+      "bounds-distal": {
+        "drive": "bounds",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "split": "distal"
+      },
+      "bounds-no_csf": {
+        "drive": "bounds",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "csf": 0.0
+      },
+      "bounds-zero": {
+        "drive": "bounds",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "initial": 0.0
+      },
+      "bounds-linear": {
+        "drive": "bounds",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "history": "linear"
+      },
+      "bounds-normalized": {
+        "drive": "bounds",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "stiffness": "normalized"
+      },
+      "bounds-relaxed": {
+        "drive": "bounds",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "stiffness": "relaxed"
+      },
+      "bounds-coronary_R": {
+        "drive": "bounds",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "compression": [
+          0.25,
+          0.25,
+          1.0,
+          false
+        ]
+      },
+      "bounds-coronary_Z": {
+        "drive": "bounds",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "compression": [
+          0.25,
+          0.25,
+          1.0,
+          true
+        ]
+      },
+      "axis-base": {
+        "drive": "axis",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "dx": 0.01,
+        "steps": 800
+      },
+      "axis-time": {
+        "drive": "axis",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "dx": 0.01,
+        "steps": 1600
+      },
+      "axis-space": {
+        "drive": "axis",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "dx": 0.005,
+        "steps": 800
+      },
+      "axis-half": {
+        "drive": "axis",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "dx": 0.005,
+        "steps": 1600
+      },
+      "axis-fine": {
+        "drive": "axis",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "dx": 0.0025,
+        "steps": 3200
+      },
+      "axis-base-000": {
+        "drive": "axis",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "dx": 0.01,
+        "steps": 800,
+        "physics": "000"
+      },
+      "axis-half-000": {
+        "drive": "axis",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "dx": 0.005,
+        "steps": 1600,
+        "physics": "000"
+      },
+      "axis-base-100": {
+        "drive": "axis",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "dx": 0.01,
+        "steps": 800,
+        "physics": "100"
+      },
+      "axis-half-100": {
+        "drive": "axis",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "dx": 0.005,
+        "steps": 1600,
+        "physics": "100"
+      },
+      "axis-base-010": {
+        "drive": "axis",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "dx": 0.01,
+        "steps": 800,
+        "physics": "010"
+      },
+      "axis-half-010": {
+        "drive": "axis",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "dx": 0.005,
+        "steps": 1600,
+        "physics": "010"
+      },
+      "axis-base-001": {
+        "drive": "axis",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "dx": 0.01,
+        "steps": 800,
+        "physics": "001"
+      },
+      "axis-half-001": {
+        "drive": "axis",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "dx": 0.005,
+        "steps": 1600,
+        "physics": "001"
+      },
+      "axis-head": {
+        "drive": "axis",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "junction": "total_head"
+      },
+      "axis-midpoint": {
+        "drive": "axis",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "split": "midpoint"
+      },
+      "axis-distal": {
+        "drive": "axis",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "split": "distal"
+      },
+      "axis-no_csf": {
+        "drive": "axis",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "csf": 0.0
+      },
+      "axis-zero": {
+        "drive": "axis",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "initial": 0.0
+      },
+      "axis-linear": {
+        "drive": "axis",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "history": "linear"
+      },
+      "axis-normalized": {
+        "drive": "axis",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "stiffness": "normalized"
+      },
+      "axis-relaxed": {
+        "drive": "axis",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "stiffness": "relaxed"
+      },
+      "axis-coronary_R": {
+        "drive": "axis",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "compression": [
+          0.25,
+          0.25,
+          1.0,
+          false
+        ]
+      },
+      "axis-coronary_Z": {
+        "drive": "axis",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "compression": [
+          0.25,
+          0.25,
+          1.0,
+          true
+        ]
+      },
+      "figure4-base": {
+        "drive": "figure4",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "dx": 0.01,
+        "steps": 800
+      },
+      "figure4-time": {
+        "drive": "figure4",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "dx": 0.01,
+        "steps": 1600
+      },
+      "figure4-space": {
+        "drive": "figure4",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "dx": 0.005,
+        "steps": 800
+      },
+      "figure4-half": {
+        "drive": "figure4",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "dx": 0.005,
+        "steps": 1600
+      },
+      "figure4-fine": {
+        "drive": "figure4",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "dx": 0.0025,
+        "steps": 3200
+      },
+      "figure4-base-000": {
+        "drive": "figure4",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "dx": 0.01,
+        "steps": 800,
+        "physics": "000"
+      },
+      "figure4-half-000": {
+        "drive": "figure4",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "dx": 0.005,
+        "steps": 1600,
+        "physics": "000"
+      },
+      "figure4-base-100": {
+        "drive": "figure4",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "dx": 0.01,
+        "steps": 800,
+        "physics": "100"
+      },
+      "figure4-half-100": {
+        "drive": "figure4",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "dx": 0.005,
+        "steps": 1600,
+        "physics": "100"
+      },
+      "figure4-base-010": {
+        "drive": "figure4",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "dx": 0.01,
+        "steps": 800,
+        "physics": "010"
+      },
+      "figure4-half-010": {
+        "drive": "figure4",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "dx": 0.005,
+        "steps": 1600,
+        "physics": "010"
+      },
+      "figure4-base-001": {
+        "drive": "figure4",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "dx": 0.01,
+        "steps": 800,
+        "physics": "001"
+      },
+      "figure4-half-001": {
+        "drive": "figure4",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "dx": 0.005,
+        "steps": 1600,
+        "physics": "001"
+      },
+      "figure4-head": {
+        "drive": "figure4",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "junction": "total_head"
+      },
+      "figure4-midpoint": {
+        "drive": "figure4",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "split": "midpoint"
+      },
+      "figure4-distal": {
+        "drive": "figure4",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "split": "distal"
+      },
+      "figure4-no_csf": {
+        "drive": "figure4",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "csf": 0.0
+      },
+      "figure4-zero": {
+        "drive": "figure4",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "initial": 0.0
+      },
+      "figure4-linear": {
+        "drive": "figure4",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "history": "linear"
+      },
+      "figure4-normalized": {
+        "drive": "figure4",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "stiffness": "normalized"
+      },
+      "figure4-relaxed": {
+        "drive": "figure4",
+        "tolerance": 1e-05,
+        "cycles": 60,
+        "stiffness": "relaxed"
+      },
+      "minus_pixel": {
+        "drive": "minus_pixel",
+        "tolerance": 1e-05,
+        "cycles": 60
+      },
+      "plus_pixel": {
+        "drive": "plus_pixel",
+        "tolerance": 1e-05,
+        "cycles": 60
+      }
+    }
+  },
+  "run_count": 69,
+  "cycles": 1332,
+  "steps": 1488000,
+  "raw_sha256": {
+    "bounds-base": {
+      "case.json": "7d756ad887c79dfcec74d26ec4dbdf3a9cb5778808519bb9bace32db0f9d3b45",
+      "results/cycles.csv": "c7605a62f4b2b4e7dd75b3727d3c5b002625838abd3ec24c75af795472799f5a",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "392c4f758e98261513cb4b2ac2e99486113e1e7e192bed72fcb119304f86ca36",
+      "results/capacitors.csv": "65df53d9e9c9c4ad3d89bfdd556c3776602aff544da69ab9988958d4eaca7781",
+      "results/ledger.csv": "af00a69bf773f207b74c04d83d7f296fb5d8ab14ddd384e8ae3eef23a44c2d61",
+      "results/segments.csv": "597c5174fa44b3c6d654f31b23f01cc1ac56753c61001ea003fbd038588c7301"
+    },
+    "bounds-time": {
+      "case.json": "ad97c7b3153b97e36c9f6ff7e259470bb69cca0d42c4b75430fe8df0bee96df0",
+      "results/cycles.csv": "222f8bd380de6b3a2dfcbca538ba9e2625729e1035b5ccde5a83f96dd03b1df6",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "7b0a08c2bfb1a1766e423e16a3d571d933f9f80de8531ee1e351b9dd3d4313c1",
+      "results/capacitors.csv": "95aa4b0f2e3c703918718ea096e32de8cb5ba341b03337aa97052c00b745d95d",
+      "results/ledger.csv": "e3b72b3b94d418d213146c3b7addcee06445a6b3995b950057e5ee04d3001d83",
+      "results/segments.csv": "bd6b0deb6c157d4483e8835184222dc6e9f90bef745f0414630ac55416971f01"
+    },
+    "bounds-space": {
+      "case.json": "a65d47a8b88e4ffcaa34892ab8ff585f7e01942c02c4d5babfd26e5593085afe",
+      "results/cycles.csv": "82ea83f1d367e22b26988de0ec2c1a17f254a6070902b842e03d38dc2e37e27e",
+      "results/stations.csv": "2a8cafd657bcb61caf1fb8ee66b115acdf5019685970d3007a75ec6949cdf3f4",
+      "results/waveforms.csv": "dbc62062a3f7c1773b6038b052975a28cf0a08852559db53b0fa0886250dd93d",
+      "results/capacitors.csv": "502534a743260ca41458f302af04b85dea73f507f074dcd066857df74cb47b1d",
+      "results/ledger.csv": "4854c47229b272d09df5a25cfb9ef2257f65c05fe87d9f77db0cc100a39d872b",
+      "results/segments.csv": "fad257db900a6818ccf0a690553132fa90a5e65d458c13be837fe6f0463d414c"
+    },
+    "bounds-half": {
+      "case.json": "fc63386da92fb0cd06387bf3340db3c48a94fbc56a71cbb4d7d5d20ce396c6c0",
+      "results/cycles.csv": "3e0384b4e334b2c3c559c77425c7071bdea155d8a649f85c67f1dbf642934d6d",
+      "results/stations.csv": "2a8cafd657bcb61caf1fb8ee66b115acdf5019685970d3007a75ec6949cdf3f4",
+      "results/waveforms.csv": "cb7e2eb306a9ab7e03df99aff00c32f18aa75003ff6ac3dc053e320163998dc3",
+      "results/capacitors.csv": "5a9d37b302ab953b0907a1aea70258ca24951980e4f05092dcd8374140ca28b1",
+      "results/ledger.csv": "4a87d1ca7b637789e0ff53bd267f76b36e3e8106b9b7dc0b6a56711520dd426a",
+      "results/segments.csv": "73d8c533fd9d5cbe63b3d4c478d9588b3501238ea7902fbdc6eed1a3c7e42989"
+    },
+    "bounds-fine": {
+      "case.json": "9c8247608d1d6f9d9f3b3c7b1d385342eeaac9051f278b950ede25721c095c88",
+      "results/cycles.csv": "5c29d2f6d077cc2019257da32c175464de36634c020731f81611a911a59bb59a",
+      "results/stations.csv": "6ae3cf39a5185611c62123fbe29c7a2826d13b29f0e70b67342fd3c5d394c446",
+      "results/waveforms.csv": "9b63aa9eb66085fd91a2b0be94f167dcf5d9a5a3d4c721331c756e0ca609a0c2",
+      "results/capacitors.csv": "fb1b4b190a6914384c9c9334cea0b43a54f62a76c86d29f137befdb772fd9acf",
+      "results/ledger.csv": "d0c120bcf53c28fcee0436e7ca4d2ecd942d8e638ec8176dc70e5f1fb5b95f7e",
+      "results/segments.csv": "ec9bedec29631792d8e858aa5cf1f623217a6bd14919e2e827fe4f70b7e48c11"
+    },
+    "bounds-base-000": {
+      "case.json": "192e7aacbd7e7ae71051ccfbddc590134d0eb8a4ac5e37e625875a1c53cde83a",
+      "results/cycles.csv": "34ef5217ebf8c7a8d49b54e2d3bb30a34cc907914acce4f09cca6eec5241c17a",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "332cc227bf97a64e374a2fd0dc24026ccd54a59ec5910e47aacf322b6f8a05a6",
+      "results/capacitors.csv": "22d4424715fae06f1ba1e91d8a3b97ba0570dda77c6bf76ff86d8fa98fb4ce82",
+      "results/ledger.csv": "4c4bbf79f9e0d2b58f8ee31be2facbf77d6064a385b2f339939e869e9d32e0df",
+      "results/segments.csv": "2930b5936718a90520dec05bd698cad651ed9abdde94aec6930fb6cee65b20fa"
+    },
+    "bounds-half-000": {
+      "case.json": "bc0c3bab5e7201bbbafdf7df756086dd9898ee261192d7e9a38c214de95ace66",
+      "results/cycles.csv": "cc5040692f7b3add9746e44972a90d5ffb398cfae825a3802e9f8ded2131d484",
+      "results/stations.csv": "2a8cafd657bcb61caf1fb8ee66b115acdf5019685970d3007a75ec6949cdf3f4",
+      "results/waveforms.csv": "82f58380eaa04a23db40dc62a79a241fc82d30881ad72aab747aeee917e00b6b",
+      "results/capacitors.csv": "f6bcc0aef9857e24eae94416068bfeb5dbdf778f970efc244d9f862d8b541431",
+      "results/ledger.csv": "7973e76369abf0bcf3cf551d5c4cbdfb283b3b004b7a0672bfa72cb3d41a0628",
+      "results/segments.csv": "07f72f3abcf6c80ce28abaa9b0e4c23ee6d520d24977f887b8c66ff97690a08a"
+    },
+    "bounds-base-100": {
+      "case.json": "4f6727837c8f62f05ae8d3c6c3077b25ec8aa5913beb1164ae597e62ddee2532",
+      "results/cycles.csv": "15239db6ee230b40619295afc8b42e891e342984145103e536d2a66fefdc754f",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "6d886071fe5f3b42aa9a517051369d8f7355c21746eec5161e8dca561cc1e864",
+      "results/capacitors.csv": "350a9f71e7c83497a0e97a95c3c8141397680e55f896cef62d03a25c7eaf3d6b",
+      "results/ledger.csv": "5e23a8a26c3e9e01a1ec41fb164a64a1655d3a6baaef5ef18f5e9afcdcc59c93",
+      "results/segments.csv": "986ffb4ef4518fc3b842bd8d7d728beeda686ab6d2224fb2fc56b9893236ce4d"
+    },
+    "bounds-half-100": {
+      "case.json": "3a9c2e096a7bf45c1a1f9149ce5ae2abdfaed5ab3e9a6af76c0d6f53ad8dfaee",
+      "results/cycles.csv": "5ab8c2420d2a50fb81be34eb5f9a86d9e213cf3229c77775b3a93d2417259287",
+      "results/stations.csv": "2a8cafd657bcb61caf1fb8ee66b115acdf5019685970d3007a75ec6949cdf3f4",
+      "results/waveforms.csv": "3f26c38f4f3e02b111f7b779b4d49ad9ef2d0f1613acaa3f7ea0ab3e83f4f413",
+      "results/capacitors.csv": "87730427a37500a288639aa275c982a137b59dcb72cdad3585ab7065e45664fa",
+      "results/ledger.csv": "7886aec7c976563cd013738317f7064adc94583fcc0af2a08514174ad27e852e",
+      "results/segments.csv": "613e3fd23cce41dfa096b7ad6f6588c8624b009506ba07d8bf9215530b981b5b"
+    },
+    "bounds-base-010": {
+      "case.json": "9e8c5166c6a29e6834872f3606a812888171afa5896f321e63141f935e9e7a93",
+      "results/cycles.csv": "d5ad91e56d02e00a3dc2cfe4630cfb17a40b7c019f28ffe4e4534ac3d76e404d",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "940a9bdd321fcbc078d8b743f314ea225abfae40d7294abe3212bf0d5db04b44",
+      "results/capacitors.csv": "3a60f9dacf7efd907f50e84e36e0ad6d10f1943f9a089de50f8bc14e1ab3fa4c",
+      "results/ledger.csv": "d7147a076bbad01ab078577cc9b3fe737b58653432396b959a24e1cef1b6fa30",
+      "results/segments.csv": "f6b20842c4806b1e99ea5e05eb8bb3b817185b5d87d97e4fa17d7d8e2f4e30ce"
+    },
+    "bounds-half-010": {
+      "case.json": "3988948c853d15ec1ad2eed509e2fe0d8c32d8d0f77b6012b72e6c433d463f6b",
+      "results/cycles.csv": "dd1e4a2f8ed5bc02782a0fae0d3f11702c356e1fd837ce38b05bc1da73a8acca",
+      "results/stations.csv": "2a8cafd657bcb61caf1fb8ee66b115acdf5019685970d3007a75ec6949cdf3f4",
+      "results/waveforms.csv": "3ed0df6865c65b3132f006f0d1e272ef4c4bcfdbdb9171b799ebd06fa0a8eb82",
+      "results/capacitors.csv": "5fdc8a1e0798a33034429af92de14905ad7fb23037fbcf13f6e2b2a0e606e99d",
+      "results/ledger.csv": "894985113c0e8d8267f3742e0bb937a6a91660af050c875f6964cdfe177a0856",
+      "results/segments.csv": "101d32230b325fe5557c93e76ee7430f3bbab3f0c2ff93be8b40eadf24409a0d"
+    },
+    "bounds-base-001": {
+      "case.json": "c86da14dc5f5b3192a6af5e31714423620b7dcac435b6cd46b3ecc6a57fa4dd1",
+      "results/cycles.csv": "7afab58ba948108528f7704dd3b6b282cf9524cf7a5de0e931efe6358c7c3e05",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "d97d9a097e88a17a1943a8507c4a6008ff1f944795894b60f362147dad0048cf",
+      "results/capacitors.csv": "1bd8182fb2600c5125ae659df69f326ea2043c8b135ae7f6190020feb895a9f1",
+      "results/ledger.csv": "f2c971be36b4dfb0ab8aa1d3c41494a1b8b715abdf1cde02c3cd566390350430",
+      "results/segments.csv": "e32da7e2a9ba2c02e4c9fdfa1e9ddb731062e9e6e6bf5661e3e7a384c58a322e"
+    },
+    "bounds-half-001": {
+      "case.json": "abc9f80f61896ec84b7e5f9e03c96611867346b8b80d4783234de274daff73e8",
+      "results/cycles.csv": "62a4d652274d091d5631e73265a5abeab820cae09dd0acc6773bc7b839dfa2b0",
+      "results/stations.csv": "2a8cafd657bcb61caf1fb8ee66b115acdf5019685970d3007a75ec6949cdf3f4",
+      "results/waveforms.csv": "fa8a3aa93b6c8eb5589e254b5f9a5fdd3b30e76752dc2669190d9d482ae7068c",
+      "results/capacitors.csv": "02623e440cf01c8d3a47d9935b48701274ba6f42ee9790cb543088eaaa0fdfac",
+      "results/ledger.csv": "897d107bda3f83b7b83eac86e5702845e1e6c8f135603c9f3acb7f2af188ae74",
+      "results/segments.csv": "6df8d86dc6958da3743c44c8ceb57aea690c379849dcef3c7c2cfdc4a6b2f505"
+    },
+    "bounds-head": {
+      "case.json": "3ab1093297edaad879c0e9bf9f6b05748110b121ec1e7632f6e3e002ed973fe7",
+      "results/cycles.csv": "161b56c923e28e04cdac78c6e5d26282cd43b311808b5925ec04a764ea738c7f",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "51d129e2ff9c7cff34ac25c4de772947ab226b080ce5fe93ce5d7fefdf05724b",
+      "results/capacitors.csv": "24663f072adcb8ba271a386e0fe69e113f0fbabe167c4375568ebee0d3f97b91",
+      "results/ledger.csv": "948939836c6fe049e6b7f4b08b459e8213c4be6151e5170705dc460f32f0cc77",
+      "results/segments.csv": "058d74d071b20ec8ee8b768788e2e9984dda4d70dbfd4e1b2e6a3023f4c396d0"
+    },
+    "bounds-midpoint": {
+      "case.json": "34114a0a3371199706c590667ae8cdb938973e6c8d21997e994733964e83a7df",
+      "results/cycles.csv": "625c253d61199670ef0d0464bed56a1af0618463425c96d9ae1c6ad28e4f2be2",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "9f9b6dbd33854ab68888d352489625ab867bd41b210b87c90ab4da7cae5701bb",
+      "results/capacitors.csv": "0f3bf0f612b47e7cb54451c86696fe007f186ef7ba32cd534fc16f6931f80c53",
+      "results/ledger.csv": "97ca7c6ac3db68f554cbd5d8ea42c7bf309990146d89b038f5a4caeaae6f8712",
+      "results/segments.csv": "fe8e073fc62ebc7762d00f56c367d109ed7afc1ca2141f5bf2b2a016930c108b"
+    },
+    "bounds-distal": {
+      "case.json": "2112a725d03a9e1070c76f935bb2598f8104b732587710a212b761c6b831c4ae",
+      "results/cycles.csv": "ea20a8bde9ed678d06366c453f9e8e6c3642d8cd603d397e58a86c18ec63bb7c",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "e069ddce12a2270b239c7305024d62f301cb3e537525fbb8b72f3fba812921c5",
+      "results/capacitors.csv": "409404bf17b4eddd4c2aff6af04f852d36447a8499fdc5dda2719d638ac1bf21",
+      "results/ledger.csv": "414a24bfd49b8009dbc47b2aa5d901dbea027f2dc492605f692c3a38107b226f",
+      "results/segments.csv": "106081de18fd95a067facc77cdfb425eb5574e68f593fe8245d1454e4a9a140c"
+    },
+    "bounds-no_csf": {
+      "case.json": "be4bee7ebdb67e2c66233472385821de9c0a0f8890dc2d20c2bde34d7ed37885",
+      "results/cycles.csv": "cd4e780f82482e87c9a5afa682f43c03435b47b0b1e3d5c9aadb448ace303e25",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "8179d539fcf43cf430a35dddf52923c873fbcb259153813a5c8ba9ef3bd2fd0e",
+      "results/capacitors.csv": "c105d535e03afce44c3d8e8794447051930f7043d9ac25e95b0ce06a3c6e83ed",
+      "results/ledger.csv": "8a9d7a229a4aa4f03cc986ed9a6d9b371b4a4dc8f3c71715f293b9ffe76a65c4",
+      "results/segments.csv": "c9932377fe295062c91d1dd0be19da4c37c36a6b01796c0542a6ed7511a8646b"
+    },
+    "bounds-zero": {
+      "case.json": "efe229399ebef4d18ef539a56fdedfb11e4a7a9d7d363bdee32dce00ee68d1d4",
+      "results/cycles.csv": "2277e86500f987f199e8706b22130b7d7d95e3d47260011dbf78e3274e92c0b3",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "10d3bf75ffefa4c3e36b7b0f1b586b6d15327b6233953cf5b55bc58ac3152e2a",
+      "results/capacitors.csv": "688ba4ae2b8ef7df409c268e408ca315a074327739e25f4cb62e32d4f2631b52",
+      "results/ledger.csv": "f7bf0c013d89e18d5b589b30d9e948de029302270f7ae850020d02ee81f90bf2",
+      "results/segments.csv": "45c3709150f84351d074e5239a770f8d331c04074f91500a77e24d994d512b01"
+    },
+    "bounds-linear": {
+      "case.json": "dbe41e8c898e09c135f7987ca700d2cc4ee4d5a40213e9e98c0d734819391ee9",
+      "results/cycles.csv": "2e205977b3647e7cfd7538d98e1942b3904540c0b1af9dcbac6205dfc4fb9c1b",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "e28d7fef61e17e4817f7eb01dea033fbaa4b348069df9284803cf34fcacdced1",
+      "results/capacitors.csv": "00b6b51f33980c4b3f7aaaad9856bbf46e823b49a85f01f073ace82494106e01",
+      "results/ledger.csv": "1c3ad4f239e2f2cba3b33bfe8e0c0cd2f5da0975c46de2f7b1d62ccd26590f2a",
+      "results/segments.csv": "0df0fc7bb9203e6a80ed22b6badb400388b55f87e40bb70ec4a8bb6445fb19e8"
+    },
+    "bounds-normalized": {
+      "case.json": "a44d8ce9a1d51ae38382a0cc488aa6e811e49d91c7b71bd2705d1a3377f0da3d",
+      "results/cycles.csv": "08a2d91e735c4031edfb236bde77c6ff4c7622b08cb7c57494133c8ecca76968",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "22850a8ec09ce37b6d0c979f6e2c435c62742d90b1c08c0d13f3238bf5183792",
+      "results/capacitors.csv": "e70b8a405bb2da833258664b33f6d638977e905e7efa5b0144841d69991df955",
+      "results/ledger.csv": "80b9a9556df9d99984d27f53ac1365a5421bafbd42412b775d90f03c22c9aaaf",
+      "results/segments.csv": "82e59292d6bc875a19735c9afe23a0eaeee75a4bfdfd16ba8ad97ced0bb8180c"
+    },
+    "bounds-relaxed": {
+      "case.json": "9939b940d8696e08fb9a3221d2ef4e2f2db457781a0bf750f60e55c7bad88abd",
+      "results/cycles.csv": "3e08520aaa93ff8d79a9ee3b79273d1c4ebae4c5218b87ab2c846801c199e069",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "da332aa450cf9650d296db4a4d04358c003c8656f38ea7fea6106442f28862e2",
+      "results/capacitors.csv": "3c23c179610fdc9c2dbdcfb84cc73b5310165fbb9e52de9c6eb0234625b9bdce",
+      "results/ledger.csv": "2ecdc98872647e12f7153b84d41f466bb7073418ec292986745dc171c48f0fbb",
+      "results/segments.csv": "d475b87adea9e90601d06000b9fcd80b3aa81d7ced85160329a8b990dd81ef88"
+    },
+    "bounds-coronary_R": {
+      "case.json": "e4019c6b23f03f20154b1a7bc9ba3cd5b1bb94cdeb3e266096eb3ad46ae6186d",
+      "results/cycles.csv": "3e3c3149943ab65aa68a1f8f2890ca1081e3ebc2d19e57371d279a8e418e32d5",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "19ab344b47716cd6539b75e5da64f0fab8de3fce74d44733fab7903d2759c916",
+      "results/capacitors.csv": "b7ed3dd0e4a0c757ee932144782096c26b54cb2c8e52139e1179f2543a82c0ab",
+      "results/ledger.csv": "e4eabdbbfa8fc049de0874b621731f78b0fd06a700f13df5c6ed740759b8bc6a",
+      "results/segments.csv": "a5a4884c9888d75cf09f3029738b91c74aad8245d90d393cca77696338de20d6"
+    },
+    "bounds-coronary_Z": {
+      "case.json": "4768d5f83e4d98afe331ea5abfc03bf0afc8c86db89851e8d56bccb59ae90d7a",
+      "results/cycles.csv": "7e622c2f965b3181eda9f39571896d5afb1a4b3286806fd27f542679c53ac770",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "cfeb8bc034c2b863049b756920aaba9393e35fa3817199acfee087a1c204da6b",
+      "results/capacitors.csv": "f1de0dc9bd3349da0d3649f50a0eb0ec60e56b95ef34e30bda2bcbd1acf6c6b7",
+      "results/ledger.csv": "ec5cc300acaae1bb80cdf764f404bf85e8bb74d20da39f0658c5ae6883362115",
+      "results/segments.csv": "c6ba939bd62e16db2fae166e298b0f18426b3abb8b76950dd3b63ea664cd5877"
+    },
+    "axis-base": {
+      "case.json": "b4682217fd832779d508885e1baa9b8a430b718d0d545391cec7da9a4b28990b",
+      "results/cycles.csv": "f678be2d9254355b67672fec229732db25101cdbeac575bd8d5e3bded21f6cb3",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "9434995f4b0512858079a3441f7854cf21bd5d3bb7d6f727ecbeef2bb2ca4438",
+      "results/capacitors.csv": "663970d5a8b00a7b732e3dd9d339cad703f628533dd3f7407126f08916233ce9",
+      "results/ledger.csv": "890526d85737d3b44f0420ba5807c3e10500fd07ce00e6e828d9fa73b5be50ad",
+      "results/segments.csv": "310d7310261e4252cf501f0edcd6f22e308e9affc12a9b142e832761418798ec"
+    },
+    "axis-time": {
+      "case.json": "20d29df345ffb9490c08aadc1e70ccd3792fe31ca2ffdec494fb87c94c3f1bc9",
+      "results/cycles.csv": "6766a5ccca67baf8be0707b6b51bdea6cbcd367a139e2c5460a200fb53f2e8cd",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "8a241af19e6b2f728b6c5911374fb67f32739447e058321f8f7d71a16d539beb",
+      "results/capacitors.csv": "1576a3041cb73bbd43c31f27af9afecfa00631fc99984d35625901dafc881e5c",
+      "results/ledger.csv": "cef86b912613eb4c2c2655018e7f3baf69dee0481364b9041295c4ceaf1e7cae",
+      "results/segments.csv": "1ed7904271b02efd4021087fb162d3f5112bad980924808a6c7c3c9ca6f920f8"
+    },
+    "axis-space": {
+      "case.json": "665e35e753a80ea9c4259c7ae69c780315d08dc284271df4ed1b05fa9b03c1fe",
+      "results/cycles.csv": "1d9329e3df16680fc2932743fba90f52849cf0b0728e17cfd998c7a265f4718d",
+      "results/stations.csv": "2a8cafd657bcb61caf1fb8ee66b115acdf5019685970d3007a75ec6949cdf3f4",
+      "results/waveforms.csv": "bbb1667ef5161d8ca755b2bd0f6d93f0a9de3c7ef421dc9ae3f5dae88fa8b637",
+      "results/capacitors.csv": "6c5184eb12db4bb3d2daff4cdd9910b235d06b21ea0b7509cdbea30a71c55cfb",
+      "results/ledger.csv": "16aa265cf34823e4dc62995cdec4a59a4f4f63ce69481d5dcbe93909c4fc3f6b",
+      "results/segments.csv": "adfdc933f82c79699a2aac6d5160b2f55c9881ea74003cc6cc61a54423368ace"
+    },
+    "axis-half": {
+      "case.json": "88d85244255c56e19dceb625311b8227a79fe2a21981f9a382c20900a1db8468",
+      "results/cycles.csv": "1a91e2ce32e0780bad78c36d00fcf3f1045cd29cc46246e47e0b04fb44b4cfa5",
+      "results/stations.csv": "2a8cafd657bcb61caf1fb8ee66b115acdf5019685970d3007a75ec6949cdf3f4",
+      "results/waveforms.csv": "2f54b2fd5cff667bdf61a165ff28ec9a558e080b0af7dbb71075c394576ecf5c",
+      "results/capacitors.csv": "f1e7c569cc934a6f951b5639da88804d43f5bc36524ea68a6e99d0b408438407",
+      "results/ledger.csv": "6b57cde3c982e33e3afff7e71f76d140892f2308e03f2cc83c26e2b392edfecc",
+      "results/segments.csv": "b2160b236b68c14206f698bb816a12d4f4ec56ad38099573754b4612b6ab493b"
+    },
+    "axis-fine": {
+      "case.json": "f2ff514d06ce27f93740e71c3ca10ccdb374e5f715ce52f1799fe2a691616cbe",
+      "results/cycles.csv": "93a7da8db451245c58ae2056ea71e549ed532a50c71833c296f52d80b8ac5030",
+      "results/stations.csv": "6ae3cf39a5185611c62123fbe29c7a2826d13b29f0e70b67342fd3c5d394c446",
+      "results/waveforms.csv": "ca50feae4c8cd1cf5d7a29082f731b3a85de2bd3b07e5fc94d54354de7c6a93b",
+      "results/capacitors.csv": "e22d0126e16860e070c8e55cf58eeca507076b8ef71389e94dff957c3bd68dfa",
+      "results/ledger.csv": "8004acb560bffaa7b76c2ae8a67b5fa64f8de66beecc5c226715d67a67f5a3cf",
+      "results/segments.csv": "508a09497a61219f4e2513d2f9d8cde19ddcbc9437277af7c9a727975167d3e0"
+    },
+    "axis-base-000": {
+      "case.json": "a5b771cd5fd7d8e558e5a48673f676ebf35809816522268fe8dcbe47b7545a0d",
+      "results/cycles.csv": "546201b295b0a28eead359cfd99747e686e7ba8da5ebf25f3907a2cdee34e2cf",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "d14afc6650e916e90e1fbcc946ea23fc3e5e06c4464a63a985f07822c755dd76",
+      "results/capacitors.csv": "2379d15205a8a0f01d0af6103a45ea78eb48c4b9565148c6e5373cde8699965b",
+      "results/ledger.csv": "c8b3615efcb4d8fc4c3282841290f79196dd7b0b46394c3d2c8afbd00dfebff1",
+      "results/segments.csv": "c77b455377e34ccdbe2e089f3db70a898a2ebe721e68c32954db08f7aba05885"
+    },
+    "axis-half-000": {
+      "case.json": "348f4a16ce0f71a18656f608295abd5ab170b094860a6d42ed7ae5f8a6e65f4b",
+      "results/cycles.csv": "ca20dbefe2226bb16dd6bc1f0d12ceaf7c6577d9081956994e8fcdf38fab7d11",
+      "results/stations.csv": "2a8cafd657bcb61caf1fb8ee66b115acdf5019685970d3007a75ec6949cdf3f4",
+      "results/waveforms.csv": "37b7cdec5bfcea291b6495f68daccc55db39682c73f0768bc85a87fa36e093e2",
+      "results/capacitors.csv": "a1956862ee7fb80041d86d5f7a649c1485c080fe63728a7abd2ee4eb1afbdba4",
+      "results/ledger.csv": "afc7333bceb88c3f78bdeaea108a318050f56023dc9dcc420a594ab57223e04f",
+      "results/segments.csv": "3ef85f8f2d492faa42374b2a56e005731bf2cd8c1cbacb1959aefc19b4ab2083"
+    },
+    "axis-base-100": {
+      "case.json": "f9de8b31b7c1deec2967b269c1b7e3c29db926e307a1268aa3768f53f31d6f1e",
+      "results/cycles.csv": "ee92347a528078ee8c31b7f9825bbd94a8d02c50da801a326f64cbce266c8087",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "6431330cab9dee6152a50862e9817a685cef8207747178a5858a91619a0f940f",
+      "results/capacitors.csv": "6153db490db89259da9d39385c59df3f66ad234f260f47044935b7dd06febfab",
+      "results/ledger.csv": "afe9547f566ea09995090afe53a77a7ae1c2de4d54b3dc2f7339216fbff192ea",
+      "results/segments.csv": "89e249a8cb4b06a10d32fbc7ad54406688b56a2d84358221505b8754d18f438e"
+    },
+    "axis-half-100": {
+      "case.json": "8f2e86803648669dd34f4369c131b8414af0bfe3a802e666667781c5216e15b7",
+      "results/cycles.csv": "3ab4f85ae7339fc1dbdc7659895351624d928715e4f6eac8161fc7712e80eb2e",
+      "results/stations.csv": "2a8cafd657bcb61caf1fb8ee66b115acdf5019685970d3007a75ec6949cdf3f4",
+      "results/waveforms.csv": "1fbff21bdf210d3b7f031b414e56b07b7e8a0b75ce4707f4bee330b07e4e7bbd",
+      "results/capacitors.csv": "0c40f1f19bd9a960b056d9c14cb8040168a45fb8bb29ff3d10f48cd43b2e47b2",
+      "results/ledger.csv": "b5c548e929c4d8fba21c24dd6c24e0aada5ac16c9f38889cbdcb0b1df0c95521",
+      "results/segments.csv": "f4ba839f5df0c8cf165aee36ad00a76200096aea9edf344bbca07b91cfe6b9b2"
+    },
+    "axis-base-010": {
+      "case.json": "8a337a45ac2a33d9d225f3b726e18b429ae9d97c3415142902bf09703889eb29",
+      "results/cycles.csv": "e9f5e267a6a9004fffb52998c0b687a54d801220ff14ef01a7ed7413b5e17a0b",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "13345667c9c84af8aeb62f84be94c377184eb282d5a05550da808bf17101ac02",
+      "results/capacitors.csv": "3968f3456f2334ee10da52b181885fbd1acef8c1c78def6d41cbdd087850f360",
+      "results/ledger.csv": "ba95557662b41cfda40db7ac572b06f46888ebc4cbcb8936fac816340ba074e0",
+      "results/segments.csv": "6e998aef46d2798775f139f7377da36ec5e8830e40ddf0a8981b7d345fe35fa7"
+    },
+    "axis-half-010": {
+      "case.json": "32f4b4267c611b0ce7c32972d747f3e5e35d0a1fe20997fd8b4a4e760f12c497",
+      "results/cycles.csv": "20c20bc64a1a0f71e388054ec75c66b45abcb76d08aa57aa20048e6c8daf252b",
+      "results/stations.csv": "2a8cafd657bcb61caf1fb8ee66b115acdf5019685970d3007a75ec6949cdf3f4",
+      "results/waveforms.csv": "369ee7ca2c8c2cd3e52046c26824b60d8012ef8689101cde7084dcbfdff8c192",
+      "results/capacitors.csv": "4af2ee318705fe6ad430f3de1a7746a7f4eabe2fb09784b4fb92f7efbc5a3141",
+      "results/ledger.csv": "eee5d66022ac1ef39eb5b406882e78571c49621a21f97fd6f0d87721f56c3cd5",
+      "results/segments.csv": "581b27c961251a977b07a56e50ab2c89af5b77bf2756ed135bf0795f517ce0cc"
+    },
+    "axis-base-001": {
+      "case.json": "bca5decf376cbe5b943fcae8821844ab68df1c16a140d2d1ccd3a359332610b8",
+      "results/cycles.csv": "c00c39a6cfe08200fb3390b38798cf63fcf06baffa0b077da02ee4031fa4c6f7",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "e39fb7b2ffa36feec8c7e41423a2f5b3efe9d230a83a5358717d1d698d381947",
+      "results/capacitors.csv": "a9be382afd8958edee2aa4b58d1bd9e39a1813601b49edc451af8ca4fb1b8902",
+      "results/ledger.csv": "d10845f63e2f32ca05d501b12b93fa20f3eb87af7fa7568b8c303dcff03e0215",
+      "results/segments.csv": "fd9ad7fe79393ba51209ab401d5396d51545100589edf2103e05c7e7f6e349ab"
+    },
+    "axis-half-001": {
+      "case.json": "32165020b4fbf89bf92a1e40209bdb04b7f94c301b84492b6efe79e5a60a58ae",
+      "results/cycles.csv": "c194fb1cd06f07ede8cd765b9f3dcb7baf7ed53d82a1a4ad25a08a1ade77db1a",
+      "results/stations.csv": "2a8cafd657bcb61caf1fb8ee66b115acdf5019685970d3007a75ec6949cdf3f4",
+      "results/waveforms.csv": "72ff92be8f691b180be00a4b771931a7294059f894f987b923ec2a4bcd3c4bed",
+      "results/capacitors.csv": "3a43c2b9127bc1162d54d678fefd19789068bc9997651d205bcc68e3f6430767",
+      "results/ledger.csv": "2a2ef4726e189e46f741faab1a4e6d7e2a22eb9fe064ce2b2fb3910732b52b1e",
+      "results/segments.csv": "24f2bf2b8ba23ec5e6d2627f01408c8afef318ef6d73524d7abd05d8837348df"
+    },
+    "axis-head": {
+      "case.json": "c83124c7df303468907fe619daa87f05bdfde449cdc661442f98fb4d2e788a58",
+      "results/cycles.csv": "a4fe35cf480d8052223a1332088de38f1c1aa229c950e9335e5f31124aebc346",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "aa0458eae5acb1d5266623a9b5e50f322fd7b9c04b260ae7fa26644f12628869",
+      "results/capacitors.csv": "568c4f1ca7a4a17f4820086c73dfad4112c5887b6a08575daa950b799b807635",
+      "results/ledger.csv": "5b48f8c47b2455c721447dd3ca886c3988c5818fae5aa38376e5c4f040dc27be",
+      "results/segments.csv": "c692dd16aaf9292e72921b2b2b9a19f6011a1555f52d145ac2ec5c419bdef000"
+    },
+    "axis-midpoint": {
+      "case.json": "1ec09007abbc54657283026f7992d9be9a4b8ee41d6b6c4da76e0e749736ed58",
+      "results/cycles.csv": "b19dad0c5f74fec223458a4b58d21acec346e8ac1a558208ab5f69eb654ca26e",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "f8159c715524c2a744b48263ada98e73633588b69431e2c36449e8df39b33c3c",
+      "results/capacitors.csv": "d49003f0399531c4ea98daf939c3a09e36a03dcb3eed8730f73c7e6dda7de3fb",
+      "results/ledger.csv": "2363b8f31f46b3bf21ac51ef5a8ed1e693704e8e9f49cfdbd3813f2cd4c72c9c",
+      "results/segments.csv": "2aeb8c0c8e71e15feff19681e6ce642d2fa5d7f122cae5a4a51fa06d1b4fa46b"
+    },
+    "axis-distal": {
+      "case.json": "e3cabd53fd95eec83e7b3aaeff5fbeaa15182a5785cf9047654e0b8468229e1c",
+      "results/cycles.csv": "25aa062f0949a8784e3e6d8e82d7d5fb12bc9ab492f41e6b9129a9402e303415",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "878e4def1ccebd41480c9a0a2540382e8c1e28a0648cc4a67b926e9cf72b0cf2",
+      "results/capacitors.csv": "d2b9a00a909ef5e62dd1f8aff723eb95586c221d064ce3d4cea2e7717f882acc",
+      "results/ledger.csv": "59898d830e4a952257dd14618adfdd54603b30a065fcba121b3d9803cbb51c19",
+      "results/segments.csv": "a1c21269150126d0163c61beb7cf815b25352fd83dd1392e218ed46a5bd55439"
+    },
+    "axis-no_csf": {
+      "case.json": "c73ffbf362d5452f4b8a9757d983ee8b5aa93c974565a3751a2d9f7927850dac",
+      "results/cycles.csv": "0a6e251a91ba9bb2f18ab393ba1b819e856e55536c29fcb289c8979ff349e17c",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "555ed2bfd269b9cb49ae64362527a5492a24812ea68cb1c5ddd70c545ffb4bf2",
+      "results/capacitors.csv": "3fa0e184aa0bb250b6b770c356bd8c05dfb39b50dbbe1c048f6c3eb1c9a36d63",
+      "results/ledger.csv": "f82532bf406df16a2f935ccc57253d315929e1430694fd02260eaff4bc5c1432",
+      "results/segments.csv": "78f4fa20d221250b71e135b9bcb24444c885acfa795e824b8f41e4879a664388"
+    },
+    "axis-zero": {
+      "case.json": "920f324be1f6cb0bd5fd6d13ed9adfde72e7ac88923320770fad5f4a907a1c1a",
+      "results/cycles.csv": "be7b0a1ca510b0b915088f50674ddeab0c57f39542ea11ad41b258628e5e2db3",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "682380bdab4e52ef87a3861f6ba150cbfca943e6b51a112a2ce0db4a8acc4838",
+      "results/capacitors.csv": "6a13b7e6133bbe483e935f314b7e736e58180df666f473212feccb5c29294166",
+      "results/ledger.csv": "349e24ce71106167c61e6311c4b93b04f1bedeb09271358dd99063329d0e7df5",
+      "results/segments.csv": "560bb5aa92b13a2faa25d6998cfda47d79c24ddce3c7a570fcb5575184ee0a93"
+    },
+    "axis-linear": {
+      "case.json": "4940b46b235aaaea1e471606a375be44554a42a51c22f60c8029501c1e164040",
+      "results/cycles.csv": "6d6a7483e3a076c43da3e19dcb3a2078938e8787f29f44c7c09fa5a07271f537",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "a509fb90d1d67b89b3f928b3189d89ec7a9335f4f14ecdfd41118f3107b41e18",
+      "results/capacitors.csv": "8829ef6605bfb662d166e39550f47198c6e89e732f22a9a3c22d1c47b03b2795",
+      "results/ledger.csv": "93bd4d69f14a135db6f0a5d4c6176d18aa9a8e4fc9ee897d6b904af20400c723",
+      "results/segments.csv": "a5e1c088908c9dd918deae317bb9119a7df4025e1c927f0b849f647f8629bb2a"
+    },
+    "axis-normalized": {
+      "case.json": "424b6bb6452908a0efd60135c63d5528d23543819f0e1afcc1f0febd0f6a068e",
+      "results/cycles.csv": "b7a15526cf1bab692fe39b217836714da1383084590daba87ee822a5bc7241cd",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "721acaebed256dee79d0c9f656512537716ee5dba6bb638f1624d9ec828380d9",
+      "results/capacitors.csv": "76764a1ba3474af44ef6442b9377b820cd8e60b89b3e72d182bd6292d2c21e1d",
+      "results/ledger.csv": "60d25c04498f3f8c9e26618a323e2a030350151e2bc5635c8ec9c5bceb8bc965",
+      "results/segments.csv": "d5167972979b18547ac7712a66b694f6d75b20c49a6bc9b50e5f85586a6f27aa"
+    },
+    "axis-relaxed": {
+      "case.json": "573e79386f10e8f0175fa025ff85e019b69759b3fb5e2346f1fda8771b64e995",
+      "results/cycles.csv": "b89e62bc189ad3823f8c6c30ba7a0c46e4cd4731799f896b0d711b9824d41784",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "85928dea569f8c81ac1b447863a56aedbdaf283c02b163daf56abb5f19ba8c20",
+      "results/capacitors.csv": "3f8890d07e63723adb7934e45b2a34fedf657314a8381e6c550acc203f912224",
+      "results/ledger.csv": "97c52e70a348f3e6c93f85e690eca26b852c0204d6e36242ed0b663f9e129470",
+      "results/segments.csv": "cdd9ccd3c3efc72653f88e3c84f3d9b5612644f2b0f20d0f8d138d28c67fd802"
+    },
+    "axis-coronary_R": {
+      "case.json": "b9a7aef2b6e61e0b9fc7978cc03b15c890ec56e8738c375a50fecf3c83546968",
+      "results/cycles.csv": "751e02334bf80a2822bf1f9ebe5db78774586d4228d1f6805e8e2f8d0d44ecfa",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "d9ec891873b3ec3efce2a6cfa380582af82cc9908b1aae62c1dc97879c028103",
+      "results/capacitors.csv": "daa83feaf1e5f78aa7a324e365d74f39f0f58fefdfe4ae64040d6d2df5d8b2ee",
+      "results/ledger.csv": "59c1233e6a5853e0ad82787b50219f3aa2787d3e50c17113110f041338a81ff0",
+      "results/segments.csv": "eed7856f09f46977d85f640125690cdca80119266bd3067ae9c88b0d53366940"
+    },
+    "axis-coronary_Z": {
+      "case.json": "34dc206cec5f7dc95c330ffce42da3fb2115e3998fa7b44ab21032ff7c752367",
+      "results/cycles.csv": "45db6e0d7ddeca9a7fc1d487f215d75918d7f5a7a16c92dba05d4c6d1ee09c6e",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "9d4b0d50c9c37238fa77da89d7da26c49be8cc23e9c6f13c8a5485d61e093a65",
+      "results/capacitors.csv": "a6b2e62ea83098dc14ffdd8d03f84c8bbcab88ad9b468f28e496021d1ce9400f",
+      "results/ledger.csv": "a7588cdc9ddf39a05072991fb3062e6647947aff7800f2815c1bfcfc56847bf5",
+      "results/segments.csv": "7ffc647abee31aa9b1944180b3bf0bc49980c3e5f6e1e4ec7ce8c2e955b9111d"
+    },
+    "figure4-base": {
+      "case.json": "c9fcb8e7f537e4898891d7ec48822c7be31c7b33bd83575c5bd33f802f083467",
+      "results/cycles.csv": "19b26cd8da03f971da4a4b21fbda0b1b408120d80881ac566bffc8bbd0e31b38",
+      "results/stations.csv": "a178694ab5b64cf0ed199d2f1b365f0f143fc1ec32e6e3c600529b247f0a6ed1",
+      "results/waveforms.csv": "25d4615228576f03b54edaf50cd5d1ef2a1bf51108cfeed26004e7c25dd7de0e",
+      "results/capacitors.csv": "1175cb9ce5135d87a543ebaa821022c2d2f436a001c4e8f9cfb5eea7c75d0f7f",
+      "results/ledger.csv": "a2664de5f9339b759a4617363d9e5036fecc9eb32f1243a83ce8c0d2daf7d971",
+      "results/segments.csv": "20b6cb70a13f16b6895e09027b347f01982856cdcdcbfcda2fa4c9f19707e214"
+    },
+    "figure4-time": {
+      "case.json": "3fa48afd7327e8418525aa1c0a88116a07c9d7b8413cbe0bf08dd1947807a68e",
+      "results/cycles.csv": "b9b6988988073e420a92c0993e33df6d3bfbd2c85c6e599e05d4bc69d4e68b8c",
+      "results/stations.csv": "a178694ab5b64cf0ed199d2f1b365f0f143fc1ec32e6e3c600529b247f0a6ed1",
+      "results/waveforms.csv": "6c2291c6b9b4336802ebaa63934a4377b2134451fc3d7e915508849d59b52e37",
+      "results/capacitors.csv": "61f8d900bd64d84df28a695eb5be9d3d5d71c3378a0d8ee481d6a0e09b639115",
+      "results/ledger.csv": "182fb36d3208a539ca3f0ad911fcc4e8a30937aad5057a68424ed62e90285af8",
+      "results/segments.csv": "2ccfc88c2f50bb9e11d58f2870f50b2c1d32c4c997a9ec3650abe98eaf8a5a8f"
+    },
+    "figure4-space": {
+      "case.json": "dae9b2188e81c3476387321b7780aa024570f7349a2579b0af0cdafb2bca5ce0",
+      "results/cycles.csv": "f290e0d8d56b668c1c535cf68c50c842a628986fca3eb87c352076574503c956",
+      "results/stations.csv": "e49c2c6a5ed2b107ac3cf6fb078e6d3e004a2f92d60802f953139c6b59c4db5e",
+      "results/waveforms.csv": "716f700f72f108cc6473af9df55f27f17f8034919c3aca10e94fcad316d0253f",
+      "results/capacitors.csv": "3cfb449a1d7cd41c9dd0012be63d0acdf6798961a1681d3c818bf005c9823040",
+      "results/ledger.csv": "63c4633805098141d3e327409345c2e279f952526d84be533ff4402e097cae31",
+      "results/segments.csv": "c218522b00e5860a825af3fa20837b8284a93438df8385dc5d1b2f634dbe8546"
+    },
+    "figure4-half": {
+      "case.json": "3890a193c3d8f8baededac995f4a31b1b97dd87bbaca0eb52e6453d49da5e960",
+      "results/cycles.csv": "f7500bcbafb8fa6eb19b3c5238655285123d683c37711f10183c4b4e8ebfa284",
+      "results/stations.csv": "e49c2c6a5ed2b107ac3cf6fb078e6d3e004a2f92d60802f953139c6b59c4db5e",
+      "results/waveforms.csv": "31ba00ebc60cc226bbe6af1ad236f635b7e8ff0c1701e5c759ed6937f50023bd",
+      "results/capacitors.csv": "5d12358e51739dd3b0ff48fc07952ac21bc3ad2731a23deadb1816be605e6d9a",
+      "results/ledger.csv": "31028763247a064b909c387242af48f99cadf38adca2ce876e579314619f09a5",
+      "results/segments.csv": "0076895c45dd4405e15f5cdfb13bd6332a09a78d6107ac236d51621242d2312e"
+    },
+    "figure4-fine": {
+      "case.json": "10d3046b065a51b1c6c31a5a0d4fcfd38a7d2f3ef686ba24c9e2cbd24016243d",
+      "results/cycles.csv": "21cd0237cf4334f3b891de027036e258348102934170218b79d54cccd55104b8",
+      "results/stations.csv": "975efc13ccfc85f50427465a2ed10bc974403b037e06a6da053d67f47c8b1c5b",
+      "results/waveforms.csv": "ddd4d101b264a34f1126a076c65e0b514bddc026aea005181df8c3e73cbd1e02",
+      "results/capacitors.csv": "bcb854c267778d8e7b01220d3303dece50172cb2497ebfecd392aad3194d9e26",
+      "results/ledger.csv": "77816b48a6e32666b60b5a407d3a98bf803486bf82da6eeb000c156b2ca4686f",
+      "results/segments.csv": "32e175a2f13e3f18e0d380be52c040964cdc966447d338710fa487df680f48f3"
+    },
+    "figure4-base-000": {
+      "case.json": "3b105c511a29ec4c9cfb5e8f1183b4c1ea2da2586f931e4be2c9ce9fded783e6",
+      "results/cycles.csv": "68a1bc100c86b2d739b586232c1da04def0a5e6473f625ea3ad1ca080fb4f571",
+      "results/stations.csv": "a178694ab5b64cf0ed199d2f1b365f0f143fc1ec32e6e3c600529b247f0a6ed1",
+      "results/waveforms.csv": "4720df4cfda51cc7c569a1d98faa79d2025f014ea813101baa348672e0b774c9",
+      "results/capacitors.csv": "22fab68177889f29ae761285b89434c7cbf5fae8e3a9c57fb657d7761e72d30f",
+      "results/ledger.csv": "7f0402a03756ac26380723779e29f4cbf720627e73639cba65d48d390c2faa96",
+      "results/segments.csv": "692db7c1e953679480e0140199b1efcb5a00243d49cc39eb8fbd0de44089730f"
+    },
+    "figure4-half-000": {
+      "case.json": "ac3a68c12416e19f003bd67957cfdbe9b023eba92accaea035171907793c2cca",
+      "results/cycles.csv": "5a53099b859529c007f460cc617955ae7b2ca93438dc8522d8d5623d5594bd02",
+      "results/stations.csv": "e49c2c6a5ed2b107ac3cf6fb078e6d3e004a2f92d60802f953139c6b59c4db5e",
+      "results/waveforms.csv": "2d6f07289bfbaad13dbf51996e3043e192423df466cd00b0139190e979216331",
+      "results/capacitors.csv": "4be03bd716cf9bf82fc00611f0ee190e3d1bde508c04a9a68b7d6852c4514fd0",
+      "results/ledger.csv": "619854279c49d5b7d658e21b342e358be891d198e625c23ab634468dfe43deba",
+      "results/segments.csv": "ba22e16c6c23b70452dc70d01a88e182e2bf09e046327e3b575fe35ddf211ff1"
+    },
+    "figure4-base-100": {
+      "case.json": "5a62326280d3df804fc8aa2f7595ec566d930336cf91b7616acd4d68c7eb19aa",
+      "results/cycles.csv": "db9ffa61a459d11f912575ee38b217697bc88f7d4463e7f991b0c8b71a93ed23",
+      "results/stations.csv": "a178694ab5b64cf0ed199d2f1b365f0f143fc1ec32e6e3c600529b247f0a6ed1",
+      "results/waveforms.csv": "f74ec8be5aaea9cf997dfbd3ea650e52ed66198a26f348499b167b415379ae7a",
+      "results/capacitors.csv": "352e245b5ffd2bb57e37aa29181bd6f698b9b7995496245693a4fddeebc57d75",
+      "results/ledger.csv": "bfdf0f37e7f672962299df9c54bc9ab7ca8b0da447d3866b41d45357d957a4b1",
+      "results/segments.csv": "778c5b54b38780e1d822dc3e37e4c43eb48b3a4bde94046d5c42e149c0b218d5"
+    },
+    "figure4-half-100": {
+      "case.json": "86d04aee7f3c4d1ba57a6b81e9f3d05c3d16aa02c758f7f9e3532bc0e179504a",
+      "results/cycles.csv": "faa1f3cf500c2901fdeeb5bcdb17fdb4deeda22f1655f829a1515e1965a95793",
+      "results/stations.csv": "e49c2c6a5ed2b107ac3cf6fb078e6d3e004a2f92d60802f953139c6b59c4db5e",
+      "results/waveforms.csv": "fae8284fa0cd5ee2632dbe14dcabb0975d3e07320178fda335141729fc26c0c8",
+      "results/capacitors.csv": "087baeed6b27c39c3b89cc09d28662b26cb693b2beea797e26530048544d87e0",
+      "results/ledger.csv": "2bdb096fbe5e6a2faadeaefd8cc808a742b4e297572493b8fa391372544522b6",
+      "results/segments.csv": "23aaeb7ec4fbf0a3161fcaebf83cca219e9b38e1a3ad219276fbef5f7387cd92"
+    },
+    "figure4-base-010": {
+      "case.json": "e8cf7bb41bc408dca4acd4f1347e5653e1c5bc48e0243a0ce5519592bf8f308a",
+      "results/cycles.csv": "f9e44372d852d2a5c81658ba4bafdff140212088292b00eb01da87bbe2a5caca",
+      "results/stations.csv": "a178694ab5b64cf0ed199d2f1b365f0f143fc1ec32e6e3c600529b247f0a6ed1",
+      "results/waveforms.csv": "363f430c9212c632ef410f2ecd4685a9e4d440dbaf30b8b49f85f6405fcecb25",
+      "results/capacitors.csv": "650f23a6258c4c0407761d53cbedba83d9e47e02ec6e715934627cac12a6180f",
+      "results/ledger.csv": "8b72905392b28afb3e7b25aae68fb34f80f3e2ffe7d6b93fbbfa8197bc541075",
+      "results/segments.csv": "82e9f60d692aeaeebe155e97207a8476bc5c6419e22ed252b10b20be692d6c7f"
+    },
+    "figure4-half-010": {
+      "case.json": "d224366b30ffa3cae1ae5f3c7435a5b04dd27ac8d7ef1f16b776382a34ce37a8",
+      "results/cycles.csv": "4054d7a13e0d606257fef5332d9b02c3198972949bb6254e37bc4b39b1ec23e3",
+      "results/stations.csv": "e49c2c6a5ed2b107ac3cf6fb078e6d3e004a2f92d60802f953139c6b59c4db5e",
+      "results/waveforms.csv": "4dc612ecb4c480d7d37021f2defd4738aa886f75e3134cc7d5fbcfe9f1022c6c",
+      "results/capacitors.csv": "d5ffe9653d08563adee7219f1035474671bf1e91f911adef2c6d4b90214b719d",
+      "results/ledger.csv": "b5a207268ba80a4120a3e95e1f9fc031b0f039b4e190a96e39a055cf64ac0bce",
+      "results/segments.csv": "4478d29fe37d4621e8b81e074c9961a85e9bbae443f4568a5d354fd0a6e48b9c"
+    },
+    "figure4-base-001": {
+      "case.json": "b4a7479858bb49b43b465e945bf774aa675402cb68b14b2d709cf62bbb91ff43",
+      "results/cycles.csv": "7e7d672d0d897a37b6051137142e1835ceee4efe60b18960c8660d6c21192c64",
+      "results/stations.csv": "a178694ab5b64cf0ed199d2f1b365f0f143fc1ec32e6e3c600529b247f0a6ed1",
+      "results/waveforms.csv": "e159f5adf2d106a5b6cafab716184acc6d0b6b0b57ac11e30d405bc89c168996",
+      "results/capacitors.csv": "84a809394e288f747fc8588698737a6b08fe8ddc746a96282c281a916e0a6f18",
+      "results/ledger.csv": "faefc50b7492cc8bccd47368ed6e1b78a8d316918bb472ef6d8ec9637b90199f",
+      "results/segments.csv": "723392014b22fcd6c9122fe7d79ab8cda589cef44d6f5bc210fbc8ffc4d483e4"
+    },
+    "figure4-half-001": {
+      "case.json": "eacf37e5e6fe1fb16ea0cbd22df17fd701e8699208b2d51b2f963cf85789d653",
+      "results/cycles.csv": "1684635ee746e236232224ece85d578f367084713ec4f69248a3408cc9a7c6f3",
+      "results/stations.csv": "e49c2c6a5ed2b107ac3cf6fb078e6d3e004a2f92d60802f953139c6b59c4db5e",
+      "results/waveforms.csv": "8d57fce9053bdc1854f82523e4933e697432d4cbf1cc84113a45c0ecd06b648f",
+      "results/capacitors.csv": "f005319c8e494f4df6fce81fb6d99565de978ec4de48cb4c50b9b339f5ce1b16",
+      "results/ledger.csv": "33bc44d8e5b3e207730394936ddc9fa865d60853ea5dd015482493f73e46f71b",
+      "results/segments.csv": "4723073e6d73a3c39c1a0a6eb357deda85170612ff95bdcaaf5c1f39e31a9330"
+    },
+    "figure4-head": {
+      "case.json": "6904918c596e91efa93d361a3d610989ef08663fa2d6e325c92a342de97dfbc8",
+      "results/cycles.csv": "3005984868e0a402837e0d280769c68f34a53e73fec4c0ed72606d18eb816850",
+      "results/stations.csv": "a178694ab5b64cf0ed199d2f1b365f0f143fc1ec32e6e3c600529b247f0a6ed1",
+      "results/waveforms.csv": "99b2d9c4d3ec36a2e241c3398de384f7112a759e8d784c18bc581071de9ddef3",
+      "results/capacitors.csv": "78905df92c8a70b7183165689044eb001b5f9a9748aa7ae4b4c87ba933d22589",
+      "results/ledger.csv": "8f8be9a29fb2adfcc22c599b21e31855e4b12c86cf1a0b48b48943bdb00e5865",
+      "results/segments.csv": "eaa3aece5a2cb3c0d67d03fa3963486e6391deb5c0d24be4c052f0ebfb5760d6"
+    },
+    "figure4-midpoint": {
+      "case.json": "639b86b5afb5fc60212e4657cff65da7fdb3e4d9c0cf51af3cce9412e48cf871",
+      "results/cycles.csv": "853b9586059417f49e230390b0da98d2f6396aef29d302e7cfe95aff4fcabe7f",
+      "results/stations.csv": "a178694ab5b64cf0ed199d2f1b365f0f143fc1ec32e6e3c600529b247f0a6ed1",
+      "results/waveforms.csv": "09009ccb56190fd197fa1ff2f0e61b4101347a4e42efdb4f507744c4d0d3beab",
+      "results/capacitors.csv": "efc8bc42eefa7d1ed1bcb2ca902762e793b0583c12a08560533ee6f68a3bae9d",
+      "results/ledger.csv": "52048f04bcf60ec5754eafa90003c3ca9d2c005d172239390cfa7f8319f85603",
+      "results/segments.csv": "0bb0b739f80730935621fa63a6453b01ff23f8b9d7461d4127cc1fd43effcea0"
+    },
+    "figure4-distal": {
+      "case.json": "f70e899ad18f92d0b077fe6d5a7a0008b3dea4638a925e224c3881785f1b7c9d",
+      "results/cycles.csv": "cb5b16d64544aa97e425a89bd5729635782880d1d0e2da96c84d06b99546259d",
+      "results/stations.csv": "a178694ab5b64cf0ed199d2f1b365f0f143fc1ec32e6e3c600529b247f0a6ed1",
+      "results/waveforms.csv": "6a36061a78977a0cb90910d7ddbb080fb8adbba4bea4415a76f004750b02bf19",
+      "results/capacitors.csv": "956de7b3c96123aba0f9e285972bf43cdeddb06200c70061478c4d9e56238825",
+      "results/ledger.csv": "12d23002f8ba1df922596d5b11b65e51237a809bbb6cc4dcf2bbabd467796353",
+      "results/segments.csv": "f17721a9544d09095dac9add23a37030e0614250ab35d83da5414b1df9a06ecd"
+    },
+    "figure4-no_csf": {
+      "case.json": "90ab398b558293839554b6beb52f170ac3aa15ec22ac131ff60286ad261daf9a",
+      "results/cycles.csv": "b2e97c36f3947bed0c0f9414f38bf726c5acf504829f1f0b0256539a6daf1e7b",
+      "results/stations.csv": "a178694ab5b64cf0ed199d2f1b365f0f143fc1ec32e6e3c600529b247f0a6ed1",
+      "results/waveforms.csv": "d5c5034dfca905d6e912f4b8dbae8234bd5a7841be8fe141533b2fcf5a912fb1",
+      "results/capacitors.csv": "75f01a0df4e52e6116b323f4342403c1b68192ed28fcf764325ccea5e6e86805",
+      "results/ledger.csv": "f2340402ba451c03b621aa0936c9472d09847b0a992c4917fb65fbb1826c18eb",
+      "results/segments.csv": "ab2ba828ffaf143a3dd5fff5cb634c7a9d86e90a1d57ab36cbc7fff1de8d9967"
+    },
+    "figure4-zero": {
+      "case.json": "e7dcbcfc07cd89f85b3a1c8f3060b9ce7607858d9c9f39a2eed526f55a521f9d",
+      "results/cycles.csv": "27561eda27676de402b27015bde28d873988e0fed67db91dd0b5a8fc923cc07e",
+      "results/stations.csv": "a178694ab5b64cf0ed199d2f1b365f0f143fc1ec32e6e3c600529b247f0a6ed1",
+      "results/waveforms.csv": "a35b4459ecb3711cd7d6f95a419f0682b973a9894b42800d71c446b28d673634",
+      "results/capacitors.csv": "88aa8a3627b45f70f517838cc35261cd87e4b8848592090c3c47e8198935e5e6",
+      "results/ledger.csv": "3480a80d7622362d4f261896f06d4fe8f006f2c8a9ff4001249da8988857a0cf",
+      "results/segments.csv": "4ff2257fcd8b14ca7a463e0efe1de2ca2362a2a10360e1c5c6a4037fa0b9cf79"
+    },
+    "figure4-linear": {
+      "case.json": "48d39354772c21d24aaa9a4bd2d6b6dacd50d7157b184f2db8deda5498431378",
+      "results/cycles.csv": "99aedc6c311c6875b74e817e7ade3cdcce5a8dc1ca46c06331e231822abd01b0",
+      "results/stations.csv": "a178694ab5b64cf0ed199d2f1b365f0f143fc1ec32e6e3c600529b247f0a6ed1",
+      "results/waveforms.csv": "0b5e2cb83b4d7e702b30371dfe9e4652c2e7cc633f238f951171097dc95265fb",
+      "results/capacitors.csv": "b40d838324538a0f433a8ed3f2232f0e3ca260e37454242b9ac19aaa2849497d",
+      "results/ledger.csv": "ea0a027b97ee8c945f7d9ead8d31e6d7c233ccfabcd09a44dc3fcc65dc94c153",
+      "results/segments.csv": "74c182d1ea8f5e5a4c2c7a30224d5f5420b7bac38bcf56de84a5eb97657f0855"
+    },
+    "figure4-normalized": {
+      "case.json": "edc47408b5d6162a6fa13808b1eab05310487cc8446e57d9f1e42e780e48f97f",
+      "results/cycles.csv": "6c6be60cb56d816e7cf541dd0580ecef23993a3884f293751381f64db86934ba",
+      "results/stations.csv": "a178694ab5b64cf0ed199d2f1b365f0f143fc1ec32e6e3c600529b247f0a6ed1",
+      "results/waveforms.csv": "b182d1a82c0606ad8aa9603b2f8467a64dddf0fff1f8697e226403a0c23cf438",
+      "results/capacitors.csv": "1c4b80b3a2aacf0874f032d9af6744d67c418c4b74f0cc6c1353486489f96495",
+      "results/ledger.csv": "0674e122aa28b1ef9f6ec3798585abcabb9e3e8aa1e16845b2cd3ce0041854c5",
+      "results/segments.csv": "ee0e857e5da4689aafeca64a9475d9011e2cb72f58b4d4851b4627acbb78414f"
+    },
+    "figure4-relaxed": {
+      "case.json": "8d950ab7e1eb76589d770cd2faac27651a9940c93492a3598ec5b2004ac97863",
+      "results/cycles.csv": "da53f1a341dd29d1c9adbb2f719a34fc9f2a9a1895001b2563007298ece4a6d2",
+      "results/stations.csv": "a178694ab5b64cf0ed199d2f1b365f0f143fc1ec32e6e3c600529b247f0a6ed1",
+      "results/waveforms.csv": "d69d92f99da2f1a1c10667c885f8030c4da453cc44977b881e4e1d43986e398b",
+      "results/capacitors.csv": "3ad786189638f8d9d77c6e6615779fdf184e454956811148a07d13d82f7047c1",
+      "results/ledger.csv": "3fd10adb7bfc3544e11d2dd02faf6cbf03639352efba7b3d7242e24c9e9f4391",
+      "results/segments.csv": "042ebf8379fdcb55b7caab61021f543cb558e5ac47b2b95d1787a6c5e9cdfd1d"
+    },
+    "minus_pixel": {
+      "case.json": "3dc38e0a6429c7ae2f16a65caf16e6e5b27c217fccde4deeba33e7c75991a392",
+      "results/cycles.csv": "8721fe453cf36f82c6d06aa3cd33681ca9648e7c65c3b089d50ab3ab8efb9ac1",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "67fc78fb500f106c5e2ea88eeebc22d74e6abc0b5a52d947818419a8ed6fbec6",
+      "results/capacitors.csv": "7e53362f8285cc88e4c7fc6f7cc4ffa33d334464a1b772af4504f787bdc68d3e",
+      "results/ledger.csv": "0b76717a3da3b327e50d48c9edcbaeb0cc5df34696a4868d57354afa00a5d2c5",
+      "results/segments.csv": "c7a65dcffe09de7619c1202dfcdb77cb27d784c8c9baca2e2e77c57524f6f923"
+    },
+    "plus_pixel": {
+      "case.json": "694bf18c53ae9d80c06cf2a75e5d336c63ce5b6dd170b52082e82db82397833b",
+      "results/cycles.csv": "b7e5ed36801c47a19f7eafde1e7ef24e44fe7a7e64510d643459fa96654f2f1c",
+      "results/stations.csv": "f518ff5828ab967531a7dbccb12ba93cdc85fcd33e8a8176ce1c1024f07a5f4e",
+      "results/waveforms.csv": "c308f1064a7dd45b273aace516a44cd5aed370db6b57cb15d344fafee56deea9",
+      "results/capacitors.csv": "1fd6651d7ce059187c3f7a2eb0c20a4302fca8dd63430a666f7a21c2b449d744",
+      "results/ledger.csv": "85a2d8f4ef9d55e2bd6f86852fd5767d257b9cc89c48c392ae4104982bb78364",
+      "results/segments.csv": "2fbc5079c7af1ec7b2ba802be3bc2e0fc00a10b1264d8066cb056c7816a62a6e"
+    }
+  },
+  "tables_sha256": {
+    "runs": "560b6934266ef60ff67b7970b96cd86d1a9d1f0bfd72d8ad8cfa5f235c6dd136",
+    "sites": "3f4f42218de35bf86c33e7ea0198f19f7f4b5732b946d604863a7e4d821621f2",
+    "grids": "cc05498b8645d1e407f3dc63392deb6809683b9a5f5afc4dec30150c6e5cb07b",
+    "effects": "ce6abdf0cb486e801bcba83db213adb342e5a4b036d1ab158d1914143a937efd",
+    "sensitivity": "989e3400d87f262ba8dfbe3a65e5824faac8b657afff022c9bab8e410ddb052f",
+    "spectral": "f34045d195f05ea95abd4a1778f91e30e96e6c0c5465db49a645983724124104"
+  },
+  "code_sha256": {
+    "Reymond.cpp": "18326e71759a801ba5fa6dd151bca8286d79ec34f089d9eb21c0ed966674a5fb",
+    "ReymondRun.cpp": "c88932b33f8bbabdc4b073a3519d1e04c25ce166343d60461938f69cb4829589",
+    "ReymondNodal.hpp": "7fb7f123a01499644b39dc92bb7b5aadc0d4088d4c63ea1516ff056a9e0bb0b6",
+    "PressureAssembly.hpp": "5ccc7433722fc1424854bc961e5cd158891987c2bb6589392b6576aa945a3030",
+    "PressureRun.hpp": "0eead9f34b562f10d7ca5905ba844eec03a03ff2bc2e3290927a01b3de68ffd4",
+    "include/eoncardio1d/Reymond.hpp": "ba6f51dd098f87def3b6daded873a9a56da679d302d5d43e0f0d70efd127a053",
+    "include/eoncardio1d/ReymondFlow.hpp": "a7b0061f1b669882788745e056fc866d296ce616ce5ae766f0e50b94ec7eb55c",
+    "include/eoncardio1d/ReymondWall.hpp": "76be206a10e9806af30edf3beaa8ab356a175ba6b44d2874e54e39a91ce5789e",
+    "include/eoncardio1d/ReymondHeart.hpp": "61ff18735a2f2df42e0405639d1bedf1f48f90f82ac03ed7d7f3a207535abed4",
+    "include/eoncardio1d/WomersleyMomentum.hpp": "beadb8406311b672cc12473d3d61c7ad65961e28a67949015a2f01b516fbe5e4",
+    "validation/literature/reymond_sources.py": "efb77190be6d5b854b3a1fcdf391d078d5bb16bbf7cd939ab3817faf452df71f",
+    "validation/literature/reymond_network.py": "fa6994febf3202da5f529266ea475ed983ac262ed5c672d23c63f6a9106b9c5b",
+    "validation/literature/reymond_study.py": "873100300f35638616a91fed4b4dfeba2a4e5b62b7853f3732e7c207e40586d7",
+    "validation/literature/reymond_audit.py": "4ab0f162c2c8dd2b869f899bbaa12cbb83950f3afb688ded1a85a02074b13cd0",
+    "validation/literature/reymond_spectral.py": "aede4bcca998b91313784f7cc2f12716b0321a0f493f16bdcd3d72a2f70bc8eb",
+    "validation/literature/reymond_report.py": "f165f7f6fcbe1586cf1e6361bf4b46a161a4b93fa3cdb901486a0d5e4447ad72"
+  }
+}

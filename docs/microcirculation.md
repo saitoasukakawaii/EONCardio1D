@@ -42,7 +42,7 @@ python tests/audit_paired_tree.py pairedTree.csv
 - 多支路满足 C dp/dt=Q−q，I dq/dt=p−Rq。后向 Euler 令 D=I+hR，得到 p⁺=[hD Q⁺+CDp−hIq]/[CD+h²]。累加后使用原生 Control::impedance 特征方程。静态初值为 q=(Pa0−Pout)/(Rp+ΣR)，p=Rq。各单元压降相加，不能把每个电容当成独立向静脉回流的容腔。
 - Qureshi 等（2014）式（5）、（8–9）、（16–23）、（26–27）用于双端树。α=(1+asym^(expo/2))^(−1/expo)，β=α√asym。按 α、β 的幂次缓存相同子树。每个父段先接两个子床的并联，再串联镜像静脉段。串联通过消去公共节点压力实现，平行端口流量相加。两端流量均以进入床为正，稳态 Y=G[[1,−1],[−1,1]]。
 - 默认 strictMinimum 为 false，保留首次 r≤cutoff 的叶段，实际末段可小于阈值。若设为 true，则较小子支半径将低于下限时停止分叉，保留父段为叶段。两者改变总阻力。示例按实际半径用式（5）的分段幂律，先换成 cm 再换回 m。静脉长度取 14.54r，根半径大于 2 mm 时将外推原文关系。两个 Eh/r 默认各 26000 Pa，可独立修改。镜像树共享根半径和分叉率，匹配大血管的几何由用户配置。
-- [频域内核](../include/eoncardio1d/StructuredTree.hpp) 中 Tree::impedance 和 Tree::paired 传入 s=i2πf，f 为 Hz。单位长度串联阻抗为 sρ I₀(x)/(A I₂(x))，x²=sρr²/μ。以修正贝塞尔函数连分式计算，零频为 Poiseuille 阻力。旧 Fortran SST 也修正了无量纲频率换回物理频率、零频除零及血液参数硬编码。EON_LEGACY_SST 默认 ON，需 Fortran 与 FFTW，关掉时仅禁用旧周期性 SST。
+- [频域内核](../include/eoncardio1d/StructuredTree.hpp) 中 Tree::impedance 和 Tree::paired 传入 s=i2πf，f 为 Hz。单位长度串联阻抗为 sρ I₀(x)/(A I₂(x))，x²=sρr²/μ。以修正贝塞尔函数连分式计算，零频为 Poiseuille 阻力。旧 Fortran SST 也修正了无量纲频率换回物理频率、零频除零及血液参数硬编码。EON_LEGACY_SST 默认 ON，需 Fortran 与 FFTW，关掉时仅禁用旧周期性 SST。周期网格、分块卷积、结果单位和交叉验证见[常规结构树出口](../validation/structured-tree.md)。
 - 时域将论文的频域导纳用后向 Euler 卷积求积离散，权重为 Y((1−z)/dt) 的幂级数系数。前史按稳态解，计算压力相对前史的变化量。适用于非周期驱动，无周期回绕。每个双端床求解两个流量残差，雅可比为 Id−Y₀ diag(dP/dQ)，每轮重新试算完整网络。改变 dt 需重建卷积核。steps 给出预计算步数，超过即拒绝。直接历史求和每床总耗时 O(steps²)，历史空间 O(steps)，初始化另需频域递推与 FFT。当前实现适合基准验证，长程大规模计算需评估成本。
 
 ## 连接其他心脏或 0D 求解器

@@ -47,6 +47,47 @@ integer localmax
 
 contains
 
+! x = sqrt(i) Wo.  The Womersley factor 1 - 2 J1(i*x)/(i*x J0(i*x))
+! equals I2(x)/I0(x) by DLMF 10.27.6 and 10.29.1.  Compute that
+! quotient directly, avoiding both DC cancellation and overflow.
+pure function womersley_factor(wom) result(f)
+  real(lng), intent(in) :: wom
+  complex(lng) :: f, b, term0, term2, sum0, sum2
+  integer :: k
+  real(lng) :: odd2
+
+  term0 = 1.0_lng
+  sum0 = term0
+  if (wom < 24.0_lng) then
+    ! DLMF 10.25.2, b = x^2/4. All nonzero frequencies have arg(x)=pi/4.
+    b = cmplx(0.0_lng, wom*wom/4.0_lng, lng)
+    term2 = b/2.0_lng
+    sum2 = term2
+    do k = 1, 96
+      term0 = term0*b/(k*k)
+      term2 = term2*b/(k*(k+2))
+      sum0 = sum0+term0
+      sum2 = sum2+term2
+      if (abs(term0) <= epsilon(wom)*abs(sum0)) exit
+    end do
+  else
+    ! DLMF 10.40.1, 10.17.1. Cancel the common exp(x)/sqrt(2*pi*x)
+    ! before evaluation, and recur in the scaled series with b=1/(8*x).
+    b = cmplx(1.0_lng,-1.0_lng,lng)/(sqrt(2.0_lng)*8.0_lng*wom)
+    term2 = 1.0_lng
+    sum2 = term2
+    do k = 1, 24
+      odd2 = real((2*k-1)**2,lng)
+      term0 = term0*b*(odd2/k)
+      term2 = term2*b*((odd2-16.0_lng)/k)
+      sum0 = sum0+term0
+      sum2 = sum2+term2
+      if (max(abs(term0),abs(term2)) <= epsilon(wom)) exit
+    end do
+  end if
+  f = sum2/sum0
+end function womersley_factor
+
 !***************************************************************************
 !*                                                                         *
 !* Function: Z0func                                                        *
@@ -90,7 +131,7 @@ implicit none
   real(lng)    :: nu, r, r_d, l, lrr, A, A_d, D, wom
   !real(lng)   :: w, w_d, wrr
   real(lng)    :: beta, alpha
-  complex(lng) :: i, g_omega, c_omega, kappa, Z0, ZL, Zl_0, Zr_0, t1, t2, wom0, cbj0, cdj0, cbj1, cdj1, cby0, cdy0, cby1, cdy1 , Fj
+  complex(lng) :: i, g_omega, c_omega, kappa, Z0, ZL, Zl_0, Zr_0, t1, t2, Fj, sn, cs
 
   ! Physical constants.
   i     = cmplx(0.0_lng,1.0_lng,lng) ! The complex unit.
@@ -115,46 +156,16 @@ implicit none
   l    = lrr*r                 ! Length of vessel segment.
   !w   = w_d                   ! Wall-thickness.
   !mu  = mu_pl*(v1/(v2 + exp(-v3*r_d)) + v4) ! If viscous dependend mu
-  nu   = mu/rho                ! Kinematic blood viscosity, m^2/s.
+  nu   = mu/rho                ! Kinematic blood viscosity, cm^2/s.
   D    = 1/(ff1*exp(ff2*r_d)+ff3)*3*A_d/2 ! Distensibility.
   wom  = r_d*sqrt(omega_k/nu)  ! Womersleys parameter.
 
-  ! Temporary functions of r.
-  ! if (wom > 3.0) then 
-  !   g_omega = sqrt(D*A/rho)* &
-  !             sqrt(1.0_lng-2.0/i**(0.5)/wom*(1.0_lng+1.0/2.0/wom)) 
-  !   c_omega = sqrt(A/D/rho)* &
-  !             sqrt(1.0_lng-2.0/i**(0.5)/wom*(1.0_lng+1.0/2.0/wom))
-  ! else
-  !   if (wom > 2.0) then
-  !     g_omega = sqrt(D*A/rho)*((3.0_lng-wom)* &
-  !               sqrt(i*wom**2.0/8.0+wom**4.0/48.0) + &
-  !               (wom-2.0_lng)*&
-  !               sqrt(1.0_lng-2.0/i**(0.5)/wom*(1.0_lng+1.0/2.0/wom)))
-  !     c_omega = sqrt(A/D/rho)*((3.0_lng-wom)* &
-  !               sqrt(i*wom**2.0/8.0+wom**4.0/48.0) + &
-  !               (wom-2.0_lng)*&
-  !               sqrt(1.0_lng-2.0/i**(0.5)/wom*(1.0_lng+1.0/2.0/wom)))
-  !   else
-  !     if (wom == 0) then
-  !       g_omega = 0.0
-  !       c_omega = 0.0
-  !     else
-  !       g_omega = sqrt(D*A/rho)*sqrt(i*wom**2/8+wom**4/48)
-  !       c_omega = sqrt(A/D/rho)*sqrt(i*wom**2/8+wom**4/48)
-  !     end if
-  !   end if
-  ! end if
-
-  !Change approximate bessel function to exact bessel function
   if (wom == 0) then
     ! Poiseuille limit, no Bessel division at zero.
-    g_omega = 0.0
-    c_omega = 0.0
+    g_omega = 0.0_lng
+    c_omega = 0.0_lng
   else
-    wom0 = i**1.5*wom
-    call cjy01 ( wom0, CBJ0, CDJ0, CBJ1, CDJ1, CBY0, CDY0, CBY1, CDY1 )
-    Fj = sqrt(1.0_lng-2.0_lng*CBJ1/CBJ0/wom0)
+    Fj = sqrt(womersley_factor(wom))
     g_omega = sqrt(D*A/rho)*Fj
     c_omega = sqrt(A/D/rho)*Fj
   end if
@@ -196,8 +207,16 @@ implicit none
  
   ! Finally get Z0(omega) as theoretically derived.
   if (g_omega /= 0.0) then 
-    t1   = i*sin(kappa)/g_omega + cos(kappa)*ZL
-    t2   = cos(kappa) + i*g_omega*sin(kappa)*ZL
+    if (aimag(kappa) < -20.0_lng) then
+      ! Scale both i*sin(kappa) and cos(kappa) by 2*exp(-i*kappa).
+      sn = 1.0_lng - exp(-2.0_lng*i*kappa)
+      cs = 1.0_lng + exp(-2.0_lng*i*kappa)
+    else
+      sn = i*sin(kappa)
+      cs = cos(kappa)
+    end if
+    t1 = sn/g_omega + cs*ZL
+    t2 = cs + g_omega*sn*ZL
     Z0   = q/(rho*g*Lr)*(t1/t2)
   else 
     Z0   = q/(rho*g*Lr)*(8*mu*l/(A*r**2) + ZL)
@@ -247,42 +266,18 @@ implicit none
   real(lng), intent(in)     :: alpha_b,beta_b
   real(lng), intent(in)     :: Omega(:),trm_rst,ff1,ff2,ff3,rho,mu,r_root,Lr,Fr2,q,g,r_min
   complex(lng)              :: temp, Z_om(N)
-  integer                   :: k
+  integer                   :: k, center
 
-  ! Omega contains tmstps+1 frequencies because when computing the
-  ! impedance it is easier to invert it when it is computed for all positive
-  ! frequencies and since the interval goes from [-N/2/Tper:N/2/Tper-df],
-  ! we include the frequency N/2/Tper in Omega and from this we get
-  ! Z(-N/2/Tper) we then end up throwing pushing Z(N/2/Tper) out.
- 
-  Z_om = cmplx (0.0_lng,0.0_lng,lng) ! Initialize Z_om with zeros
-
-  ! For all the positive frequencies compute the impedance.
-  ! Since we know that the system is self-adjoint we don't
-  ! have to compute the negative frequencies as well. 
-  do k = N/2+1, N+1
-    Computed  = 0.0_lng ! For each frequency make sure we don't carry
-                        ! any values with us from the computations for the
-                        ! previous frequency, so make sure Computed is zero.
-    ! Since Z_om only has N places leave result for the frequency k at
-    ! Z_om(k-1) we will later make up for this.
-
-    ! Period scaled by q/Lr**3, Z0func uses physical seconds.
-    Z_om(k-1) = Z0func (Omega(k)*q/Lr**3,alpha_b,beta_b,0,0,ff1,ff2,ff3,rho,mu,r_root,r_min,trm_rst,Lr,Fr2,q,g)
-  end do 
-  
-  temp = Z_om (N/2)
-  
-  ! Apply self-adjointness 
-  Z_om(1:N/2)   = conjg(flipud(Z_om(N/2+1:N)))
-
-  ! Shift the results for the positive frequencies one to the right
-  ! to make up for the above.
-  Z_om(N/2+1:N) = eoshift(Z_om(N/2+1:N),-1)    
-
-  ! Insert Z(0,0) as described in the theoretical derivation
-  Z_om(N/2+1) = temp
-
+  ! Centered bins start at -floor(N/2).  For even N only the negative
+  ! Nyquist bin is stored.  For odd N both endpoints are a conjugate pair.
+  center = N/2+1
+  do k = 0, N/2
+    Computed = 0.0_lng
+    ! Period is scaled by q/Lr**3, Z0func uses physical seconds.
+    temp = Z0func(Omega(center+k)*q/Lr**3,alpha_b,beta_b,0,0,ff1,ff2,ff3,rho,mu,r_root,r_min,trm_rst,Lr,Fr2,q,g)
+    if (center+k <= N) Z_om(center+k) = temp
+    if (k > 0) Z_om(center-k) = conjg(temp)
+  end do
 end function comp_imp
 
 
@@ -322,97 +317,51 @@ end function comp_imp
 !* g         The gravitational force, cm/s^2.                              *
 !*                                                                         *
 !***************************************************************************
-subroutine impedance (tmstps,Period,alpha_b,beta_b,ff1,ff2,ff3,rho,mu,r_root,r_min,y_xt,Lr,Fr2,q,g,trm_rst)
+subroutine impedance (tmstps,Period,alpha_b,beta_b,ff1,ff2,ff3,rho,mu,r_root,r_min,y_xt,Lr,Fr2,q,g,trm_rst,spectrum)
 implicit none
 INCLUDE 'fftw3.f'
   integer,   intent(in)      :: tmstps
   real(lng), intent(in)      :: alpha_b,beta_b
   real(lng), intent(in)      :: Period,ff1,ff2,ff3,rho,mu,Lr,Fr2,q,g,r_root,r_min,trm_rst
-! real(lng)                  :: z_xt(tmstps)
-  real(lng)                  :: y_xt(tmstps)
-
-  integer                    :: j
-! integer                    :: nb_terms
-! real(lng)                  :: beta, alpha
-  real(lng)                  :: df, Freq(tmstps+1), Omega(tmstps+1)!, trm_rst
-  complex(lng)               :: Z_hat(tmstps), Y_hat(tmstps), out(tmstps)
-
-  integer, parameter                  :: nbuf = 3, f1 = 10, f2 = 11
-  character (len=30)                  :: fn
-  character (len=40), dimension(nbuf) :: buffer  ! Temporary strings
-  integer k
+  real(lng), intent(out) :: y_xt(tmstps)
+  real(lng), optional, intent(out) :: spectrum(3,tmstps)
+  integer :: j
+  real(lng) :: df, Omega(2*(tmstps/2)+1)
+  complex(lng) :: Y_hat(tmstps), out(tmstps)
   integer*8 plan    ! fftw3 plan
   
   ! Physical parameters
-  df     = 1/Period                            ! Frequency interval. 
-  Freq   = (/ (j*df, j=-tmstps/2, tmstps/2) /) ! Frequency-vector (abscissae). 8192
-  Omega  = 2*pi*Freq                           ! Freq.-vector scaled by a factor 2pi.
-
-  !beta  = ((asym**(expo/2)+1.0)**(-1/expo))    ! Scaling parameter.
-  !alpha = (sqrt(asym)*beta)                    ! do.
-  !nb_terms = 0
-  !call counting (0,0,alpha,beta,r_root,r_min,nb_terms)
-
+  df = 2*pi/Period
+  Omega = (/ (j*df, j=-tmstps/2, tmstps/2) /)
   localmax = 0
-  !trm_rst = 0     ! Terminal resistance could be (nb_terms*resist)
-
   ! Compute the impedance at the root of the structured tree.
   Z_om =comp_imp (tmstps,Omega,alpha_b,beta_b,trm_rst,ff1,ff2,ff3,rho,mu,r_root,r_min,Lr,Fr2,q,g)
-  ! Z_om(1) = real(Z_om(1),lng)   ! Dirty hack, that makes Z_om real
-                                 ! first at the lowest frequency.
+  ! FFTW's unnormalised backward transform divided by the period
+  ! supplies weights for the discrete convolution multiplied by dt.
+  if (present(spectrum)) then
+    ! Raw centered frequencies (rad/s) and dimensional cgs impedance.
+    spectrum(1,:) = Omega(1:tmstps)*q/Lr**3
+    spectrum(2,:) = real(Z_om,lng)*rho*g*Lr/q
+    spectrum(3,:) = aimag(Z_om)*rho*g*Lr/q
+  end if
+  Y_hat = FFTshift(1/Z_om)/Period
+  if (mod(tmstps,2) == 0) Y_hat(tmstps/2+1) = real(Y_hat(tmstps/2+1),lng)
 
-   ! Transform P back to the time domain.
-   ! Divide by tmstps to approximate continuous inv. Fourier transform.
-   ! In particular, amplitude must be independent of resolution.
- ! z_xt   = real(IFFT(bitreverse(FFTshift(Z_om)/Period)),lng)
-   Z_hat = Z_om
-   ! Y_hat = 1/Z_om
-   Y_hat = FFTshift(1/Z_om)/Period
-   ! Y_hat = 1/Z_om/Period
-   ! y_xt   = real(IFFT(bitreverse(FFTshift(Y_hat)/Period)),lng) ! Y_hat is -N~N, so should be shift first
-
-   write (buffer(1),'(I4)') floor(1000*r_root)
-   write (buffer(2),'(I4)') floor(1000*r_min)
-   write (buffer(3),'(I6)') tmstps
-   do k = 1, nbuf
-     buffer(k) = adjustl(buffer(k))
-   end do
-   fn = 'Zhat' // trim(buffer(1)) // '_' // trim(buffer(2)) // '_' // trim(buffer(3))
-
-   open (f1, file=fn, action='write')
-   do k=1,tmstps
-     write (f1,'(3F26.16)') Omega(k)/Lr**3*q, Z_hat(k)*rho*g*Lr/q
-   end do
-   close(f1)
-
-   call dfftw_plan_dft_1d(plan,tmstps,Y_hat,out,FFTW_BACKWARD,FFTW_ESTIMATE) ! wrong for no shift
-   call dfftw_execute_dft(plan, Y_hat, out)
-   call dfftw_destroy_plan(plan)
-
-   y_xt = real(out, lng)
-
-   write (buffer(1),'(I4)') floor(1000*r_root)
-   write (buffer(2),'(I4)') floor(1000*r_min)
-   write (buffer(3),'(I6)') tmstps
-   do k = 1, nbuf
-     buffer(k) = adjustl(buffer(k))
-   end do
-   fn = 'Y_' // trim(buffer(1)) // '_' // trim(buffer(2)) // '_' // trim(buffer(3))
-
-   open (f2, file=fn, action='write')
-   do k=1,tmstps
-     write (f2,'(3F26.16)') y_xt(k)
-   end do
-   close(f2)
-
-   return
-  
+  call dfftw_plan_dft_1d(plan,tmstps,Y_hat,out,FFTW_BACKWARD,FFTW_ESTIMATE)
+  if (plan == 0) then
+    y_xt = -1.0_lng  ! rejected by the positive zero-lag check
+    return
+  end if
+  call dfftw_execute_dft(plan, Y_hat, out)
+  call dfftw_destroy_plan(plan)
+  y_xt = real(out, lng)
 end subroutine impedance
 
 
 subroutine impedance_init (tmstps, Maxgens)
 
   integer,   intent(in)  :: tmstps, Maxgens
+  call impedance_close()
   allocate(Z_om(tmstps))
   allocate(Computed(0:Maxgens, 0:Maxgens))
   Maxgen = Maxgens
@@ -422,7 +371,8 @@ end subroutine impedance_init
 
 subroutine impedance_close 
 
-  deallocate(Z_om)
+  if (allocated(Z_om)) deallocate(Z_om)
+  if (allocated(Computed)) deallocate(Computed)
     
 end subroutine impedance_close
 

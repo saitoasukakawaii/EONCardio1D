@@ -1,5 +1,6 @@
 #pragma once
 #include "SpatialTangent.hpp"
+#include "CharacteristicTangent.hpp"
 #include "limiters.h"
 #include <span>
 
@@ -7,7 +8,7 @@ namespace eon::cardio1d {
 // Native spatial MUSCL at Hancock predictor dt=0, fixed geometry/material.
 // smooth=false flags a branch boundary. directional=false means even the
 // returned active-branch direction must NOT be used as a derivative.
-enum class ReconstructionKind { legacy, mc };
+enum class ReconstructionKind { legacy, mc, characteristic_csl };
 struct ScalarDirection { double value=0.,derivative=0.; };
 struct LimitedSlopeDirection {
     ScalarDirection left,right,center;
@@ -123,7 +124,8 @@ inline void reconstructCellDirections(std::span<const FaceDirection> cells,
     using namespace reconstruction_detail;
     const auto n=cells.size();
     if(!n||n==std::numeric_limits<std::size_t>::max()||material.size()!=n||faces.size()!=n+1||output.size()!=n||
-       !std::isfinite(dx)||dx<=0.||(kind!=ReconstructionKind::legacy&&kind!=ReconstructionKind::mc))
+       !std::isfinite(dx)||dx<=0.||(kind!=ReconstructionKind::legacy&&kind!=ReconstructionKind::mc&&
+                                    kind!=ReconstructionKind::characteristic_csl))
         throw std::invalid_argument("invalid reconstruction layout");
     const auto wallKind=material.front().kind;const double rho=material.front().rho;
     if(wallKind==WallKind::vein&&!pressureBalanced)throw std::invalid_argument("venous reconstruction requires pressure limiting");
@@ -137,6 +139,20 @@ inline void reconstructCellDirections(std::span<const FaceDirection> cells,
     for(std::size_t j=0;j<n;++j){
         const bool first=j==0,last=j+1==n;
         const Jet a=field(j),q=flow(j);
+        if (kind==ReconstructionKind::characteristic_csl) {
+            const Jet area(cells[j].area,cells[j].dArea);
+            const Jet wave=spatial_detail::wall(area,material[j]).speed;
+            const Jet scale=pressureBalanced?area/(rho*wave*wave):Jet(1.);
+            const auto s=characteristic::differentiate(j,n,dx,q/area,wave,scale,Jet(0.),
+                                                        field,flow,selectNewtonMC);
+            output[j]={face(areaFromLimited(a-.5*dx*s.field,faces[j],pressureBalanced),
+                            q-.5*dx*s.flow,faces[j]),
+                       face(areaFromLimited(a+.5*dx*s.field,faces[j+1],pressureBalanced),
+                            q+.5*dx*s.flow,faces[j+1]),
+                       scalar(s.field),scalar(s.flow),s.smooth,
+                       s.smooth||!selectNewtonMC,s.smooth||selectNewtonMC};
+            continue;
+        }
         bool frozen=false;
         const auto slope=[&](auto get,Jet x){
             const Jet l=first?Jet{}:x-get(j-1),r=last?Jet{}:get(j+1)-x;

@@ -8,13 +8,27 @@ import argparse
 import copy
 import hashlib
 import json
+import math
 import pathlib
 import yaml
 
-def generate(source,out):
+CASES=("arterial-y","arterial-venous-y","systemic-pulmonary","high-resistance","stiff-artery")
+
+
+def generate(source,out,*,cells=20,macro_step=2.e-4,rk4_step=4.e-5,interface_solver="newton",
+             vein_reconstruction="mc",artery_reconstruction="mc"):
+    if artery_reconstruction not in ("mc","characteristic_csl"):
+        raise ValueError("unknown arterial reconstruction")
+    if vein_reconstruction not in ("mc","characteristic_csl"):
+        raise ValueError("unknown venous reconstruction")
+    if interface_solver not in ("newton","broyden"):
+        raise ValueError("unknown interface solver")
+    if (type(cells) is not int or cells<1 or not 0.<macro_step<math.inf or
+            not 0.<rk4_step<math.inf):
+        raise ValueError("invalid mesh or time controls")
     raw=source.read_bytes();base=yaml.safe_load(raw)
     out.mkdir(parents=True,exist_ok=False)
-    for case in ("arterial-y","arterial-venous-y","systemic-pulmonary","high-resistance","stiff-artery"):
+    for case in CASES:
         c=copy.deepcopy(base);modules=c["modules"]
         c["title"]="Synthetic "+case+"; not Mynard 2015 whole-circulation reproduction"
         network=[];bindings=[]
@@ -32,9 +46,9 @@ def generate(source,out):
                    "to":name if inlet else adjacent,"R":resistance})
             bindings.append({"node1d":node,"node0d":name})
         def vessel(label,sn,tn,L,r,E,h,pressure,kind="artery",inlet=False,outlet=False):
-            v={"label":label,"sn":sn,"tn":tn,"L":L,"M":20,"R0":r,"E":E,"h0":h,
+            v={"label":label,"sn":sn,"tn":tn,"L":L,"M":cells,"R0":r,"E":E,"h0":h,
                "Pd":pressure if kind=="artery" else 0,"Pinit":pressure,"vesselType":kind,
-               "reconstruction":"mc","gamma_profile":2}
+               "reconstruction":vein_reconstruction if kind=="vein" else artery_reconstruction,"gamma_profile":2}
             if inlet:v["inlet"]="external"
             if outlet:v["outletType"]="external"
             network.append(v)
@@ -69,7 +83,9 @@ def generate(source,out):
         dst=out/case;dst.mkdir()
         setup={"case_id":case,"scope":"synthetic numerical test, no clinical or publication reproduction claim",
                "zero_d":"zero-d.yaml","one_d":"one-d.yaml","bindings":bindings,
-               "max_macro_dt_s":2e-4,"max_0d_dt_s":4e-5,"phases":40,"max_cycles":80}
+               "max_macro_dt_s":macro_step,"max_0d_dt_s":rk4_step,"phases":40,"max_cycles":80}
+        if interface_solver!="newton":
+            setup["interface_solver"]=interface_solver
         for filename,data in (("case.yaml",setup),("one-d.yaml",one),("zero-d.yaml",c)):
             (dst/filename).write_text(yaml.safe_dump(data,sort_keys=False),encoding="utf-8")
     (out/"source.json").write_text(json.dumps({"input":str(source),"sha256":hashlib.sha256(raw).hexdigest(),
@@ -77,4 +93,13 @@ def generate(source,out):
 
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("upstream_example",type=pathlib.Path);p.add_argument("output",type=pathlib.Path)
-    a=p.parse_args();generate(a.upstream_example,a.output)
+    p.add_argument("--cells",type=int,default=20)
+    p.add_argument("--macro-step",type=float,default=2.e-4,help="maximum exchange window in seconds")
+    p.add_argument("--rk4-step",type=float,default=4.e-5,help="maximum 0D step in seconds")
+    p.add_argument("--interface-solver",choices=("newton","broyden"),default="newton")
+    p.add_argument("--vein-reconstruction",choices=("mc","characteristic_csl"),default="mc")
+    p.add_argument("--artery-reconstruction",choices=("mc","characteristic_csl"),default="mc")
+    a=p.parse_args()
+    generate(a.upstream_example,a.output,cells=a.cells,macro_step=a.macro_step,rk4_step=a.rk4_step,
+             interface_solver=a.interface_solver,vein_reconstruction=a.vein_reconstruction,
+             artery_reconstruction=a.artery_reconstruction)

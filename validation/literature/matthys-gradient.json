@@ -1,0 +1,1919 @@
+{
+  "geometry_and_data": "10.6084/m9.figshare.1586944.v1 / B5",
+  "numerical_text_sha256": "4147551d6daed96c79a4e9649e530b1506bdb61a5600a6e9a3479ef4ed6d7daf",
+  "wall_law": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3278302/ Eq. (5)",
+  "scope": "8 sites, no fitted phase or parameters. Checks on numerics only.",
+  "spectrum": "DFT bins of each recorded 1 kHz window. Index 5 in both bands.",
+  "models": {
+    "elastic": {
+      "runs": [
+        {
+          "phi_pa_s": null,
+          "dx_target_m": 0.004,
+          "inputs": {
+            "case.yaml": "f727c86592ef6dd9747efc6683efa1599ef677509ee0afd93486654d061b2532",
+            "network.yaml": "36ac792a673478e0c363927d95851002d64b4b3e7d94d6a6acc41cccb8987ac5",
+            "inflow.dat": "fcae254934f93586059a58520444c153c777d57d17f3b230ffeb32aeadf6b163"
+          },
+          "raw_sha256": "368794b5fa538de00b0b93b9744bda1daa33481a9b1b24c0db0abadc51491027",
+          "mass_m3": 1.0784559009713313e-15,
+          "periodicity_worst_relative_l2": 2.3467688042386277e-05,
+          "numerical_checks": true,
+          "site_average": {
+            "P": {
+              "rms_pct": 2.7541300185304802,
+              "mae_pct": 2.2268560719622164,
+              "spectrum_1_5_pct": 2.8193126297341733,
+              "spectrum_5_20_pct": 1.0412304243320234
+            },
+            "Q": {
+              "rms_pct": 15.057423421768837,
+              "mae_pct": 12.39338883178455,
+              "spectrum_1_5_pct": 23.76239833943852,
+              "spectrum_5_20_pct": 8.354573921385136
+            }
+          },
+          "sites": {
+            "AorticArchII": {
+              "P": {
+                "rms_pct": 1.7904027740794082,
+                "mae_pct": 1.5577548749723031,
+                "spectrum_1_5_pct": 2.218228701844454,
+                "spectrum_5_20_pct": 0.5301110625476577,
+                "samples": 822
+              },
+              "Q": {
+                "rms_pct": 12.320950205791354,
+                "mae_pct": 10.617325995590848,
+                "spectrum_1_5_pct": 10.532895436639796,
+                "spectrum_5_20_pct": 2.2768354725678974,
+                "samples": 822
+              }
+            },
+            "ThoracicAortaII": {
+              "P": {
+                "rms_pct": 2.3907632159852783,
+                "mae_pct": 1.9029233707117363,
+                "spectrum_1_5_pct": 2.224747964853505,
+                "spectrum_5_20_pct": 0.47485746789406674,
+                "samples": 829
+              },
+              "Q": {
+                "rms_pct": 25.604531594069407,
+                "mae_pct": 19.30071568420085,
+                "spectrum_1_5_pct": 31.391090780702093,
+                "spectrum_5_20_pct": 5.570762484744119,
+                "samples": 829
+              }
+            },
+            "LSubclavianI": {
+              "P": {
+                "rms_pct": 3.0514477163358804,
+                "mae_pct": 2.5979540689713634,
+                "spectrum_1_5_pct": 2.124239184090004,
+                "spectrum_5_20_pct": 0.8129635870200635,
+                "samples": 815
+              },
+              "Q": {
+                "rms_pct": 14.275947864194952,
+                "mae_pct": 12.51179266792578,
+                "spectrum_1_5_pct": 16.6779579663834,
+                "spectrum_5_20_pct": 3.347914026883929,
+                "samples": 815
+              }
+            },
+            "RIliacFemoralII": {
+              "P": {
+                "rms_pct": 3.7590910865637186,
+                "mae_pct": 3.269987267120867,
+                "spectrum_1_5_pct": 2.261645136264909,
+                "spectrum_5_20_pct": 1.6711002876134198,
+                "samples": 817
+              },
+              "Q": {
+                "rms_pct": 24.40905397231271,
+                "mae_pct": 20.595495881840463,
+                "spectrum_1_5_pct": 56.764770751075545,
+                "spectrum_5_20_pct": 12.967007869568413,
+                "samples": 817
+              }
+            },
+            "LUlnar": {
+              "P": {
+                "rms_pct": 2.6315177845940223,
+                "mae_pct": 2.182482907216641,
+                "spectrum_1_5_pct": 2.549334760956678,
+                "spectrum_5_20_pct": 0.6764131506594558,
+                "samples": 822
+              },
+              "Q": {
+                "rms_pct": 12.608174812803588,
+                "mae_pct": 11.194801151477913,
+                "spectrum_1_5_pct": 19.740522906152353,
+                "spectrum_5_20_pct": 11.26520157700369,
+                "samples": 822
+              }
+            },
+            "RAnteriorTibial": {
+              "P": {
+                "rms_pct": 3.569333488804823,
+                "mae_pct": 2.4914686029641726,
+                "spectrum_1_5_pct": 6.358919040151677,
+                "spectrum_5_20_pct": 2.14941676581384,
+                "samples": 830
+              },
+              "Q": {
+                "rms_pct": 10.247606358090271,
+                "mae_pct": 8.468145159639706,
+                "spectrum_1_5_pct": 22.36996883970814,
+                "spectrum_5_20_pct": 12.548095965664013,
+                "samples": 830
+              }
+            },
+            "RUlnar": {
+              "P": {
+                "rms_pct": 2.530561417157353,
+                "mae_pct": 2.0560124343447743,
+                "spectrum_1_5_pct": 1.6290162646420154,
+                "spectrum_5_20_pct": 0.8528837569072703,
+                "samples": 824
+              },
+              "Q": {
+                "rms_pct": 11.668722981540643,
+                "mae_pct": 9.201762536965902,
+                "spectrum_1_5_pct": 18.224306183263163,
+                "spectrum_5_20_pct": 10.11239942268012,
+                "samples": 824
+              }
+            },
+            "Splenic": {
+              "P": {
+                "rms_pct": 2.3099226647233584,
+                "mae_pct": 1.756265049395872,
+                "spectrum_1_5_pct": 3.1883699850701444,
+                "spectrum_5_20_pct": 1.1620973162004142,
+                "samples": 797
+              },
+              "Q": {
+                "rms_pct": 9.324399585347757,
+                "mae_pct": 7.25707157663494,
+                "spectrum_1_5_pct": 14.397673851583647,
+                "spectrum_5_20_pct": 8.748374551968892,
+                "samples": 797
+              }
+            }
+          }
+        },
+        {
+          "phi_pa_s": null,
+          "dx_target_m": 0.002,
+          "inputs": {
+            "case.yaml": "f727c86592ef6dd9747efc6683efa1599ef677509ee0afd93486654d061b2532",
+            "network.yaml": "ee0b4dc83f5bb308563f2f4e1ec6762d619ddb3896c104c505198713985f2cf2",
+            "inflow.dat": "fcae254934f93586059a58520444c153c777d57d17f3b230ffeb32aeadf6b163"
+          },
+          "raw_sha256": "c5ec11b24cec65d5085a0becc4fa43c095d1f198ec4d2475de36596d9e245ea5",
+          "mass_m3": 1.7553233172540317e-16,
+          "periodicity_worst_relative_l2": 2.3501669998532597e-05,
+          "numerical_checks": true,
+          "site_average": {
+            "P": {
+              "rms_pct": 2.7621869908878165,
+              "mae_pct": 2.2324400117272485,
+              "spectrum_1_5_pct": 2.8224100778828296,
+              "spectrum_5_20_pct": 1.0634919836637744
+            },
+            "Q": {
+              "rms_pct": 15.115549215715069,
+              "mae_pct": 12.434315143472096,
+              "spectrum_1_5_pct": 23.78396663420651,
+              "spectrum_5_20_pct": 8.557491147896478
+            }
+          },
+          "sites": {
+            "AorticArchII": {
+              "P": {
+                "rms_pct": 1.7917325872151186,
+                "mae_pct": 1.5581679405912552,
+                "spectrum_1_5_pct": 2.2177001659637456,
+                "spectrum_5_20_pct": 0.5349020261640394,
+                "samples": 822
+              },
+              "Q": {
+                "rms_pct": 12.342338106930189,
+                "mae_pct": 10.633219248126528,
+                "spectrum_1_5_pct": 10.527900259323541,
+                "spectrum_5_20_pct": 2.310964607195284,
+                "samples": 822
+              }
+            },
+            "ThoracicAortaII": {
+              "P": {
+                "rms_pct": 2.3932304101162765,
+                "mae_pct": 1.9042345456050758,
+                "spectrum_1_5_pct": 2.2203952130239797,
+                "spectrum_5_20_pct": 0.48418300042894513,
+                "samples": 829
+              },
+              "Q": {
+                "rms_pct": 25.64732808903279,
+                "mae_pct": 19.33040228228648,
+                "spectrum_1_5_pct": 31.413702004743396,
+                "spectrum_5_20_pct": 5.678787079433032,
+                "samples": 829
+              }
+            },
+            "LSubclavianI": {
+              "P": {
+                "rms_pct": 3.05426807269102,
+                "mae_pct": 2.6020099825003244,
+                "spectrum_1_5_pct": 2.126772672869392,
+                "spectrum_5_20_pct": 0.8309622558069842,
+                "samples": 815
+              },
+              "Q": {
+                "rms_pct": 14.289615430010008,
+                "mae_pct": 12.52174827753135,
+                "spectrum_1_5_pct": 16.687767973887322,
+                "spectrum_5_20_pct": 3.3756049398526535,
+                "samples": 815
+              }
+            },
+            "RIliacFemoralII": {
+              "P": {
+                "rms_pct": 3.7695194387321593,
+                "mae_pct": 3.2764486051428765,
+                "spectrum_1_5_pct": 2.2708954082844435,
+                "spectrum_5_20_pct": 1.7183050294792284,
+                "samples": 817
+              },
+              "Q": {
+                "rms_pct": 24.492906551983225,
+                "mae_pct": 20.6516902875915,
+                "spectrum_1_5_pct": 56.85998696071425,
+                "spectrum_5_20_pct": 13.345627632068796,
+                "samples": 817
+              }
+            },
+            "LUlnar": {
+              "P": {
+                "rms_pct": 2.6374143567891273,
+                "mae_pct": 2.1853364419757852,
+                "spectrum_1_5_pct": 2.549323803007321,
+                "spectrum_5_20_pct": 0.6887907207987074,
+                "samples": 822
+              },
+              "Q": {
+                "rms_pct": 12.67595775109529,
+                "mae_pct": 11.235438506494923,
+                "spectrum_1_5_pct": 19.746512746613192,
+                "spectrum_5_20_pct": 11.58345567375617,
+                "samples": 822
+              }
+            },
+            "RAnteriorTibial": {
+              "P": {
+                "rms_pct": 3.5957305911085715,
+                "mae_pct": 2.506966853138923,
+                "spectrum_1_5_pct": 6.3791599737579245,
+                "spectrum_5_20_pct": 2.197049171920985,
+                "samples": 830
+              },
+              "Q": {
+                "rms_pct": 10.361947002115292,
+                "mae_pct": 8.525327891823917,
+                "spectrum_1_5_pct": 22.42278566201846,
+                "spectrum_5_20_pct": 13.006878514930921,
+                "samples": 830
+              }
+            },
+            "RUlnar": {
+              "P": {
+                "rms_pct": 2.5331338220481414,
+                "mae_pct": 2.05797596485116,
+                "spectrum_1_5_pct": 1.6311738667771412,
+                "spectrum_5_20_pct": 0.8694395624411475,
+                "samples": 824
+              },
+              "Q": {
+                "rms_pct": 11.717599212954983,
+                "mae_pct": 9.261941831327698,
+                "spectrum_1_5_pct": 18.227565160364822,
+                "spectrum_5_20_pct": 10.322748761357063,
+                "samples": 824
+              }
+            },
+            "Splenic": {
+              "P": {
+                "rms_pct": 2.322466648402117,
+                "mae_pct": 1.7683797600125866,
+                "spectrum_1_5_pct": 3.18385951937869,
+                "spectrum_5_20_pct": 1.1843041022701586,
+                "samples": 797
+              },
+              "Q": {
+                "rms_pct": 9.396701581598755,
+                "mae_pct": 7.314752822594371,
+                "spectrum_1_5_pct": 14.38551230598711,
+                "spectrum_5_20_pct": 8.835861974577899,
+                "samples": 797
+              }
+            }
+          }
+        },
+        {
+          "phi_pa_s": null,
+          "dx_target_m": 0.001,
+          "inputs": {
+            "case.yaml": "f727c86592ef6dd9747efc6683efa1599ef677509ee0afd93486654d061b2532",
+            "network.yaml": "f87d00ebea7e188db4398e4863945b88cedf7c592de5219f0cffdd30984edd74",
+            "inflow.dat": "fcae254934f93586059a58520444c153c777d57d17f3b230ffeb32aeadf6b163"
+          },
+          "raw_sha256": "3330a3219499cedc39b829e3e66ef6b28c8673134de367216d6d23a5c7b30235",
+          "mass_m3": 7.166576360129184e-17,
+          "periodicity_worst_relative_l2": 2.3511978650429527e-05,
+          "numerical_checks": true,
+          "site_average": {
+            "P": {
+              "rms_pct": 2.7644473853786704,
+              "mae_pct": 2.234032313349763,
+              "spectrum_1_5_pct": 2.8232514446627746,
+              "spectrum_5_20_pct": 1.0696071674242837
+            },
+            "Q": {
+              "rms_pct": 15.131811051444593,
+              "mae_pct": 12.4455885158735,
+              "spectrum_1_5_pct": 23.7898977166644,
+              "spectrum_5_20_pct": 8.613083264148969
+            }
+          },
+          "sites": {
+            "AorticArchII": {
+              "P": {
+                "rms_pct": 1.7921090098855115,
+                "mae_pct": 1.5582887922717104,
+                "spectrum_1_5_pct": 2.217559569330132,
+                "spectrum_5_20_pct": 0.5361494543075912,
+                "samples": 822
+              },
+              "Q": {
+                "rms_pct": 12.34846602223136,
+                "mae_pct": 10.637816010243082,
+                "spectrum_1_5_pct": 10.526794347756177,
+                "spectrum_5_20_pct": 2.3200644254188645,
+                "samples": 822
+              }
+            },
+            "ThoracicAortaII": {
+              "P": {
+                "rms_pct": 2.393919263346113,
+                "mae_pct": 1.9045883244036035,
+                "spectrum_1_5_pct": 2.21926132182666,
+                "spectrum_5_20_pct": 0.4867333403546272,
+                "samples": 829
+              },
+              "Q": {
+                "rms_pct": 25.659504163103048,
+                "mae_pct": 19.33879980323701,
+                "spectrum_1_5_pct": 31.42013350301905,
+                "spectrum_5_20_pct": 5.7081597516310305,
+                "samples": 829
+              }
+            },
+            "LSubclavianI": {
+              "P": {
+                "rms_pct": 3.0550482014485416,
+                "mae_pct": 2.603092045440431,
+                "spectrum_1_5_pct": 2.127495261036302,
+                "spectrum_5_20_pct": 0.8358078569522299,
+                "samples": 815
+              },
+              "Q": {
+                "rms_pct": 14.29328026027801,
+                "mae_pct": 12.524402744774282,
+                "spectrum_1_5_pct": 16.6899322675888,
+                "spectrum_5_20_pct": 3.383469815381882,
+                "samples": 815
+              }
+            },
+            "RIliacFemoralII": {
+              "P": {
+                "rms_pct": 3.772532097027317,
+                "mae_pct": 3.2782971831701126,
+                "spectrum_1_5_pct": 2.2733877436241237,
+                "spectrum_5_20_pct": 1.7314945468224443,
+                "samples": 817
+              },
+              "Q": {
+                "rms_pct": 24.51699222870097,
+                "mae_pct": 20.667845298425995,
+                "spectrum_1_5_pct": 56.88634718872701,
+                "spectrum_5_20_pct": 13.450733576600271,
+                "samples": 817
+              }
+            },
+            "LUlnar": {
+              "P": {
+                "rms_pct": 2.638997212744796,
+                "mae_pct": 2.1861096824002813,
+                "spectrum_1_5_pct": 2.5493006409620946,
+                "spectrum_5_20_pct": 0.6920825095585915,
+                "samples": 822
+              },
+              "Q": {
+                "rms_pct": 12.694206106198106,
+                "mae_pct": 11.246128750948122,
+                "spectrum_1_5_pct": 19.747940299177397,
+                "spectrum_5_20_pct": 11.66759745556704,
+                "samples": 822
+              }
+            },
+            "RAnteriorTibial": {
+              "P": {
+                "rms_pct": 3.6031405679406507,
+                "mae_pct": 2.511632055231134,
+                "spectrum_1_5_pct": 6.384789581030622,
+                "spectrum_5_20_pct": 2.2103396697378503,
+                "samples": 830
+              },
+              "Q": {
+                "rms_pct": 10.394598381392635,
+                "mae_pct": 8.54131048609521,
+                "spectrum_1_5_pct": 22.437323046385742,
+                "spectrum_5_20_pct": 13.13531993408104,
+                "samples": 830
+              }
+            },
+            "RUlnar": {
+              "P": {
+                "rms_pct": 2.533909008263397,
+                "mae_pct": 2.0585882864610703,
+                "spectrum_1_5_pct": 1.6316790759990014,
+                "spectrum_5_20_pct": 0.8738299744230786,
+                "samples": 824
+              },
+              "Q": {
+                "rms_pct": 11.730764542081703,
+                "mae_pct": 9.277754837907056,
+                "spectrum_1_5_pct": 18.228582486074107,
+                "spectrum_5_20_pct": 10.37722257571245,
+                "samples": 824
+              }
+            },
+            "Splenic": {
+              "P": {
+                "rms_pct": 2.325923722373037,
+                "mae_pct": 1.7716621374197619,
+                "spectrum_1_5_pct": 3.182538363493261,
+                "spectrum_5_20_pct": 1.1904199872378562,
+                "samples": 797
+              },
+              "Q": {
+                "rms_pct": 9.416676707570913,
+                "mae_pct": 7.330650195357236,
+                "spectrum_1_5_pct": 14.382128594586892,
+                "spectrum_5_20_pct": 8.862098578799163,
+                "samples": 797
+              }
+            }
+          }
+        }
+      ],
+      "worst_fine_grid_change": 0.0012778193214005279,
+      "numerical_checks": true
+    },
+    "phi-2700": {
+      "runs": [
+        {
+          "phi_pa_s": 2700,
+          "dx_target_m": 0.004,
+          "inputs": {
+            "case.yaml": "82c4af49de3e826b62bd3a422b55d33d577d193236810f96dd083b5cac904ceb",
+            "network.yaml": "ab07be740017ba15009f31575d005f97c130457d0f7d548361bcb19294d49411",
+            "inflow.dat": "fcae254934f93586059a58520444c153c777d57d17f3b230ffeb32aeadf6b163"
+          },
+          "raw_sha256": "daa97e71e3d53176e55330a8a55a56a3025aa434aa5c178a46d3c199f68395c3",
+          "mass_m3": 8.857931749206571e-16,
+          "periodicity_worst_relative_l2": 2.3531472639883044e-05,
+          "numerical_checks": true,
+          "site_average": {
+            "P": {
+              "rms_pct": 2.5130395367725757,
+              "mae_pct": 2.06614335028177,
+              "spectrum_1_5_pct": 2.516084230027076,
+              "spectrum_5_20_pct": 0.6354996669867421
+            },
+            "Q": {
+              "rms_pct": 13.654603169788924,
+              "mae_pct": 11.379482878682015,
+              "spectrum_1_5_pct": 21.928586401724374,
+              "spectrum_5_20_pct": 4.542846025006137
+            }
+          },
+          "sites": {
+            "AorticArchII": {
+              "P": {
+                "rms_pct": 1.6303638710274138,
+                "mae_pct": 1.4104339202647052,
+                "spectrum_1_5_pct": 2.1811779372961855,
+                "spectrum_5_20_pct": 0.5066043807803449,
+                "samples": 822
+              },
+              "Q": {
+                "rms_pct": 11.875136225559494,
+                "mae_pct": 10.375085787835712,
+                "spectrum_1_5_pct": 10.595292449492659,
+                "spectrum_5_20_pct": 1.8967355245455206,
+                "samples": 822
+              }
+            },
+            "ThoracicAortaII": {
+              "P": {
+                "rms_pct": 2.306289382796647,
+                "mae_pct": 1.820907380777084,
+                "spectrum_1_5_pct": 2.2840040363597907,
+                "spectrum_5_20_pct": 0.5269464233154394,
+                "samples": 829
+              },
+              "Q": {
+                "rms_pct": 24.260138275545685,
+                "mae_pct": 18.40324476527723,
+                "spectrum_1_5_pct": 30.01229131489245,
+                "spectrum_5_20_pct": 3.473673221131928,
+                "samples": 829
+              }
+            },
+            "LSubclavianI": {
+              "P": {
+                "rms_pct": 2.93361044117007,
+                "mae_pct": 2.545718290037721,
+                "spectrum_1_5_pct": 2.057708522868589,
+                "spectrum_5_20_pct": 0.48313733135097875,
+                "samples": 815
+              },
+              "Q": {
+                "rms_pct": 13.673859061371441,
+                "mae_pct": 12.225777628489663,
+                "spectrum_1_5_pct": 15.784780752785498,
+                "spectrum_5_20_pct": 3.708864465467384,
+                "samples": 815
+              }
+            },
+            "RIliacFemoralII": {
+              "P": {
+                "rms_pct": 3.51186506659776,
+                "mae_pct": 3.1256319256145075,
+                "spectrum_1_5_pct": 1.6370991251844011,
+                "spectrum_5_20_pct": 0.5456818333803105,
+                "samples": 817
+              },
+              "Q": {
+                "rms_pct": 21.61431322112574,
+                "mae_pct": 17.93769898812807,
+                "spectrum_1_5_pct": 48.72472488479115,
+                "spectrum_5_20_pct": 4.638993475321124,
+                "samples": 817
+              }
+            },
+            "LUlnar": {
+              "P": {
+                "rms_pct": 2.3186944662933717,
+                "mae_pct": 1.983292724874112,
+                "spectrum_1_5_pct": 2.3404383124862833,
+                "spectrum_5_20_pct": 0.6828199345346806,
+                "samples": 822
+              },
+              "Q": {
+                "rms_pct": 11.383186267012242,
+                "mae_pct": 10.372641832523952,
+                "spectrum_1_5_pct": 19.032606830327943,
+                "spectrum_5_20_pct": 8.094651622353485,
+                "samples": 822
+              }
+            },
+            "RAnteriorTibial": {
+              "P": {
+                "rms_pct": 2.9837439492204996,
+                "mae_pct": 2.139751745043155,
+                "spectrum_1_5_pct": 4.982797850981494,
+                "spectrum_5_20_pct": 0.9536580585335526,
+                "samples": 830
+              },
+              "Q": {
+                "rms_pct": 8.00546634338442,
+                "mae_pct": 7.168384668359903,
+                "spectrum_1_5_pct": 18.294882202021135,
+                "spectrum_5_20_pct": 2.785977421022433,
+                "samples": 830
+              }
+            },
+            "RUlnar": {
+              "P": {
+                "rms_pct": 2.4635126163944947,
+                "mae_pct": 1.9845032804938392,
+                "spectrum_1_5_pct": 1.3466918367552057,
+                "spectrum_5_20_pct": 0.6555797397694946,
+                "samples": 824
+              },
+              "Q": {
+                "rms_pct": 10.704207123834296,
+                "mae_pct": 8.41353654516967,
+                "spectrum_1_5_pct": 18.112686551911658,
+                "spectrum_5_20_pct": 3.4981701129375735,
+                "samples": 824
+              }
+            },
+            "Splenic": {
+              "P": {
+                "rms_pct": 1.9562365006803484,
+                "mae_pct": 1.5189075351490355,
+                "spectrum_1_5_pct": 3.298756218284656,
+                "spectrum_5_20_pct": 0.7295696342291362,
+                "samples": 797
+              },
+              "Q": {
+                "rms_pct": 7.720518840478069,
+                "mae_pct": 6.139492813671926,
+                "spectrum_1_5_pct": 14.871426227572485,
+                "spectrum_5_20_pct": 8.245702357269646,
+                "samples": 797
+              }
+            }
+          }
+        },
+        {
+          "phi_pa_s": 2700,
+          "dx_target_m": 0.002,
+          "inputs": {
+            "case.yaml": "82c4af49de3e826b62bd3a422b55d33d577d193236810f96dd083b5cac904ceb",
+            "network.yaml": "af7e0b6f1155814455d42a864d7079404e80667cdeebc0701b45a10070abfa26",
+            "inflow.dat": "fcae254934f93586059a58520444c153c777d57d17f3b230ffeb32aeadf6b163"
+          },
+          "raw_sha256": "2698fd8cd329431a7659b018a50f27770e8e3ebfffca6d5358556236a845a564",
+          "mass_m3": 1.7726705520137997e-16,
+          "periodicity_worst_relative_l2": 2.353546028033485e-05,
+          "numerical_checks": true,
+          "site_average": {
+            "P": {
+              "rms_pct": 2.512880281335793,
+              "mae_pct": 2.0657949870110794,
+              "spectrum_1_5_pct": 2.519408091243391,
+              "spectrum_5_20_pct": 0.6353237562653006
+            },
+            "Q": {
+              "rms_pct": 13.658183005741643,
+              "mae_pct": 11.381622907210414,
+              "spectrum_1_5_pct": 21.9403444019626,
+              "spectrum_5_20_pct": 4.54680909318113
+            }
+          },
+          "sites": {
+            "AorticArchII": {
+              "P": {
+                "rms_pct": 1.6321888713697923,
+                "mae_pct": 1.4120594158880149,
+                "spectrum_1_5_pct": 2.182895171073072,
+                "spectrum_5_20_pct": 0.5044993199588241,
+                "samples": 822
+              },
+              "Q": {
+                "rms_pct": 11.87552898180883,
+                "mae_pct": 10.37406061231172,
+                "spectrum_1_5_pct": 10.589275750973266,
+                "spectrum_5_20_pct": 1.900401242092723,
+                "samples": 822
+              }
+            },
+            "ThoracicAortaII": {
+              "P": {
+                "rms_pct": 2.3073174343240566,
+                "mae_pct": 1.822264677559636,
+                "spectrum_1_5_pct": 2.2827586192201146,
+                "spectrum_5_20_pct": 0.5217203844927407,
+                "samples": 829
+              },
+              "Q": {
+                "rms_pct": 24.266016187421506,
+                "mae_pct": 18.40238982719491,
+                "spectrum_1_5_pct": 30.023588177100248,
+                "spectrum_5_20_pct": 3.4938173522314364,
+                "samples": 829
+              }
+            },
+            "LSubclavianI": {
+              "P": {
+                "rms_pct": 2.933666328884273,
+                "mae_pct": 2.54512974705587,
+                "spectrum_1_5_pct": 2.0592144034014472,
+                "spectrum_5_20_pct": 0.4815000603697571,
+                "samples": 815
+              },
+              "Q": {
+                "rms_pct": 13.67733228554236,
+                "mae_pct": 12.227753903695,
+                "spectrum_1_5_pct": 15.792482219878389,
+                "spectrum_5_20_pct": 3.700731981671752,
+                "samples": 815
+              }
+            },
+            "RIliacFemoralII": {
+              "P": {
+                "rms_pct": 3.5105454886533516,
+                "mae_pct": 3.1251024940495267,
+                "spectrum_1_5_pct": 1.6429807127791143,
+                "spectrum_5_20_pct": 0.5511825978200311,
+                "samples": 817
+              },
+              "Q": {
+                "rms_pct": 21.618895406536332,
+                "mae_pct": 17.943155574452305,
+                "spectrum_1_5_pct": 48.785428997877695,
+                "spectrum_5_20_pct": 4.68310080944666,
+                "samples": 817
+              }
+            },
+            "LUlnar": {
+              "P": {
+                "rms_pct": 2.3204247351059184,
+                "mae_pct": 1.9847096593138867,
+                "spectrum_1_5_pct": 2.342934636809637,
+                "spectrum_5_20_pct": 0.6810947107444933,
+                "samples": 822
+              },
+              "Q": {
+                "rms_pct": 11.386800901955112,
+                "mae_pct": 10.377086210280769,
+                "spectrum_1_5_pct": 19.03883800105391,
+                "spectrum_5_20_pct": 8.084224537008637,
+                "samples": 822
+              }
+            },
+            "RAnteriorTibial": {
+              "P": {
+                "rms_pct": 2.9825436526958518,
+                "mae_pct": 2.1384984759821335,
+                "spectrum_1_5_pct": 4.994224543419643,
+                "spectrum_5_20_pct": 0.9546315742361293,
+                "samples": 830
+              },
+              "Q": {
+                "rms_pct": 8.0088512315437,
+                "mae_pct": 7.170951229560322,
+                "spectrum_1_5_pct": 18.329064187727578,
+                "spectrum_5_20_pct": 2.779861770137976,
+                "samples": 830
+              }
+            },
+            "RUlnar": {
+              "P": {
+                "rms_pct": 2.459401439876749,
+                "mae_pct": 1.982226822871002,
+                "spectrum_1_5_pct": 1.3512692795869496,
+                "spectrum_5_20_pct": 0.6566693363745653,
+                "samples": 824
+              },
+              "Q": {
+                "rms_pct": 10.702211836915819,
+                "mae_pct": 8.411957998896009,
+                "spectrum_1_5_pct": 18.104374838285803,
+                "spectrum_5_20_pct": 3.510168635686922,
+                "samples": 824
+              }
+            },
+            "Splenic": {
+              "P": {
+                "rms_pct": 1.9569542997763516,
+                "mae_pct": 1.516368603368564,
+                "spectrum_1_5_pct": 3.2989873636571487,
+                "spectrum_5_20_pct": 0.7312920661258635,
+                "samples": 797
+              },
+              "Q": {
+                "rms_pct": 7.729827214209485,
+                "mae_pct": 6.1456279012922765,
+                "spectrum_1_5_pct": 14.859703042803911,
+                "spectrum_5_20_pct": 8.222166417172936,
+                "samples": 797
+              }
+            }
+          }
+        },
+        {
+          "phi_pa_s": 2700,
+          "dx_target_m": 0.001,
+          "inputs": {
+            "case.yaml": "82c4af49de3e826b62bd3a422b55d33d577d193236810f96dd083b5cac904ceb",
+            "network.yaml": "fdeaf749f8b378fd21503d54f41893230cb1d8acb7e10e6ba59f321ac845297d",
+            "inflow.dat": "fcae254934f93586059a58520444c153c777d57d17f3b230ffeb32aeadf6b163"
+          },
+          "raw_sha256": "ce0e6259cb02449d974b96af018e8e88a104b716e4fc61e46baad1e28e25a2e7",
+          "mass_m3": 1.1188966420050406e-16,
+          "periodicity_worst_relative_l2": 2.353639467479503e-05,
+          "numerical_checks": true,
+          "site_average": {
+            "P": {
+              "rms_pct": 2.51290361470317,
+              "mae_pct": 2.065739997347066,
+              "spectrum_1_5_pct": 2.5206706149448563,
+              "spectrum_5_20_pct": 0.6355570090783893
+            },
+            "Q": {
+              "rms_pct": 13.658974537108394,
+              "mae_pct": 11.382084270157483,
+              "spectrum_1_5_pct": 21.942988436731568,
+              "spectrum_5_20_pct": 4.548457781964316
+            }
+          },
+          "sites": {
+            "AorticArchII": {
+              "P": {
+                "rms_pct": 1.6325404833740838,
+                "mae_pct": 1.4123267724993902,
+                "spectrum_1_5_pct": 2.1838564583673987,
+                "spectrum_5_20_pct": 0.5045127781033081,
+                "samples": 822
+              },
+              "Q": {
+                "rms_pct": 11.875088623151871,
+                "mae_pct": 10.373579902734281,
+                "spectrum_1_5_pct": 10.587737157025998,
+                "spectrum_5_20_pct": 1.9008948922935909,
+                "samples": 822
+              }
+            },
+            "ThoracicAortaII": {
+              "P": {
+                "rms_pct": 2.3076981281721385,
+                "mae_pct": 1.822716776664463,
+                "spectrum_1_5_pct": 2.2830599214216374,
+                "spectrum_5_20_pct": 0.5209385509416835,
+                "samples": 829
+              },
+              "Q": {
+                "rms_pct": 24.267360434334332,
+                "mae_pct": 18.401959543225235,
+                "spectrum_1_5_pct": 30.0259337043233,
+                "spectrum_5_20_pct": 3.4992604829698664,
+                "samples": 829
+              }
+            },
+            "LSubclavianI": {
+              "P": {
+                "rms_pct": 2.933726185581137,
+                "mae_pct": 2.544980775157148,
+                "spectrum_1_5_pct": 2.060023814402275,
+                "spectrum_5_20_pct": 0.4814681409049174,
+                "samples": 815
+              },
+              "Q": {
+                "rms_pct": 13.678045660533556,
+                "mae_pct": 12.228111656415678,
+                "spectrum_1_5_pct": 15.79396530772008,
+                "spectrum_5_20_pct": 3.699522760928004,
+                "samples": 815
+              }
+            },
+            "RIliacFemoralII": {
+              "P": {
+                "rms_pct": 3.51021451018703,
+                "mae_pct": 3.124963192019773,
+                "spectrum_1_5_pct": 1.644590382055237,
+                "spectrum_5_20_pct": 0.552631870214339,
+                "samples": 817
+              },
+              "Q": {
+                "rms_pct": 21.620109858982012,
+                "mae_pct": 17.944577794466415,
+                "spectrum_1_5_pct": 48.80133715019824,
+                "spectrum_5_20_pct": 4.694989079243182,
+                "samples": 817
+              }
+            },
+            "LUlnar": {
+              "P": {
+                "rms_pct": 2.3209868931377624,
+                "mae_pct": 1.985197965794655,
+                "spectrum_1_5_pct": 2.344101296881988,
+                "spectrum_5_20_pct": 0.6809812574752289,
+                "samples": 822
+              },
+              "Q": {
+                "rms_pct": 11.38785480059999,
+                "mae_pct": 10.378270965603463,
+                "spectrum_1_5_pct": 19.038968505469256,
+                "spectrum_5_20_pct": 8.083517247140444,
+                "samples": 822
+              }
+            },
+            "RAnteriorTibial": {
+              "P": {
+                "rms_pct": 2.9824505362099303,
+                "mae_pct": 2.1382962470268696,
+                "spectrum_1_5_pct": 4.997584405954469,
+                "spectrum_5_20_pct": 0.9549696576670139,
+                "samples": 830
+              },
+              "Q": {
+                "rms_pct": 8.00983148489509,
+                "mae_pct": 7.171665072390981,
+                "spectrum_1_5_pct": 18.338688058990563,
+                "spectrum_5_20_pct": 2.7798547426611138,
+                "samples": 830
+              }
+            },
+            "RUlnar": {
+              "P": {
+                "rms_pct": 2.4583418768912493,
+                "mae_pct": 1.9816518100709735,
+                "spectrum_1_5_pct": 1.3529677589117468,
+                "spectrum_5_20_pct": 0.6571174230896748,
+                "samples": 824
+              },
+              "Q": {
+                "rms_pct": 10.701440512598195,
+                "mae_pct": 8.411494433057763,
+                "spectrum_1_5_pct": 18.10088919743103,
+                "spectrum_5_20_pct": 3.5121423718421347,
+                "samples": 824
+              }
+            },
+            "Splenic": {
+              "P": {
+                "rms_pct": 1.9572703040720274,
+                "mae_pct": 1.5157864395432565,
+                "spectrum_1_5_pct": 3.299180881564098,
+                "spectrum_5_20_pct": 0.7318363942309486,
+                "samples": 797
+              },
+              "Q": {
+                "rms_pct": 7.7320649217721,
+                "mae_pct": 6.147014793366043,
+                "spectrum_1_5_pct": 14.856388412694082,
+                "spectrum_5_20_pct": 8.217480678636193,
+                "samples": 797
+              }
+            }
+          }
+        }
+      ],
+      "worst_fine_grid_change": 0.00028606679417382937,
+      "numerical_checks": true
+    },
+    "phi-3000": {
+      "runs": [
+        {
+          "phi_pa_s": 3000,
+          "dx_target_m": 0.004,
+          "inputs": {
+            "case.yaml": "82c4af49de3e826b62bd3a422b55d33d577d193236810f96dd083b5cac904ceb",
+            "network.yaml": "1cf2492e53f0fec1cb3243400f1ec21f5ba0c8159b906410b7a97ebab3fc0b47",
+            "inflow.dat": "fcae254934f93586059a58520444c153c777d57d17f3b230ffeb32aeadf6b163"
+          },
+          "raw_sha256": "f8a7342a1566472919431a69f110410768ce9642d85686dc27bde59183f39f5d",
+          "mass_m3": 9.621210078636366e-16,
+          "periodicity_worst_relative_l2": 2.3556813936386243e-05,
+          "numerical_checks": true,
+          "site_average": {
+            "P": {
+              "rms_pct": 2.5094834035419336,
+              "mae_pct": 2.0663485777610586,
+              "spectrum_1_5_pct": 2.49176583548051,
+              "spectrum_5_20_pct": 0.6334747858748035
+            },
+            "Q": {
+              "rms_pct": 13.593848261788619,
+              "mae_pct": 11.33521264597511,
+              "spectrum_1_5_pct": 21.76219616212715,
+              "spectrum_5_20_pct": 4.514589926727204
+            }
+          },
+          "sites": {
+            "AorticArchII": {
+              "P": {
+                "rms_pct": 1.6148248145702797,
+                "mae_pct": 1.3945631554141182,
+                "spectrum_1_5_pct": 2.1735768149161183,
+                "spectrum_5_20_pct": 0.5111595908082138,
+                "samples": 822
+              },
+              "Q": {
+                "rms_pct": 11.85294179300795,
+                "mae_pct": 10.3648748427744,
+                "spectrum_1_5_pct": 10.60021375145199,
+                "spectrum_5_20_pct": 1.875771494028459,
+                "samples": 822
+              }
+            },
+            "ThoracicAortaII": {
+              "P": {
+                "rms_pct": 2.3002806844938974,
+                "mae_pct": 1.8138527329058198,
+                "spectrum_1_5_pct": 2.288552237380842,
+                "spectrum_5_20_pct": 0.5436505067375007,
+                "samples": 829
+              },
+              "Q": {
+                "rms_pct": 24.1711146468764,
+                "mae_pct": 18.373463265250535,
+                "spectrum_1_5_pct": 29.880501129121207,
+                "spectrum_5_20_pct": 3.380037252740163,
+                "samples": 829
+              }
+            },
+            "LSubclavianI": {
+              "P": {
+                "rms_pct": 2.9261738607591266,
+                "mae_pct": 2.54637691665968,
+                "spectrum_1_5_pct": 2.052609687654577,
+                "spectrum_5_20_pct": 0.49116797947828655,
+                "samples": 815
+              },
+              "Q": {
+                "rms_pct": 13.634149081713797,
+                "mae_pct": 12.205185839069927,
+                "spectrum_1_5_pct": 15.69090265188762,
+                "spectrum_5_20_pct": 3.7551179082385078,
+                "samples": 815
+              }
+            },
+            "RIliacFemoralII": {
+              "P": {
+                "rms_pct": 3.507258668488599,
+                "mae_pct": 3.118372619439227,
+                "spectrum_1_5_pct": 1.5859431526392165,
+                "spectrum_5_20_pct": 0.5082178950362483,
+                "samples": 817
+              },
+              "Q": {
+                "rms_pct": 21.44268577548834,
+                "mae_pct": 17.76692086695547,
+                "spectrum_1_5_pct": 47.98410050889164,
+                "spectrum_5_20_pct": 4.419513380072328,
+                "samples": 817
+              }
+            },
+            "LUlnar": {
+              "P": {
+                "rms_pct": 2.299471870563536,
+                "mae_pct": 1.9695314883296404,
+                "spectrum_1_5_pct": 2.3180766818645475,
+                "spectrum_5_20_pct": 0.7045967991628188,
+                "samples": 822
+              },
+              "Q": {
+                "rms_pct": 11.358002713670354,
+                "mae_pct": 10.334998798567199,
+                "spectrum_1_5_pct": 18.960826082221697,
+                "spectrum_5_20_pct": 8.20273483084961,
+                "samples": 822
+              }
+            },
+            "RAnteriorTibial": {
+              "P": {
+                "rms_pct": 3.0065938433910278,
+                "mae_pct": 2.1659439306745285,
+                "spectrum_1_5_pct": 4.887970647417022,
+                "spectrum_5_20_pct": 0.9350913011577561,
+                "samples": 830
+              },
+              "Q": {
+                "rms_pct": 7.94572347454089,
+                "mae_pct": 7.120322935533628,
+                "spectrum_1_5_pct": 17.95832733812038,
+                "spectrum_5_20_pct": 2.8407500023151586,
+                "samples": 830
+              }
+            },
+            "RUlnar": {
+              "P": {
+                "rms_pct": 2.468564109701343,
+                "mae_pct": 1.9853133678388062,
+                "spectrum_1_5_pct": 1.318129603269884,
+                "spectrum_5_20_pct": 0.6544907231159445,
+                "samples": 824
+              },
+              "Q": {
+                "rms_pct": 10.683694371344538,
+                "mae_pct": 8.414059847349575,
+                "spectrum_1_5_pct": 18.111104011531673,
+                "spectrum_5_20_pct": 3.331366506947843,
+                "samples": 824
+              }
+            },
+            "Splenic": {
+              "P": {
+                "rms_pct": 1.952699376367661,
+                "mae_pct": 1.5368344108266498,
+                "spectrum_1_5_pct": 3.309267858701875,
+                "spectrum_5_20_pct": 0.7194234915016593,
+                "samples": 797
+              },
+              "Q": {
+                "rms_pct": 7.662474237666672,
+                "mae_pct": 6.101874772300146,
+                "spectrum_1_5_pct": 14.911593823790998,
+                "spectrum_5_20_pct": 8.311428038625564,
+                "samples": 797
+              }
+            }
+          }
+        },
+        {
+          "phi_pa_s": 3000,
+          "dx_target_m": 0.002,
+          "inputs": {
+            "case.yaml": "82c4af49de3e826b62bd3a422b55d33d577d193236810f96dd083b5cac904ceb",
+            "network.yaml": "e61f51ef2a95a562cf9fcec636730c528f774696e434796e4ff9a5555ef5fb38",
+            "inflow.dat": "fcae254934f93586059a58520444c153c777d57d17f3b230ffeb32aeadf6b163"
+          },
+          "raw_sha256": "8521b43054121c8a7524d018e051ee7fa89843147d26c201fe533f6445db263c",
+          "mass_m3": 1.0299920638612292e-16,
+          "periodicity_worst_relative_l2": 2.3560812344006036e-05,
+          "numerical_checks": true,
+          "site_average": {
+            "P": {
+              "rms_pct": 2.509090464795858,
+              "mae_pct": 2.065907309865477,
+              "spectrum_1_5_pct": 2.4948612415985423,
+              "spectrum_5_20_pct": 0.63342489157175
+            },
+            "Q": {
+              "rms_pct": 13.596320248376687,
+              "mae_pct": 11.336608601846102,
+              "spectrum_1_5_pct": 21.77293031032724,
+              "spectrum_5_20_pct": 4.516849083472825
+            }
+          },
+          "sites": {
+            "AorticArchII": {
+              "P": {
+                "rms_pct": 1.6167410360636025,
+                "mae_pct": 1.3962906804679454,
+                "spectrum_1_5_pct": 2.175520375206905,
+                "spectrum_5_20_pct": 0.5092521927266996,
+                "samples": 822
+              },
+              "Q": {
+                "rms_pct": 11.852883515994158,
+                "mae_pct": 10.363708736461682,
+                "spectrum_1_5_pct": 10.594247140344814,
+                "spectrum_5_20_pct": 1.8788705582769443,
+                "samples": 822
+              }
+            },
+            "ThoracicAortaII": {
+              "P": {
+                "rms_pct": 2.3013109822886646,
+                "mae_pct": 1.8151919811825457,
+                "spectrum_1_5_pct": 2.2875930292028777,
+                "spectrum_5_20_pct": 0.5390074318122338,
+                "samples": 829
+              },
+              "Q": {
+                "rms_pct": 24.175260024996906,
+                "mae_pct": 18.371793522019114,
+                "spectrum_1_5_pct": 29.890662937722727,
+                "spectrum_5_20_pct": 3.3962011018253757,
+                "samples": 829
+              }
+            },
+            "LSubclavianI": {
+              "P": {
+                "rms_pct": 2.926209226097873,
+                "mae_pct": 2.545802371194557,
+                "spectrum_1_5_pct": 2.0542810760522707,
+                "spectrum_5_20_pct": 0.48994508413022003,
+                "samples": 815
+              },
+              "Q": {
+                "rms_pct": 13.637232529864443,
+                "mae_pct": 12.206958107947969,
+                "spectrum_1_5_pct": 15.698352779419475,
+                "spectrum_5_20_pct": 3.748285596452053,
+                "samples": 815
+              }
+            },
+            "RIliacFemoralII": {
+              "P": {
+                "rms_pct": 3.50559223495326,
+                "mae_pct": 3.11770360202842,
+                "spectrum_1_5_pct": 1.5914998716004836,
+                "spectrum_5_20_pct": 0.5134367348583672,
+                "samples": 817
+              },
+              "Q": {
+                "rms_pct": 21.445538557509572,
+                "mae_pct": 17.770399009836595,
+                "spectrum_1_5_pct": 48.04134484908014,
+                "spectrum_5_20_pct": 4.445117318372054,
+                "samples": 817
+              }
+            },
+            "LUlnar": {
+              "P": {
+                "rms_pct": 2.3010812347610243,
+                "mae_pct": 1.970891311718093,
+                "spectrum_1_5_pct": 2.3207791823794337,
+                "spectrum_5_20_pct": 0.7030488680619844,
+                "samples": 822
+              },
+              "Q": {
+                "rms_pct": 11.360984509005144,
+                "mae_pct": 10.339001768004108,
+                "spectrum_1_5_pct": 18.966204075693383,
+                "spectrum_5_20_pct": 8.197337808340095,
+                "samples": 822
+              }
+            },
+            "RAnteriorTibial": {
+              "P": {
+                "rms_pct": 3.0045436946171877,
+                "mae_pct": 2.164110079942131,
+                "spectrum_1_5_pct": 4.898680701287182,
+                "spectrum_5_20_pct": 0.9364030167699842,
+                "samples": 830
+              },
+              "Q": {
+                "rms_pct": 7.947735782949226,
+                "mae_pct": 7.121911802092808,
+                "spectrum_1_5_pct": 17.990340954721,
+                "spectrum_5_20_pct": 2.834265556546944,
+                "samples": 830
+              }
+            },
+            "RUlnar": {
+              "P": {
+                "rms_pct": 2.4643273638202245,
+                "mae_pct": 1.9827934562738478,
+                "spectrum_1_5_pct": 1.3229313981989528,
+                "spectrum_5_20_pct": 0.6552852261587259,
+                "samples": 824
+              },
+              "Q": {
+                "rms_pct": 10.6812315860126,
+                "mae_pct": 8.412441524200956,
+                "spectrum_1_5_pct": 18.102027410575094,
+                "spectrum_5_20_pct": 3.3425353910664093,
+                "samples": 824
+              }
+            },
+            "Splenic": {
+              "P": {
+                "rms_pct": 1.9529179457650265,
+                "mae_pct": 1.5344749961162771,
+                "spectrum_1_5_pct": 3.3076042988602326,
+                "spectrum_5_20_pct": 0.7210205780557848,
+                "samples": 797
+              },
+              "Q": {
+                "rms_pct": 7.669695480681446,
+                "mae_pct": 6.106654344205592,
+                "spectrum_1_5_pct": 14.90026233506129,
+                "spectrum_5_20_pct": 8.292179336902727,
+                "samples": 797
+              }
+            }
+          }
+        },
+        {
+          "phi_pa_s": 3000,
+          "dx_target_m": 0.001,
+          "inputs": {
+            "case.yaml": "82c4af49de3e826b62bd3a422b55d33d577d193236810f96dd083b5cac904ceb",
+            "network.yaml": "a459c21f35545375db9a50215367ef9228043aec1a3cc380b481744b651a80e0",
+            "inflow.dat": "fcae254934f93586059a58520444c153c777d57d17f3b230ffeb32aeadf6b163"
+          },
+          "raw_sha256": "6c9da05ea7218ab662b775a6f9f350a9a09a7aff698c588361ddac538edf1ee1",
+          "mass_m3": 8.825405684032006e-17,
+          "periodicity_worst_relative_l2": 2.356174734714445e-05,
+          "numerical_checks": true,
+          "site_average": {
+            "P": {
+              "rms_pct": 2.5090593939073504,
+              "mae_pct": 2.065835468084569,
+              "spectrum_1_5_pct": 2.49607965418264,
+              "spectrum_5_20_pct": 0.633738102807186
+            },
+            "Q": {
+              "rms_pct": 13.596757592917841,
+              "mae_pct": 11.336829806026897,
+              "spectrum_1_5_pct": 21.775190858336625,
+              "spectrum_5_20_pct": 4.517941772950412
+            }
+          },
+          "sites": {
+            "AorticArchII": {
+              "P": {
+                "rms_pct": 1.6171126739429011,
+                "mae_pct": 1.3965879627672766,
+                "spectrum_1_5_pct": 2.1765989947913695,
+                "spectrum_5_20_pct": 0.509398722767948,
+                "samples": 822
+              },
+              "Q": {
+                "rms_pct": 11.852194410766314,
+                "mae_pct": 10.363095912778492,
+                "spectrum_1_5_pct": 10.592703465695337,
+                "spectrum_5_20_pct": 1.8791737957338843,
+                "samples": 822
+              }
+            },
+            "ThoracicAortaII": {
+              "P": {
+                "rms_pct": 2.301708274383362,
+                "mae_pct": 1.8156482098264648,
+                "spectrum_1_5_pct": 2.2880556182044716,
+                "spectrum_5_20_pct": 0.5384595715387948,
+                "samples": 829
+              },
+              "Q": {
+                "rms_pct": 24.17604175451086,
+                "mae_pct": 18.371090296052376,
+                "spectrum_1_5_pct": 29.89256306037522,
+                "spectrum_5_20_pct": 3.4008167001093343,
+                "samples": 829
+              }
+            },
+            "LSubclavianI": {
+              "P": {
+                "rms_pct": 2.9262648046311073,
+                "mae_pct": 2.545654460257391,
+                "spectrum_1_5_pct": 2.055187516488118,
+                "spectrum_5_20_pct": 0.49006715214947,
+                "samples": 815
+              },
+              "Q": {
+                "rms_pct": 13.637827822203654,
+                "mae_pct": 12.207249555908547,
+                "spectrum_1_5_pct": 15.699747353920552,
+                "spectrum_5_20_pct": 3.747542288542038,
+                "samples": 815
+              }
+            },
+            "RIliacFemoralII": {
+              "P": {
+                "rms_pct": 3.505163837614055,
+                "mae_pct": 3.117528660912674,
+                "spectrum_1_5_pct": 1.5930098178470469,
+                "spectrum_5_20_pct": 0.5147758109263061,
+                "samples": 817
+              },
+              "Q": {
+                "rms_pct": 21.446181826467807,
+                "mae_pct": 17.771132588976073,
+                "spectrum_1_5_pct": 48.05602137573568,
+                "spectrum_5_20_pct": 4.452197868883608,
+                "samples": 817
+              }
+            },
+            "LUlnar": {
+              "P": {
+                "rms_pct": 2.3016251063584603,
+                "mae_pct": 1.9713719038528144,
+                "spectrum_1_5_pct": 2.3220624521163096,
+                "spectrum_5_20_pct": 0.7030394519497319,
+                "samples": 822
+              },
+              "Q": {
+                "rms_pct": 11.361877521191653,
+                "mae_pct": 10.340080315144707,
+                "spectrum_1_5_pct": 18.965960087036134,
+                "spectrum_5_20_pct": 8.197927616067249,
+                "samples": 822
+              }
+            },
+            "RAnteriorTibial": {
+              "P": {
+                "rms_pct": 3.0042667924997204,
+                "mae_pct": 2.163777727855681,
+                "spectrum_1_5_pct": 4.901836532167215,
+                "spectrum_5_20_pct": 0.9368222132577344,
+                "samples": 830
+              },
+              "Q": {
+                "rms_pct": 7.948289475310336,
+                "mae_pct": 7.122366059706596,
+                "spectrum_1_5_pct": 17.99925323764653,
+                "spectrum_5_20_pct": 2.832980294770535,
+                "samples": 830
+              }
+            },
+            "RUlnar": {
+              "P": {
+                "rms_pct": 2.4632320995786214,
+                "mae_pct": 1.9821599895868611,
+                "spectrum_1_5_pct": 1.3247518177570077,
+                "spectrum_5_20_pct": 0.6558129499439214,
+                "samples": 824
+              },
+              "Q": {
+                "rms_pct": 10.68033542973337,
+                "mae_pct": 8.411991492918593,
+                "spectrum_1_5_pct": 18.098204295851296,
+                "spectrum_5_20_pct": 3.344145333151795,
+                "samples": 824
+              }
+            },
+            "Splenic": {
+              "P": {
+                "rms_pct": 1.9531015622505743,
+                "mae_pct": 1.533954829617389,
+                "spectrum_1_5_pct": 3.3071344840895827,
+                "spectrum_5_20_pct": 0.7215289499235816,
+                "samples": 797
+              },
+              "Q": {
+                "rms_pct": 7.671312503158741,
+                "mae_pct": 6.107632226729789,
+                "spectrum_1_5_pct": 14.897073990432247,
+                "spectrum_5_20_pct": 8.288750286344852,
+                "samples": 797
+              }
+            }
+          }
+        }
+      ],
+      "worst_fine_grid_change": 0.0002680231738499261,
+      "numerical_checks": true
+    },
+    "phi-3300": {
+      "runs": [
+        {
+          "phi_pa_s": 3300,
+          "dx_target_m": 0.004,
+          "inputs": {
+            "case.yaml": "82c4af49de3e826b62bd3a422b55d33d577d193236810f96dd083b5cac904ceb",
+            "network.yaml": "9eb329fbc65d7ad63f862dc0be54fd3018c84d2e44cfd7032934b9baee3f83d7",
+            "inflow.dat": "fcae254934f93586059a58520444c153c777d57d17f3b230ffeb32aeadf6b163"
+          },
+          "raw_sha256": "b8cce6070a0e21d3ebd6b63775cbfbcdf5c00b64c72dcd05c94082b3727093fc",
+          "mass_m3": 7.94178091345632e-16,
+          "periodicity_worst_relative_l2": 2.3582177044843103e-05,
+          "numerical_checks": true,
+          "site_average": {
+            "P": {
+              "rms_pct": 2.5081409575075053,
+              "mae_pct": 2.067717428197441,
+              "spectrum_1_5_pct": 2.4939629139190234,
+              "spectrum_5_20_pct": 0.6417491628212355
+            },
+            "Q": {
+              "rms_pct": 13.539565454640861,
+              "mae_pct": 11.29499615028382,
+              "spectrum_1_5_pct": 21.601355155063565,
+              "spectrum_5_20_pct": 4.489431475820073
+            }
+          },
+          "sites": {
+            "AorticArchII": {
+              "P": {
+                "rms_pct": 1.5996078426761404,
+                "mae_pct": 1.3789643242687193,
+                "spectrum_1_5_pct": 2.1654504560998813,
+                "spectrum_5_20_pct": 0.5177850846124761,
+                "samples": 822
+              },
+              "Q": {
+                "rms_pct": 11.832688723990744,
+                "mae_pct": 10.355257229486224,
+                "spectrum_1_5_pct": 10.604742500155144,
+                "spectrum_5_20_pct": 1.856332154790218,
+                "samples": 822
+              }
+            },
+            "ThoracicAortaII": {
+              "P": {
+                "rms_pct": 2.294655848946847,
+                "mae_pct": 1.807262074027409,
+                "spectrum_1_5_pct": 2.2928273953089766,
+                "spectrum_5_20_pct": 0.5590714839797284,
+                "samples": 829
+              },
+              "Q": {
+                "rms_pct": 24.088182442135032,
+                "mae_pct": 18.34555175191408,
+                "spectrum_1_5_pct": 29.75125199935285,
+                "spectrum_5_20_pct": 3.2914651396207715,
+                "samples": 829
+              }
+            },
+            "LSubclavianI": {
+              "P": {
+                "rms_pct": 2.9191625823803196,
+                "mae_pct": 2.547025706531808,
+                "spectrum_1_5_pct": 2.0472362935872654,
+                "spectrum_5_20_pct": 0.497948665379037,
+                "samples": 815
+              },
+              "Q": {
+                "rms_pct": 13.597854109204752,
+                "mae_pct": 12.185224183579262,
+                "spectrum_1_5_pct": 15.598536801111715,
+                "spectrum_5_20_pct": 3.7969521658156435,
+                "samples": 815
+              }
+            },
+            "RIliacFemoralII": {
+              "P": {
+                "rms_pct": 3.504732839411304,
+                "mae_pct": 3.111894908880681,
+                "spectrum_1_5_pct": 1.5374301359249356,
+                "spectrum_5_20_pct": 0.47361842634454066,
+                "samples": 817
+              },
+              "Q": {
+                "rms_pct": 21.281271998807892,
+                "mae_pct": 17.606142543338336,
+                "spectrum_1_5_pct": 47.26587384769674,
+                "spectrum_5_20_pct": 4.282763713280074,
+                "samples": 817
+              }
+            },
+            "LUlnar": {
+              "P": {
+                "rms_pct": 2.2820124645005264,
+                "mae_pct": 1.9568922100915171,
+                "spectrum_1_5_pct": 2.346343325043393,
+                "spectrum_5_20_pct": 0.7298054430238545,
+                "samples": 822
+              },
+              "Q": {
+                "rms_pct": 11.33787596762393,
+                "mae_pct": 10.300900559054375,
+                "spectrum_1_5_pct": 18.890857174614233,
+                "spectrum_5_20_pct": 8.275904045334373,
+                "samples": 822
+              }
+            },
+            "RAnteriorTibial": {
+              "P": {
+                "rms_pct": 3.0378586858865466,
+                "mae_pct": 2.1986145058712,
+                "spectrum_1_5_pct": 4.952150864528727,
+                "spectrum_5_20_pct": 0.9622433295198303,
+                "samples": 830
+              },
+              "Q": {
+                "rms_pct": 7.896355844494877,
+                "mae_pct": 7.079399673441923,
+                "spectrum_1_5_pct": 17.639219414169315,
+                "spectrum_5_20_pct": 2.8701590337428797,
+                "samples": 830
+              }
+            },
+            "RUlnar": {
+              "P": {
+                "rms_pct": 2.4745704580911765,
+                "mae_pct": 1.9872625518600788,
+                "spectrum_1_5_pct": 1.2902286316801563,
+                "spectrum_5_20_pct": 0.6605547099509664,
+                "samples": 824
+              },
+              "Q": {
+                "rms_pct": 10.667367983893193,
+                "mae_pct": 8.416051007173714,
+                "spectrum_1_5_pct": 18.110036756153235,
+                "spectrum_5_20_pct": 3.178226964047811,
+                "samples": 824
+              }
+            },
+            "Splenic": {
+              "P": {
+                "rms_pct": 1.9525269381671813,
+                "mae_pct": 1.553823144048113,
+                "spectrum_1_5_pct": 3.320036209178852,
+                "spectrum_5_20_pct": 0.732966159759451,
+                "samples": 797
+              },
+              "Q": {
+                "rms_pct": 7.6149265669764725,
+                "mae_pct": 6.071442254282653,
+                "spectrum_1_5_pct": 14.950322747255296,
+                "spectrum_5_20_pct": 8.363648589928815,
+                "samples": 797
+              }
+            }
+          }
+        },
+        {
+          "phi_pa_s": 3300,
+          "dx_target_m": 0.002,
+          "inputs": {
+            "case.yaml": "82c4af49de3e826b62bd3a422b55d33d577d193236810f96dd083b5cac904ceb",
+            "network.yaml": "a191e62b3b9d75ed03edb1655c358f9d824b328d008e5bb9e0e59e3fd24fc51c",
+            "inflow.dat": "fcae254934f93586059a58520444c153c777d57d17f3b230ffeb32aeadf6b163"
+          },
+          "raw_sha256": "0d6f3a8d7d588b17ef905a08c5657793c0fb5dddc6944623ac5b954a1f404b6a",
+          "mass_m3": 1.463672932855431e-16,
+          "periodicity_worst_relative_l2": 2.3586189438627814e-05,
+          "numerical_checks": true,
+          "site_average": {
+            "P": {
+              "rms_pct": 2.507556459382148,
+              "mae_pct": 2.067224533083664,
+              "spectrum_1_5_pct": 2.4937211746284893,
+              "spectrum_5_20_pct": 0.6396501888382211
+            },
+            "Q": {
+              "rms_pct": 13.541089769670833,
+              "mae_pct": 11.295811817655,
+              "spectrum_1_5_pct": 21.611090437360826,
+              "spectrum_5_20_pct": 4.490957295846637
+            }
+          },
+          "sites": {
+            "AorticArchII": {
+              "P": {
+                "rms_pct": 1.6016102544131685,
+                "mae_pct": 1.3808050630185131,
+                "spectrum_1_5_pct": 2.1676202199765315,
+                "spectrum_5_20_pct": 0.515853523532643,
+                "samples": 822
+              },
+              "Q": {
+                "rms_pct": 11.832264751532023,
+                "mae_pct": 10.353873012177758,
+                "spectrum_1_5_pct": 10.59882669906153,
+                "spectrum_5_20_pct": 1.8589026163891313,
+                "samples": 822
+              }
+            },
+            "ThoracicAortaII": {
+              "P": {
+                "rms_pct": 2.2956907511433235,
+                "mae_pct": 1.8085979151380889,
+                "spectrum_1_5_pct": 2.2921480402133514,
+                "spectrum_5_20_pct": 0.5549786739030169,
+                "samples": 829
+              },
+              "Q": {
+                "rms_pct": 24.090754708761196,
+                "mae_pct": 18.34331837808895,
+                "spectrum_1_5_pct": 29.76028834346163,
+                "spectrum_5_20_pct": 3.306950692538847,
+                "samples": 829
+              }
+            },
+            "LSubclavianI": {
+              "P": {
+                "rms_pct": 2.919183013555839,
+                "mae_pct": 2.546455736601168,
+                "spectrum_1_5_pct": 2.049106626815463,
+                "spectrum_5_20_pct": 0.4971084539884516,
+                "samples": 815
+              },
+              "Q": {
+                "rms_pct": 13.60057873741133,
+                "mae_pct": 12.186839075932548,
+                "spectrum_1_5_pct": 15.605724270814608,
+                "spectrum_5_20_pct": 3.791318128873284,
+                "samples": 815
+              }
+            },
+            "RIliacFemoralII": {
+              "P": {
+                "rms_pct": 3.5027652671560925,
+                "mae_pct": 3.111114767091246,
+                "spectrum_1_5_pct": 1.5426837068079942,
+                "spectrum_5_20_pct": 0.47774828163705796,
+                "samples": 817
+              },
+              "Q": {
+                "rms_pct": 21.2826086773244,
+                "mae_pct": 17.60824153169335,
+                "spectrum_1_5_pct": 47.31976645928523,
+                "spectrum_5_20_pct": 4.298187755495201,
+                "samples": 817
+              }
+            },
+            "LUlnar": {
+              "P": {
+                "rms_pct": 2.2835242419056585,
+                "mae_pct": 1.9582004695395445,
+                "spectrum_1_5_pct": 2.3450980122709537,
+                "spectrum_5_20_pct": 0.7261233755179107,
+                "samples": 822
+              },
+              "Q": {
+                "rms_pct": 11.340348839260296,
+                "mae_pct": 10.304553120996514,
+                "spectrum_1_5_pct": 18.89541603322815,
+                "spectrum_5_20_pct": 8.27443826158631,
+                "samples": 822
+              }
+            },
+            "RAnteriorTibial": {
+              "P": {
+                "rms_pct": 3.035117451003804,
+                "mae_pct": 2.1963795110771467,
+                "spectrum_1_5_pct": 4.939349484404057,
+                "spectrum_5_20_pct": 0.9566292968613491,
+                "samples": 830
+              },
+              "Q": {
+                "rms_pct": 7.897232757466105,
+                "mae_pct": 7.080361029256761,
+                "spectrum_1_5_pct": 17.66915031365088,
+                "spectrum_5_20_pct": 2.86677012924536,
+                "samples": 830
+              }
+            },
+            "RUlnar": {
+              "P": {
+                "rms_pct": 2.4702268685683726,
+                "mae_pct": 1.9846146695746067,
+                "spectrum_1_5_pct": 1.2952339391200478,
+                "spectrum_5_20_pct": 0.661384389851956,
+                "samples": 824
+              },
+              "Q": {
+                "rms_pct": 10.664536484909405,
+                "mae_pct": 8.414488446871722,
+                "spectrum_1_5_pct": 18.10020049288616,
+                "spectrum_5_20_pct": 3.1830198115761363,
+                "samples": 824
+              }
+            },
+            "Splenic": {
+              "P": {
+                "rms_pct": 1.9523338273109265,
+                "mae_pct": 1.551628132628998,
+                "spectrum_1_5_pct": 3.3185293674195178,
+                "spectrum_5_20_pct": 0.7273755154133832,
+                "samples": 797
+              },
+              "Q": {
+                "rms_pct": 7.620393200701916,
+                "mae_pct": 6.07481994622241,
+                "spectrum_1_5_pct": 14.939350886498413,
+                "spectrum_5_20_pct": 8.348070971068825,
+                "samples": 797
+              }
+            }
+          }
+        },
+        {
+          "phi_pa_s": 3300,
+          "dx_target_m": 0.001,
+          "inputs": {
+            "case.yaml": "82c4af49de3e826b62bd3a422b55d33d577d193236810f96dd083b5cac904ceb",
+            "network.yaml": "4a8e6f47afaa62aad2b13ca7accfe725d9e12f67720b7fb6196afe7463544228",
+            "inflow.dat": "fcae254934f93586059a58520444c153c777d57d17f3b230ffeb32aeadf6b163"
+          },
+          "raw_sha256": "53e9bd972f34bb2dde7584ea99b5994aa918be4c1872878a835d75caa8088976",
+          "mass_m3": 6.21247844834194e-17,
+          "periodicity_worst_relative_l2": 2.358712485114235e-05,
+          "numerical_checks": true,
+          "site_average": {
+            "P": {
+              "rms_pct": 2.507484186366386,
+              "mae_pct": 2.067145260317359,
+              "spectrum_1_5_pct": 2.494185405361444,
+              "spectrum_5_20_pct": 0.6395093439132429
+            },
+            "Q": {
+              "rms_pct": 13.541218103302043,
+              "mae_pct": 11.29582440765897,
+              "spectrum_1_5_pct": 21.612973992003056,
+              "spectrum_5_20_pct": 4.491992949974473
+            }
+          },
+          "sites": {
+            "AorticArchII": {
+              "P": {
+                "rms_pct": 1.6020035477871932,
+                "mae_pct": 1.381136229676545,
+                "spectrum_1_5_pct": 2.1688293125946942,
+                "spectrum_5_20_pct": 0.5162890825022858,
+                "samples": 822
+              },
+              "Q": {
+                "rms_pct": 11.831349904908283,
+                "mae_pct": 10.353103976649626,
+                "spectrum_1_5_pct": 10.597280697050547,
+                "spectrum_5_20_pct": 1.8590308528345658,
+                "samples": 822
+              }
+            },
+            "ThoracicAortaII": {
+              "P": {
+                "rms_pct": 2.2961037462499467,
+                "mae_pct": 1.8090613087271168,
+                "spectrum_1_5_pct": 2.2927698713144435,
+                "spectrum_5_20_pct": 0.5546538622615893,
+                "samples": 829
+              },
+              "Q": {
+                "rms_pct": 24.091019526220176,
+                "mae_pct": 18.342377040223482,
+                "spectrum_1_5_pct": 29.76174614790378,
+                "spectrum_5_20_pct": 3.311333850859259,
+                "samples": 829
+              }
+            },
+            "LSubclavianI": {
+              "P": {
+                "rms_pct": 2.9192394621725204,
+                "mae_pct": 2.5463106422403468,
+                "spectrum_1_5_pct": 2.0501152723763565,
+                "spectrum_5_20_pct": 0.49737572991242823,
+                "samples": 815
+              },
+              "Q": {
+                "rms_pct": 13.601064775341396,
+                "mae_pct": 12.187074417202542,
+                "spectrum_1_5_pct": 15.6070278864952,
+                "spectrum_5_20_pct": 3.7910109719695697,
+                "samples": 815
+              }
+            },
+            "RIliacFemoralII": {
+              "P": {
+                "rms_pct": 3.5022518257565824,
+                "mae_pct": 3.1108917002442498,
+                "spectrum_1_5_pct": 1.5440995662535375,
+                "spectrum_5_20_pct": 0.4788346071765418,
+                "samples": 817
+              },
+              "Q": {
+                "rms_pct": 21.28274249842228,
+                "mae_pct": 17.608593148612957,
+                "spectrum_1_5_pct": 47.333237031927546,
+                "spectrum_5_20_pct": 4.302871404483488,
+                "samples": 817
+              }
+            },
+            "LUlnar": {
+              "P": {
+                "rms_pct": 2.2840583390850546,
+                "mae_pct": 1.9586807006062548,
+                "spectrum_1_5_pct": 2.3458180970092686,
+                "spectrum_5_20_pct": 0.7256943830776221,
+                "samples": 822
+              },
+              "Q": {
+                "rms_pct": 11.341111449427387,
+                "mae_pct": 10.305494098349946,
+                "spectrum_1_5_pct": 18.894807210648302,
+                "spectrum_5_20_pct": 8.27600312471152,
+                "samples": 822
+              }
+            },
+            "RAnteriorTibial": {
+              "P": {
+                "rms_pct": 3.0347023554083865,
+                "mae_pct": 2.195971947324796,
+                "spectrum_1_5_pct": 4.936576192333832,
+                "spectrum_5_20_pct": 0.9552982390292362,
+                "samples": 830
+              },
+              "Q": {
+                "rms_pct": 7.897429021365304,
+                "mae_pct": 7.080530703953528,
+                "spectrum_1_5_pct": 17.67736803234242,
+                "spectrum_5_20_pct": 2.86633596277081,
+                "samples": 830
+              }
+            },
+            "RUlnar": {
+              "P": {
+                "rms_pct": 2.4690996099024356,
+                "mae_pct": 1.9839422118682657,
+                "spectrum_1_5_pct": 1.2971643214864197,
+                "spectrum_5_20_pct": 0.6619323166152032,
+                "samples": 824
+              },
+              "Q": {
+                "rms_pct": 10.66354176674262,
+                "mae_pct": 8.41405253672999,
+                "spectrum_1_5_pct": 18.096040894197223,
+                "spectrum_5_20_pct": 3.183638650531715,
+                "samples": 824
+              }
+            },
+            "Splenic": {
+              "P": {
+                "rms_pct": 1.95241460456897,
+                "mae_pct": 1.5511673418512977,
+                "spectrum_1_5_pct": 3.3181106095229986,
+                "spectrum_5_20_pct": 0.7259965307310363,
+                "samples": 797
+              },
+              "Q": {
+                "rms_pct": 7.621485883988896,
+                "mae_pct": 6.075369339549676,
+                "spectrum_1_5_pct": 14.936284035459414,
+                "spectrum_5_20_pct": 8.345718781634856,
+                "samples": 797
+              }
+            }
+          }
+        }
+      ],
+      "worst_fine_grid_change": 0.00025261941686027643,
+      "numerical_checks": true
+    }
+  },
+  "viscoelastic_boundary": "interior_gradient",
+  "numerical_checks": true
+}

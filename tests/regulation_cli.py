@@ -93,6 +93,20 @@ def ordinary():
         shutil.copyfile(ROOT/"input/regulation/inlet.txt", work/"inlet.txt")
         launch(work, MAIN, "-i", ROOT/"input/regulation/mixed.yaml")
         check_beats(work/"results/regulation.csv", {3: 3, 4: 4}, 10)
+        # A singleTree with no explicit time grid still requires a fixed
+        # convolution lattice. Compare a short run to an explicit 10 us grid.
+        mixed = (ROOT/"input/regulation/mixed.yaml").read_text(encoding="utf-8")
+        small = mixed.replace("Period: 0.8", "Period: 0.001").replace("cycles: 10, nsteps: 1000", "cycles: 2")
+        small = small.replace("inlet file: inlet.txt", "inlet file: short.txt")
+        (work/"short.txt").write_text("0 2.2e-6\n0.0005 3.e-6\n0.001 2.2e-6\n", encoding="ascii")
+        for name, case in (("implicit", small), ("explicit", small.replace("cycles: 2", "cycles: 2, nsteps: 100"))):
+            (work/"short.yaml").write_text(case + "\noutputDir: " + name + "\n", encoding="utf-8")
+            launch(work, MAIN, "-i", "short.yaml")
+        for item in ("tree_P.dat", "wk_Q.dat", "regulation.csv"):
+            assert (work/"implicit"/item).read_bytes() == (work/"explicit"/item).read_bytes(), item
+        invalid = small.replace("outletType: micro", "outletType: micro_bad", 1)
+        (work/"invalid.yaml").write_text(invalid, encoding="utf-8")
+        launch(work, MAIN, "-i", "invalid.yaml", error="unknown or missing outletType")
         # An adaptive CFL run with the original WK3 and pure-R boundaries.
         source = """blood: {rho: 1055, mu: 0.0049}
 solver: {Period: 0.8, cycles: 5, Ccfl: 0.55, outputCycles: 0, OUTPUTNSTEP: 20}
@@ -121,12 +135,40 @@ network:
         assert not (work/"bad/regulation.csv").exists()
 
 
+def port_equivalence():
+    # A micro R and a conventional resistance must see the same end state.
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp)
+        shutil.copyfile(ROOT/"input/regulation/inlet.txt", work/"inlet.txt")
+        for model, profile, wall in (
+            ("profile", "momentum_profile: womersley, wall_friction: womersley,", ""),
+            ("wall", "", "viscoelastic_model: kelvin_voigt, phi_visco: 3000, viscoelastic_boundary: interior_gradient,"),
+        ):
+            for kind, load in (
+                ("native", "outletType: resistance, R_TOT: 3.4e9"),
+                ("micro", "outletType: micro, load: {type: R, R: 3.4e9, Pa0: 10000, Pout: 0}"),
+            ):
+                source = f"""blood: {{rho: 1055, mu: 0.0049}}
+solver: {{{profile} Period: 0.8, cycles: 1, Ccfl: 0.5, OUTPUTNSTEP: 4}}
+write_results: [Pface, Qface]
+outputDir: {model}-{kind}
+network:
+  - {{label: tube, sn: 1, tn: 2, L: 0.15, M: 10, R0: 0.003, E: 500000, h0: 0.0003, Pd: 10000, {wall} inlet: Q, inlet file: inlet.txt, {load}}}
+"""
+                (work/"port.yaml").write_text(source, encoding="utf-8")
+                launch(work, MAIN, "-i", "port.yaml")
+            for field in ("tube_Pface.dat", "tube_Qface.dat"):
+                native = (work/f"{model}-native"/field).read_bytes()
+                assert native and native == (work/f"{model}-micro"/field).read_bytes(), (model, field)
+
+
 def legacy_tree():
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         src = ROOT/"input/cca_ST"
         shutil.copyfile(src/"cca_inlet.dat", work/"cca_inlet.dat")
         text = (src/"cca.yaml").read_text(encoding="utf-8")
+        text = text.replace("outletType: st", "outletType: st\n    tree_convolution: partitioned")
         text += "\nregulation: {enabled: true, tau: 20, updateCycles: 2, referenceFlow: 4.e-6}\n"
         (work/"case.yaml").write_text(text + "outputDir: on\n", encoding="utf-8")
         launch(work, MAIN, "-i", "case.yaml")
@@ -137,6 +179,16 @@ def legacy_tree():
         assert len(on) == len(off) == 4*16384
         assert on[:2*16384] == off[:2*16384] and on[2*16384:] != off[2*16384:]
         assert all(math.isfinite(float(line.split()[1])) for line in on)
+        # The gain must also scale the cached tail on the first step of the new beat.
+        direct = text.replace("tree_convolution: partitioned", "tree_convolution: direct")
+        assert direct != text
+        (work/"case.yaml").write_text(direct + "outputDir: direct\n", encoding="utf-8")
+        launch(work, MAIN, "-i", "case.yaml")
+        exact = next((work/"direct").glob("*_pL.dat")).read_text().splitlines()
+        assert len(exact) == len(on)
+        worst = max(abs(float(a.split()[1]) - float(b.split()[1])) for a, b in zip(on, exact))
+        print(f"regulated tree maximum pressure difference (partitioned vs direct): {worst:.3g}")
+        assert worst < 1.e-6, worst
 
 
 def shock():
@@ -158,6 +210,7 @@ def shock():
 if __name__ == "__main__":
     micro()
     ordinary()
+    port_equivalence()
     shock()
     if "--legacy-sst" in sys.argv[3:]:
         legacy_tree()

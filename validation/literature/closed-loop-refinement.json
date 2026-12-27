@@ -1,0 +1,3347 @@
+{
+  "scope": "Synthetic closed loops, 75 bpm, 40 samples per beat. Local verification only.",
+  "upstream_sha256": "1464ae14070ea5476a5558adfe984b4bdbb6a652c85d6c2d120c7c5edfef6c1d",
+  "methods": {
+    "newton": "Newton with MC",
+    "broyden": "Broyden with MC",
+    "veins": "Broyden with characteristic_csl in veins and MC in arteries",
+    "traced": "Broyden with characteristic_csl in all vessels"
+  },
+  "grid": "m is cells per vessel, h is macro dt in microseconds. 1 FV and 5 RK4 steps/window.",
+  "scale": "per-beat peak absolute value over both runs or channel floor, whichever is larger",
+  "cases": {
+    "arterial-y": {
+      "runs": {
+        "broyden-m20-h200": {
+          "cycles": 13,
+          "steps": 52000,
+          "channels": 223,
+          "last_periodic": {
+            "worst": 0.0007326646493209305,
+            "channel": "motion_1"
+          },
+          "counts": {
+            "iterations": 103867,
+            "evaluations": 207965,
+            "jacobians": 14,
+            "backtracks": 0,
+            "reused": 51986,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 1.1377617598062884e-15,
+            "1d_step_residual_m3": 2.873840514968482e-19,
+            "0d_step_residual_m3": 1.1364750241151805e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 1.9927982022651864e-17,
+            "port_work_j": 2.410040821966032e-13,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.963991011349153e-14,
+            "phase_reconstructed_inventory_m3": 1.1366775576338028e-15,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 2.710505431213761e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 80.12263588860581,
+            "sa_sampled_low_mmhg": 86.89716053952934,
+            "sa_sampled_high_mmhg": 111.736585547296,
+            "lv_sampled_range_ml": 81.08411520877868
+          },
+          "sha256": {
+            "case.yaml": "7be80d204510cfc9ea8f36e8ab99441ad1fbadcca510e94d43db30bf524ebafe",
+            "one-d.yaml": "8d4ed50b7319de1ba9870e6304d339c6120a0d0ef823f9a7778ed165ee1c58bd",
+            "zero-d.yaml": "73676d3ef987f67b18628525b26cc3fd0dc4f85ba40f1475a2fc2b6183bfe85e",
+            "steps.csv": "328ccf00466cb8897a33d17e6c13df0d49fa6ff01b228b68e507a7afc5c7e6ca",
+            "phases.csv": "cec9585cef3f99d6fc8ece86f5ff49a6194b99c48368fe33824abe277d017562",
+            "scales.csv": "6fd2fb3b476280e80c139d3ddc9a5f75ea69acb413f7f2eb5e645b0e1689a069",
+            "cycles.csv": "a386d3a1e80bb6cd5dc23281f18b609446995e51573fea170f7c2a618be57142"
+          }
+        },
+        "broyden-m20-h100": {
+          "cycles": 13,
+          "steps": 104000,
+          "channels": 223,
+          "last_periodic": {
+            "worst": 0.0007329315667663229,
+            "channel": "motion_1"
+          },
+          "counts": {
+            "iterations": 169447,
+            "evaluations": 377545,
+            "jacobians": 14,
+            "backtracks": 0,
+            "reused": 103986,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 7.599441909089677e-13,
+            "1d_step_residual_m3": 2.9083091310935666e-19,
+            "0d_step_residual_m3": 1.0569068666324796e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 9.999997356209753e-18,
+            "port_work_j": 1.2633973457253783e-13,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.999997356188649e-14,
+            "phase_reconstructed_inventory_m3": 7.599446245898367e-13,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 2.710505431213761e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 80.12262625562613,
+            "sa_sampled_low_mmhg": 86.89715648286311,
+            "sa_sampled_high_mmhg": 111.73650236819815,
+            "lv_sampled_range_ml": 81.08412205029649
+          },
+          "sha256": {
+            "case.yaml": "2e2bb21cf1387bd1d92e67f227111ed5756f4ffd7f6533c770eac5ccdf9ea17a",
+            "one-d.yaml": "8d4ed50b7319de1ba9870e6304d339c6120a0d0ef823f9a7778ed165ee1c58bd",
+            "zero-d.yaml": "73676d3ef987f67b18628525b26cc3fd0dc4f85ba40f1475a2fc2b6183bfe85e",
+            "steps.csv": "4b24f6ea4d59f4010c860b35cd6c783c371873ed39e5e984ddcd396a764c3178",
+            "phases.csv": "b1e805df1ebd790e89b6a0120d5bd1550d2a8ad88d52bdeaaeafc55f4b594b24",
+            "scales.csv": "6fd2fb3b476280e80c139d3ddc9a5f75ea69acb413f7f2eb5e645b0e1689a069",
+            "cycles.csv": "175d084e38a211f2d01bacf1781de2cf640cbda3c51d95ecc99843ac42c24f7a"
+          }
+        },
+        "broyden-m20-h50": {
+          "cycles": 13,
+          "steps": 208000,
+          "channels": 223,
+          "last_periodic": {
+            "worst": 0.0007322768279460746,
+            "channel": "motion_1"
+          },
+          "counts": {
+            "iterations": 305816,
+            "evaluations": 721914,
+            "jacobians": 14,
+            "backtracks": 0,
+            "reused": 207986,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 2.1478023352894393e-13,
+            "1d_step_residual_m3": 2.996933261922498e-19,
+            "0d_step_residual_m3": 1.1301239313719983e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 4.9994291642531335e-18,
+            "port_work_j": 6.747064658276652e-14,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.998858328529571e-14,
+            "phase_reconstructed_inventory_m3": 2.1477979984807494e-13,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 2.574980159653073e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 80.122621347832,
+            "sa_sampled_low_mmhg": 86.89715428939762,
+            "sa_sampled_high_mmhg": 111.7364579754848,
+            "lv_sampled_range_ml": 81.08412555631874
+          },
+          "sha256": {
+            "case.yaml": "33abc4740e797fdc57ac91ae4f591bcbce1c0ad9a218fe22c95bacd1a50c9350",
+            "one-d.yaml": "8d4ed50b7319de1ba9870e6304d339c6120a0d0ef823f9a7778ed165ee1c58bd",
+            "zero-d.yaml": "73676d3ef987f67b18628525b26cc3fd0dc4f85ba40f1475a2fc2b6183bfe85e",
+            "steps.csv": "19462c016e2fbaae59fe478b3b57fcb55ddd57a153838f3aca65a6ccb1ecdd33",
+            "phases.csv": "2bdc56858f05fa3ab3767def1edf02b4ab64cdeda2d81fff37a3dc916160504d",
+            "scales.csv": "6fd2fb3b476280e80c139d3ddc9a5f75ea69acb413f7f2eb5e645b0e1689a069",
+            "cycles.csv": "c6d48573b7df2dd86d2c72a44a3254207479986fe216677b83540583df7868d1"
+          }
+        },
+        "broyden-m10-h100": {
+          "cycles": 13,
+          "steps": 104000,
+          "channels": 133,
+          "last_periodic": {
+            "worst": 0.000733437498778391,
+            "channel": "motion_1"
+          },
+          "counts": {
+            "iterations": 169250,
+            "evaluations": 377348,
+            "jacobians": 14,
+            "backtracks": 0,
+            "reused": 103986,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 7.642489072146041e-13,
+            "1d_step_residual_m3": 1.947712557541861e-19,
+            "0d_step_residual_m3": 1.1086954040135059e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 9.999988670813321e-18,
+            "port_work_j": 1.2588937731887809e-13,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.999988670792217e-14,
+            "phase_reconstructed_inventory_m3": 7.642489072146041e-13,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 2.710505431213761e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 80.12224074883541,
+            "sa_sampled_low_mmhg": 86.89690009801525,
+            "sa_sampled_high_mmhg": 111.73370250860897,
+            "lv_sampled_range_ml": 81.0843612733418
+          },
+          "sha256": {
+            "case.yaml": "2e2bb21cf1387bd1d92e67f227111ed5756f4ffd7f6533c770eac5ccdf9ea17a",
+            "one-d.yaml": "e24b61119b6c76033ef413c0b5134b525d779113e22fb03923ca2ae0f629e600",
+            "zero-d.yaml": "73676d3ef987f67b18628525b26cc3fd0dc4f85ba40f1475a2fc2b6183bfe85e",
+            "steps.csv": "619b366c2b37f59cf36a532a574772955f34fb29553662cd71ef727aa5b95593",
+            "phases.csv": "7ce2535875faae65e1a12808335c08f4d818aabd18bfcf5f4609dfab5b7725d5",
+            "scales.csv": "813ba4d3837eb88a4c25654a7675830340eeb8db514c68c3858ae0901dcc8c39",
+            "cycles.csv": "b7a6734d6d36f8297659af68c008162b6c20117039a271084505aed887997a0f"
+          }
+        },
+        "broyden-m40-h100": {
+          "cycles": 13,
+          "steps": 104000,
+          "channels": 403,
+          "last_periodic": {
+            "worst": 0.000732809233953955,
+            "channel": "motion_1"
+          },
+          "counts": {
+            "iterations": 169616,
+            "evaluations": 377714,
+            "jacobians": 14,
+            "backtracks": 0,
+            "reused": 103986,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 7.537989329953199e-13,
+            "1d_step_residual_m3": 4.167025733312446e-19,
+            "0d_step_residual_m3": 1.1662117535461555e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 9.999788079514777e-18,
+            "port_work_j": 1.3255743074383486e-13,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.999788079538082e-14,
+            "phase_reconstructed_inventory_m3": 7.537991498357544e-13,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 2.710505431213761e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 80.1227193323047,
+            "sa_sampled_low_mmhg": 86.89721703336569,
+            "sa_sampled_high_mmhg": 111.7371118516963,
+            "lv_sampled_range_ml": 81.08406393715563
+          },
+          "sha256": {
+            "case.yaml": "2e2bb21cf1387bd1d92e67f227111ed5756f4ffd7f6533c770eac5ccdf9ea17a",
+            "one-d.yaml": "df362559e359b2a0fdf02d686286f817bb1acc5132c48bbcadbe30266e895d0f",
+            "zero-d.yaml": "73676d3ef987f67b18628525b26cc3fd0dc4f85ba40f1475a2fc2b6183bfe85e",
+            "steps.csv": "b9c61d2c39ba6c31b9b491c153f0b22aaf6120edcfc5c85649952fb87f552880",
+            "phases.csv": "625506e01a5358060f97b121aaeb0807658eb2792434424e14179bdee47ab215",
+            "scales.csv": "12950a16bfd97014da36c9cdbe36b53ab9d83fdb1bdc9e49389b0a069873db3d",
+            "cycles.csv": "087c8c5ac8b4f4be2e12ecf73e110ee17206b8be5d5b04ac00620145dfd62505"
+          }
+        },
+        "newton-m20-h200": {
+          "cycles": 13,
+          "steps": 52000,
+          "channels": 223,
+          "last_periodic": {
+            "worst": 0.0007326646498224982,
+            "channel": "motion_1"
+          },
+          "counts": {
+            "iterations": 103999,
+            "evaluations": 935992,
+            "jacobians": 103999,
+            "backtracks": 0,
+            "reused": 0,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 2.0491421059976034e-16,
+            "1d_step_residual_m3": 2.5255726616652807e-19,
+            "0d_step_residual_m3": 1.1009625060570539e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 1.9481380131239457e-17,
+            "port_work_j": 2.0777694668153516e-13,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.740690065619755e-14,
+            "phase_reconstructed_inventory_m3": 2.0404684886177193e-16,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 2.710505431213761e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 80.12263588875015,
+            "sa_sampled_low_mmhg": 86.89716053958468,
+            "sa_sampled_high_mmhg": 111.73658554739302,
+            "lv_sampled_range_ml": 81.08411520879994
+          },
+          "sha256": {
+            "case.yaml": "02c3df373bcffcd4caa87923cdda911c8890e5b615c83ec4f7f9871d3bfa645d",
+            "one-d.yaml": "8d4ed50b7319de1ba9870e6304d339c6120a0d0ef823f9a7778ed165ee1c58bd",
+            "zero-d.yaml": "73676d3ef987f67b18628525b26cc3fd0dc4f85ba40f1475a2fc2b6183bfe85e",
+            "steps.csv": "085d0e5f61cc04e14abf5d706c13d0898f2946e4f5905b8fbdc96f4ea24ae232",
+            "phases.csv": "23a55b9d671cdb7df105bffea30d824967b31dbbae003d2694d140c7bcabb77e",
+            "scales.csv": "6fd2fb3b476280e80c139d3ddc9a5f75ea69acb413f7f2eb5e645b0e1689a069",
+            "cycles.csv": "1cc916126d3d4b6baed7ccede658eb7b3a5cfc7b3fd3773dd170540dea60fd52"
+          }
+        }
+      },
+      "temporal": {
+        "m20-h200_to_m20-h100": {
+          "first_beat": 13,
+          "last_beat": 13,
+          "max_scaled": 0.0006627628965592447,
+          "max_scaled_rms": 0.00022703952557502432,
+          "worst": {
+            "channel": "q0_leg_Ain",
+            "beat": 13,
+            "phase_index": 5,
+            "absolute": 1.6503082841524237e-07
+          },
+          "max_by_field": {
+            "p0": 8.259087192946547e-05,
+            "v0": 4.0626273152311315e-06,
+            "q0": 0.0006627628965592447,
+            "motion": 9.9160676847782e-07,
+            "ppc": 4.001156705957243e-07,
+            "a1": 3.463994786289264e-05,
+            "q1": 0.00047314280571820176,
+            "p1": 0.00012683979396462452
+          }
+        },
+        "m20-h100_to_m20-h50": {
+          "first_beat": 13,
+          "last_beat": 13,
+          "max_scaled": 0.0003314192632644262,
+          "max_scaled_rms": 0.00011338149328345884,
+          "worst": {
+            "channel": "q0_leg_Ain",
+            "beat": 13,
+            "phase_index": 5,
+            "absolute": 8.252905300792218e-08
+          },
+          "max_by_field": {
+            "p0": 4.130126997787826e-05,
+            "v0": 2.0637141289271316e-06,
+            "q0": 0.0003314192632644262,
+            "motion": 3.4700554596204204e-07,
+            "ppc": 1.999897822901886e-07,
+            "a1": 1.8114330631899056e-05,
+            "q1": 0.0002355606554454659,
+            "p1": 6.632954693318485e-05
+          }
+        }
+      },
+      "spatial": {
+        "m10-h100_to_m20-h100": {
+          "first_beat": 13,
+          "last_beat": 13,
+          "max_scaled": 0.008672967497794616,
+          "max_scaled_rms": 0.0035200370149497968,
+          "worst": {
+            "channel": "q1_artery_right_9",
+            "beat": 13,
+            "phase_index": 8,
+            "absolute": 1.034718839749868e-06
+          },
+          "max_by_field": {
+            "p0": 0.0005927353705425831,
+            "v0": 0.00013447672729600173,
+            "q0": 0.004832428489422123,
+            "motion": 5.794245545635151e-05,
+            "ppc": 1.6174080013975356e-05,
+            "a1": 0.000551961465835356,
+            "q1": 0.008672967497794616,
+            "p1": 0.0020262769539101493
+          }
+        },
+        "m20-h100_to_m40-h100": {
+          "first_beat": 13,
+          "last_beat": 13,
+          "max_scaled": 0.004066704363394167,
+          "max_scaled_rms": 0.0017163191555196247,
+          "worst": {
+            "channel": "q1_artery_right_19",
+            "beat": 13,
+            "phase_index": 8,
+            "absolute": 4.846708182116384e-07
+          },
+          "max_by_field": {
+            "p0": 0.00017654884819513054,
+            "v0": 3.387697195042586e-05,
+            "q0": 0.001453602757056247,
+            "motion": 1.3213281845722508e-05,
+            "ppc": 3.9236501440109706e-06,
+            "a1": 0.00026089528907499964,
+            "q1": 0.004066704363394167,
+            "p1": 0.0009574642999314579
+          }
+        }
+      },
+      "interface_comparison": {
+        "first_beat": 1,
+        "last_beat": 13,
+        "max_scaled": 5.449932955152637e-10,
+        "max_scaled_rms": 8.673574585125061e-11,
+        "worst": {
+          "channel": "q0_leg_ARout",
+          "beat": 13,
+          "phase_index": 29,
+          "absolute": 6.479467637887822e-14
+        },
+        "max_by_field": {
+          "p0": 6.335359118791304e-11,
+          "v0": 9.871113794442744e-13,
+          "q0": 5.449932955152637e-10,
+          "motion": 1.5106667280263075e-12,
+          "ppc": 2.737143844910861e-12,
+          "a1": 2.417310377878453e-12,
+          "q1": 3.570284566548202e-11,
+          "p1": 8.72018530167029e-12
+        },
+        "newton_to_broyden_evaluation_ratio": 4.500718870963864
+      }
+    },
+    "arterial-venous-y": {
+      "runs": {
+        "broyden-m20-h200": {
+          "cycles": 12,
+          "steps": 48000,
+          "channels": 288,
+          "last_periodic": {
+            "worst": 0.0008562856101214379,
+            "channel": "motion_1"
+          },
+          "counts": {
+            "iterations": 101417,
+            "evaluations": 197560,
+            "jacobians": 13,
+            "backtracks": 0,
+            "reused": 47987,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 5.5593550596366725e-15,
+            "1d_step_residual_m3": 4.567161946925785e-19,
+            "0d_step_residual_m3": 1.0675725334507384e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 1.9989175190007312e-17,
+            "port_work_j": 2.5112534664598063e-13,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.994587595026949e-14,
+            "phase_reconstructed_inventory_m3": 5.522058504903171e-15,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 2.710505431213761e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 80.93311387043008,
+            "sa_sampled_low_mmhg": 87.32011296144834,
+            "sa_sampled_high_mmhg": 112.38058898352794,
+            "lv_sampled_range_ml": 81.86690009877795
+          },
+          "sha256": {
+            "case.yaml": "06e3c4da57d0153eb44de648ef2874e3474a0d76395fc088151dd96d50af002a",
+            "one-d.yaml": "b4473781cbf03077d43dc74912d22d5570642dab1cf92685b33e507dd6794929",
+            "zero-d.yaml": "564b3ec9f3b46c27648d987c2e3407c5eb7df51f21552dba0846ce9b7e9cf048",
+            "steps.csv": "33d71943f2d6b1c80f5fa6e16b5f5bdcdb814190037d1aac9828374b8adba93e",
+            "phases.csv": "9e5d9c8f6f7d063315e20391b587e8cebcc14bc5043631560e4e94488baf9fb4",
+            "scales.csv": "60baadf4a16296fd96fba0c3125314c5cb7683173a7673f2ee82390f15b88822",
+            "cycles.csv": "ee7b36a4c6de9e61790b33f691eadfc8b8cefaf590faed166ae9ddc99aa99294"
+          }
+        },
+        "broyden-m20-h100": {
+          "cycles": 12,
+          "steps": 96000,
+          "channels": 288,
+          "last_periodic": {
+            "worst": 0.0008588116703011167,
+            "channel": "motion_1"
+          },
+          "counts": {
+            "iterations": 192252,
+            "evaluations": 384395,
+            "jacobians": 13,
+            "backtracks": 0,
+            "reused": 95987,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 1.5074747006238454e-15,
+            "1d_step_residual_m3": 4.798846964695762e-19,
+            "0d_step_residual_m3": 1.1128482642788283e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 9.990576596213386e-18,
+            "port_work_j": 1.175794013476457e-13,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.990576596208941e-14,
+            "phase_reconstructed_inventory_m3": 1.5048726154098802e-15,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 2.710505431213761e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 80.93316900245942,
+            "sa_sampled_low_mmhg": 87.32014128900646,
+            "sa_sampled_high_mmhg": 112.3805568211576,
+            "lv_sampled_range_ml": 81.8669711452149
+          },
+          "sha256": {
+            "case.yaml": "22e89d2d1122376d5f287475834f89fc86baa8666306cbd27f08a38bbd4b8516",
+            "one-d.yaml": "b4473781cbf03077d43dc74912d22d5570642dab1cf92685b33e507dd6794929",
+            "zero-d.yaml": "564b3ec9f3b46c27648d987c2e3407c5eb7df51f21552dba0846ce9b7e9cf048",
+            "steps.csv": "de34bf05c484362aa3bd1ff075bbae5507a88ce42adb09dbc9ca4d253736e272",
+            "phases.csv": "00df595f1904e5b718ef8061fb04af4281cd3a29eae91314d8684e340bbbd18d",
+            "scales.csv": "60baadf4a16296fd96fba0c3125314c5cb7683173a7673f2ee82390f15b88822",
+            "cycles.csv": "358fe9ff92d5b2e511832c2d9b7be322d43874c0d83916f86741f2d3ddbd716b"
+          }
+        },
+        "broyden-m20-h50": {
+          "cycles": 12,
+          "steps": 192000,
+          "channels": 288,
+          "last_periodic": {
+            "worst": 0.0008589491078109223,
+            "channel": "motion_1"
+          },
+          "counts": {
+            "iterations": 383433,
+            "evaluations": 767576,
+            "jacobians": 13,
+            "backtracks": 0,
+            "reused": 191987,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 1.5720931501039814e-15,
+            "1d_step_residual_m3": 4.387680297614029e-19,
+            "0d_step_residual_m3": 1.0541639357212538e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 4.995642331408866e-18,
+            "port_work_j": 6.034052652068717e-14,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.991284662841017e-14,
+            "phase_reconstructed_inventory_m3": 1.5716594692349872e-15,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 2.710505431213761e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 80.93319594554536,
+            "sa_sampled_low_mmhg": 87.32015519165874,
+            "sa_sampled_high_mmhg": 112.38053761271098,
+            "lv_sampled_range_ml": 81.86700610120386
+          },
+          "sha256": {
+            "case.yaml": "7dac5fe518a4b9b6e6be4143cfdc65ea187caf2f13a4a304a4ae08ecb421045e",
+            "one-d.yaml": "b4473781cbf03077d43dc74912d22d5570642dab1cf92685b33e507dd6794929",
+            "zero-d.yaml": "564b3ec9f3b46c27648d987c2e3407c5eb7df51f21552dba0846ce9b7e9cf048",
+            "steps.csv": "56fe6ea327bf541e0d47b45a1d04e3701c6e965ef6dae0bc1227cb2a1c168c18",
+            "phases.csv": "a236220af4e8cf9e073f6de0ffdd4d7d6ef5a4bf901a57e691c9dfdd4343f8b8",
+            "scales.csv": "60baadf4a16296fd96fba0c3125314c5cb7683173a7673f2ee82390f15b88822",
+            "cycles.csv": "0730b5d8781733455590386e466f67aa0bb387bad3cd409230e2394bb62ccc27"
+          }
+        },
+        "broyden-m10-h100": {
+          "cycles": 12,
+          "steps": 96000,
+          "channels": 168,
+          "last_periodic": {
+            "worst": 0.000857680362709847,
+            "channel": "motion_1"
+          },
+          "counts": {
+            "iterations": 192232,
+            "evaluations": 384375,
+            "jacobians": 13,
+            "backtracks": 0,
+            "reused": 95987,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 1.7442644550946795e-15,
+            "1d_step_residual_m3": 3.3206338510328743e-19,
+            "0d_step_residual_m3": 1.136583384775425e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 9.997033568074975e-18,
+            "port_work_j": 4.260144754325568e-14,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.997033568098274e-14,
+            "phase_reconstructed_inventory_m3": 1.7438307742256853e-15,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 2.710505431213761e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 80.93858165675498,
+            "sa_sampled_low_mmhg": 87.32280756347835,
+            "sa_sampled_high_mmhg": 112.38234033258482,
+            "lv_sampled_range_ml": 81.87294224715137
+          },
+          "sha256": {
+            "case.yaml": "22e89d2d1122376d5f287475834f89fc86baa8666306cbd27f08a38bbd4b8516",
+            "one-d.yaml": "ba9a95dc228e68eef9e270aec1118c33ed9a6dc2d3c1628387700c876912e721",
+            "zero-d.yaml": "564b3ec9f3b46c27648d987c2e3407c5eb7df51f21552dba0846ce9b7e9cf048",
+            "steps.csv": "0c5baa0712ef53df1e9946ef3d91dc02cb9b7b24fe20af2006d7097926324cf1",
+            "phases.csv": "3b438fb976e0bbdf8cf6282b1e45147c40827277c6201361ea790d718ba668b3",
+            "scales.csv": "4482ccc041e22e0ace8d60c89efb9a30ea807e8467b7b33b297d1af30c85526f",
+            "cycles.csv": "54bfdbd1ad5d8fc6cc2a80df191c0b271dbe3cbee88fafce555a49020f1c9be6"
+          }
+        },
+        "broyden-m40-h100": {
+          "cycles": 12,
+          "steps": 96000,
+          "channels": 528,
+          "last_periodic": {
+            "worst": 0.0008590313622720168,
+            "channel": "motion_1"
+          },
+          "counts": {
+            "iterations": 192215,
+            "evaluations": 384358,
+            "jacobians": 13,
+            "backtracks": 0,
+            "reused": 95987,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 3.0773994463828558e-15,
+            "1d_step_residual_m3": 6.862158012841909e-19,
+            "0d_step_residual_m3": 1.046103887832537e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 9.985552301172739e-18,
+            "port_work_j": 1.1664810556279853e-13,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.985552301151667e-14,
+            "phase_reconstructed_inventory_m3": 3.076098403775873e-15,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 2.710505431213761e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 80.93174264619196,
+            "sa_sampled_low_mmhg": 87.31943635916103,
+            "sa_sampled_high_mmhg": 112.37996949053684,
+            "lv_sampled_range_ml": 81.86541126748752
+          },
+          "sha256": {
+            "case.yaml": "22e89d2d1122376d5f287475834f89fc86baa8666306cbd27f08a38bbd4b8516",
+            "one-d.yaml": "a8a26c124b5f462aa1bdaf0ffd6e68e2a7132fda89be425f8adc14dc898c4372",
+            "zero-d.yaml": "564b3ec9f3b46c27648d987c2e3407c5eb7df51f21552dba0846ce9b7e9cf048",
+            "steps.csv": "799f3256ed48620b468b8f0b338a37609946267da055de148649cfd016ad3594",
+            "phases.csv": "3d6af7f92c512162f70d6ac0e94bbd4811628cc89e0d8fe1ef429ea4990db2bd",
+            "scales.csv": "b5ba1811b9a00298c6ebbbc74314fe1416200ae82cd921e7c6c704900c460c6e",
+            "cycles.csv": "28daa9b5b270d59f3a2527a4b0b943731deb8c727ac37ca2d322dd518f5d5b92"
+          }
+        },
+        "newton-m20-h200": {
+          "cycles": 12,
+          "steps": 48000,
+          "channels": 288,
+          "last_periodic": {
+            "worst": 0.0008562856127928917,
+            "channel": "motion_1"
+          },
+          "counts": {
+            "iterations": 96000,
+            "evaluations": 1248000,
+            "jacobians": 96000,
+            "backtracks": 0,
+            "reused": 0,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 1.5048726154098802e-16,
+            "1d_step_residual_m3": 4.4329105335084285e-19,
+            "0d_step_residual_m3": 9.949758541706344e-19,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 6.612123647543668e-18,
+            "port_work_j": 4.535105243883117e-15,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 3.306061823771843e-14,
+            "phase_reconstructed_inventory_m3": 1.496198998029996e-16,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 2.710505431213761e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 80.93311387106209,
+            "sa_sampled_low_mmhg": 87.32011296160822,
+            "sa_sampled_high_mmhg": 112.38058898390715,
+            "lv_sampled_range_ml": 81.86690009878014
+          },
+          "sha256": {
+            "case.yaml": "b64e51a0fd2cf2bcb98a3f3865f111d8d1f84d628b83be2586423d9724d4a942",
+            "one-d.yaml": "b4473781cbf03077d43dc74912d22d5570642dab1cf92685b33e507dd6794929",
+            "zero-d.yaml": "564b3ec9f3b46c27648d987c2e3407c5eb7df51f21552dba0846ce9b7e9cf048",
+            "steps.csv": "52d09cb29ac0529c2ab023339f0047cb4efd8ca17acce0c144b994f59897f426",
+            "phases.csv": "5ad072d007ee7f85757b99dd5c204098150a201c4f56f3abcd25f06ce079e6cd",
+            "scales.csv": "60baadf4a16296fd96fba0c3125314c5cb7683173a7673f2ee82390f15b88822",
+            "cycles.csv": "f90859f94a82b35b651ae072482835b94745d1b3b9466c59d1749d7db13654cd"
+          }
+        },
+        "veins-m10-h100": {
+          "cycles": 12,
+          "steps": 96000,
+          "channels": 168,
+          "last_periodic": {
+            "worst": 0.0008596955754109787,
+            "channel": "motion_1"
+          },
+          "counts": {
+            "iterations": 192200,
+            "evaluations": 384343,
+            "jacobians": 13,
+            "backtracks": 0,
+            "reused": 95987,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 1.7503359872605984e-15,
+            "1d_step_residual_m3": 3.4277537403584914e-19,
+            "0d_step_residual_m3": 1.2142779781706931e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 9.98461924144178e-18,
+            "port_work_j": 1.1363855684362253e-13,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.984619241465049e-14,
+            "phase_reconstructed_inventory_m3": 1.7481675829156273e-15,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 2.710505431213761e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 80.9311233596927,
+            "sa_sampled_low_mmhg": 87.319053965928,
+            "sa_sampled_high_mmhg": 112.37646834855714,
+            "lv_sampled_range_ml": 81.86556888357504
+          },
+          "sha256": {
+            "case.yaml": "22e89d2d1122376d5f287475834f89fc86baa8666306cbd27f08a38bbd4b8516",
+            "one-d.yaml": "16cb9988625145c07bdff168b198754edc5a1e21e301d4430c21b64d9d6327d3",
+            "zero-d.yaml": "564b3ec9f3b46c27648d987c2e3407c5eb7df51f21552dba0846ce9b7e9cf048",
+            "steps.csv": "068744ce2fbea6d5448aca6b01843802211998be66b54085d454443374059095",
+            "phases.csv": "a7889dd5544e4585670913f7566d5a8b81bf8e1b290875a95db05d9df1122dd3",
+            "scales.csv": "4482ccc041e22e0ace8d60c89efb9a30ea807e8467b7b33b297d1af30c85526f",
+            "cycles.csv": "3a33d38b5c2e60267e307355c1a3cd8bab299645e2ff1a21731267ce1c732af5"
+          }
+        },
+        "veins-m20-h100": {
+          "cycles": 12,
+          "steps": 96000,
+          "channels": 288,
+          "last_periodic": {
+            "worst": 0.0008592051156928238,
+            "channel": "motion_1"
+          },
+          "counts": {
+            "iterations": 192197,
+            "evaluations": 384340,
+            "jacobians": 13,
+            "backtracks": 0,
+            "reused": 95987,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 1.4007892068512717e-15,
+            "1d_step_residual_m3": 4.849164361357363e-19,
+            "0d_step_residual_m3": 1.0822351369888533e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 9.983095574753457e-18,
+            "port_work_j": 1.1707623667192232e-13,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.983095574776724e-14,
+            "phase_reconstructed_inventory_m3": 1.3903808659954109e-15,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 2.710505431213761e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 80.93115345159465,
+            "sa_sampled_low_mmhg": 87.31912664434704,
+            "sa_sampled_high_mmhg": 112.37897263383302,
+            "lv_sampled_range_ml": 81.86497917413743
+          },
+          "sha256": {
+            "case.yaml": "22e89d2d1122376d5f287475834f89fc86baa8666306cbd27f08a38bbd4b8516",
+            "one-d.yaml": "6971d78e9bcffffb057a4c563c18cca72254eccb2495cc379e8a813eb6a17d84",
+            "zero-d.yaml": "564b3ec9f3b46c27648d987c2e3407c5eb7df51f21552dba0846ce9b7e9cf048",
+            "steps.csv": "447ee2968a925f1b49b4255d4f2a11546d8926402ef72343ba6edf4262cafe51",
+            "phases.csv": "358cda439f228a1cbd0313b886f9868f9e1217b604421ae52657884913f2fc7b",
+            "scales.csv": "60baadf4a16296fd96fba0c3125314c5cb7683173a7673f2ee82390f15b88822",
+            "cycles.csv": "5d6fa061cb2d981dad3185b94bb6efa7a861eafd1de6250758ab9135ef2bf55f"
+          }
+        },
+        "veins-m40-h100": {
+          "cycles": 12,
+          "steps": 96000,
+          "channels": 528,
+          "last_periodic": {
+            "worst": 0.0008591492439989418,
+            "channel": "motion_1"
+          },
+          "counts": {
+            "iterations": 192213,
+            "evaluations": 384356,
+            "jacobians": 13,
+            "backtracks": 0,
+            "reused": 95987,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 1.5764299587939234e-15,
+            "1d_step_residual_m3": 7.337819952284402e-19,
+            "0d_step_residual_m3": 1.117795631522508e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 9.994769574738417e-18,
+            "port_work_j": 1.1722607341215982e-13,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.99476957467294e-14,
+            "phase_reconstructed_inventory_m3": 1.5729605118419698e-15,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 2.710505431213761e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 80.93118978046982,
+            "sa_sampled_low_mmhg": 87.31915999967174,
+            "sa_sampled_high_mmhg": 112.37953709773544,
+            "lv_sampled_range_ml": 81.86486439573852
+          },
+          "sha256": {
+            "case.yaml": "22e89d2d1122376d5f287475834f89fc86baa8666306cbd27f08a38bbd4b8516",
+            "one-d.yaml": "b69c1f07fd29120d8936c04855279759188551c25de30a433f36a02728d98d44",
+            "zero-d.yaml": "564b3ec9f3b46c27648d987c2e3407c5eb7df51f21552dba0846ce9b7e9cf048",
+            "steps.csv": "9ad57130c3349c5042d65fd59c9f1e9cefc44b1d7779b6abfb502a689d84d297",
+            "phases.csv": "790ade1fc44d8da8fb77853e84d6f0b01abf324c04ad480c3b466d14011ea3ab",
+            "scales.csv": "b5ba1811b9a00298c6ebbbc74314fe1416200ae82cd921e7c6c704900c460c6e",
+            "cycles.csv": "1caf5daa05c5b99a54c36869c7e6418596ab3694b5a237a94525b7d0d6451d96"
+          }
+        }
+      },
+      "temporal": {
+        "m20-h200_to_m20-h100": {
+          "first_beat": 12,
+          "last_beat": 12,
+          "max_scaled": 0.0018523097953215529,
+          "max_scaled_rms": 0.0007855920862736947,
+          "worst": {
+            "channel": "q0_leg_Vout",
+            "beat": 12,
+            "phase_index": 34,
+            "absolute": 3.32045772014491e-07
+          },
+          "max_by_field": {
+            "p0": 0.00034297817019437907,
+            "v0": 2.0638850833811362e-05,
+            "q0": 0.0018523097953215529,
+            "motion": 4.600562928292496e-05,
+            "ppc": 2.7288053539575863e-05,
+            "a1": 5.0656183207923026e-05,
+            "q1": 0.0007150354230269583,
+            "p1": 0.0004834560096679201
+          }
+        },
+        "m20-h100_to_m20-h50": {
+          "first_beat": 12,
+          "last_beat": 12,
+          "max_scaled": 0.0009272515719870119,
+          "max_scaled_rms": 0.00039324757019153163,
+          "worst": {
+            "channel": "q0_leg_Vout",
+            "beat": 12,
+            "phase_index": 34,
+            "absolute": 1.6624867717851777e-07
+          },
+          "max_by_field": {
+            "p0": 0.0001717628528817649,
+            "v0": 1.036044437518998e-05,
+            "q0": 0.0009272515719870119,
+            "motion": 2.3216215596561077e-05,
+            "ppc": 1.3736116465712378e-05,
+            "a1": 2.5936848379725484e-05,
+            "q1": 0.00035954838830400734,
+            "p1": 0.00024748236977806455
+          }
+        }
+      },
+      "spatial": {
+        "m10-h100_to_m20-h100": {
+          "first_beat": 12,
+          "last_beat": 12,
+          "max_scaled": 0.04883678458874694,
+          "max_scaled_rms": 0.017119864699270744,
+          "worst": {
+            "channel": "q1_vena_cava_0",
+            "beat": 12,
+            "phase_index": 5,
+            "absolute": 1.0447122808446873e-05
+          },
+          "max_by_field": {
+            "p0": 0.008755286332534138,
+            "v0": 0.0017243447689380073,
+            "q0": 0.04215683880725941,
+            "motion": 0.002852746742730503,
+            "ppc": 0.0022187209825131893,
+            "a1": 0.00290565856126846,
+            "q1": 0.04883678458874694,
+            "p1": 0.02290984429237326
+          }
+        },
+        "m20-h100_to_m40-h100": {
+          "first_beat": 12,
+          "last_beat": 12,
+          "max_scaled": 0.0281607037065508,
+          "max_scaled_rms": 0.008788394937842893,
+          "worst": {
+            "channel": "q1_vena_cava_0",
+            "beat": 12,
+            "phase_index": 38,
+            "absolute": 6.0289054743448535e-06
+          },
+          "max_by_field": {
+            "p0": 0.003786963643343283,
+            "v0": 0.0005133195312721483,
+            "q0": 0.02000501055686913,
+            "motion": 0.0009729164231275115,
+            "ppc": 0.0006777311898192862,
+            "a1": 0.0013423052966418374,
+            "q1": 0.0281607037065508,
+            "p1": 0.01111572390808241
+          }
+        }
+      },
+      "spatial_veins": {
+        "m10-h100_to_m20-h100": {
+          "first_beat": 12,
+          "last_beat": 12,
+          "max_scaled": 0.027586494246055637,
+          "max_scaled_rms": 0.007191759342316631,
+          "worst": {
+            "channel": "q0_leg_Vin",
+            "beat": 12,
+            "phase_index": 7,
+            "absolute": 5.9058299334651375e-06
+          },
+          "max_by_field": {
+            "p0": 0.0057555214556661415,
+            "v0": 0.00028704488758754467,
+            "q0": 0.027586494246055637,
+            "motion": 0.0009068526242978142,
+            "ppc": 0.0003374323850217076,
+            "a1": 0.0022345369698350413,
+            "q1": 0.024353234019619658,
+            "p1": 0.01866862278885514
+          }
+        },
+        "m20-h100_to_m40-h100": {
+          "first_beat": 12,
+          "last_beat": 12,
+          "max_scaled": 0.009617392219581428,
+          "max_scaled_rms": 0.0021516932411088266,
+          "worst": {
+            "channel": "q0_leg_Vout",
+            "beat": 12,
+            "phase_index": 11,
+            "absolute": 1.7339668717221088e-06
+          },
+          "max_by_field": {
+            "p0": 0.001662137797507756,
+            "v0": 3.882343530570612e-05,
+            "q0": 0.009617392219581428,
+            "motion": 0.0001904473020086834,
+            "ppc": 2.8687426205764588e-05,
+            "a1": 0.0006457076906477526,
+            "q1": 0.00849065544787467,
+            "p1": 0.005541626984989192
+          }
+        }
+      },
+      "interface_comparison": {
+        "first_beat": 1,
+        "last_beat": 12,
+        "max_scaled": 4.680596345526636e-10,
+        "max_scaled_rms": 1.586841091341427e-10,
+        "worst": {
+          "channel": "q0_leg_Vout",
+          "beat": 1,
+          "phase_index": 17,
+          "absolute": 6.644675315612553e-14
+        },
+        "max_by_field": {
+          "p0": 8.351199592839421e-11,
+          "v0": 1.2620553679050508e-11,
+          "q0": 4.680596345526636e-10,
+          "motion": 2.8192649987674886e-11,
+          "ppc": 1.5546453013826067e-11,
+          "a1": 5.804421960789056e-12,
+          "q1": 8.854044596115813e-11,
+          "p1": 5.41763909407689e-11
+        },
+        "newton_to_broyden_evaluation_ratio": 6.317068232435716
+      }
+    },
+    "systemic-pulmonary": {
+      "runs": {
+        "broyden-m20-h200": {
+          "cycles": 12,
+          "steps": 48000,
+          "channels": 421,
+          "last_periodic": {
+            "worst": 0.0006185642567320614,
+            "channel": "q0_systemic_right"
+          },
+          "counts": {
+            "iterations": 112769,
+            "evaluations": 209016,
+            "jacobians": 13,
+            "backtracks": 0,
+            "reused": 47987,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 2.850324143377492e-14,
+            "1d_step_residual_m3": 7.950268613721727e-19,
+            "0d_step_residual_m3": 1.1902301834025515e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 1.9997782831461538e-17,
+            "port_work_j": 2.6380254317809326e-13,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.998891415709668e-14,
+            "phase_reconstructed_inventory_m3": 2.847548585815929e-14,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 3.5236570605778894e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 79.36976041176939,
+            "sa_sampled_low_mmhg": 86.49917573393407,
+            "sa_sampled_high_mmhg": 111.12623913608176,
+            "lv_sampled_range_ml": 80.34123544467087
+          },
+          "sha256": {
+            "case.yaml": "14586a7cd19c53e4ae5ca1c11742026962660169df74acff110262cb25d49870",
+            "one-d.yaml": "f264dfdb7a6fe1186427a1115f56f7db4d5c16a13185263ab9464cef4ec4c7ec",
+            "zero-d.yaml": "082f988210cefd73bf767de0baece5583f9565290d613f483a55ec049850c474",
+            "steps.csv": "4e3ac84b770a00544a5adc0648ed5c3eae97a63620327c04bda64c86e23c3467",
+            "phases.csv": "0b76d997ed4d6e7bc03b2ef88272cdcddfc81780470ac747442a93970583c762",
+            "scales.csv": "3dbc22a36c8a0862ba5493918d0a236b0030e1d7d38c435becad36310adaba5b",
+            "cycles.csv": "326c00b81b91632cf0b4b5f849ae407e84d852e112e59f505992d944500255ed"
+          }
+        },
+        "broyden-m20-h100": {
+          "cycles": 12,
+          "steps": 96000,
+          "channels": 421,
+          "last_periodic": {
+            "worst": 0.0006185433129177983,
+            "channel": "q0_systemic_right"
+          },
+          "counts": {
+            "iterations": 198117,
+            "evaluations": 390364,
+            "jacobians": 13,
+            "backtracks": 0,
+            "reused": 95987,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 1.824495415858607e-14,
+            "1d_step_residual_m3": 8.012203762086635e-19,
+            "0d_step_residual_m3": 1.19863102970364e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 9.99772509106707e-18,
+            "port_work_j": 1.117503984314483e-13,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.99772509106817e-14,
+            "phase_reconstructed_inventory_m3": 1.8234545817730208e-14,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 3.5236570605778894e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 79.36961958825641,
+            "sa_sampled_low_mmhg": 86.49910027245879,
+            "sa_sampled_high_mmhg": 111.12604796458275,
+            "lv_sampled_range_ml": 80.34111554963246
+          },
+          "sha256": {
+            "case.yaml": "e7d1231ce0e6382f5ac221262944d222158b4021594203884e216159f92db5b2",
+            "one-d.yaml": "f264dfdb7a6fe1186427a1115f56f7db4d5c16a13185263ab9464cef4ec4c7ec",
+            "zero-d.yaml": "082f988210cefd73bf767de0baece5583f9565290d613f483a55ec049850c474",
+            "steps.csv": "6c3a70a3c5cdac46ed25dd27684512956cdfc0a2ae2a9ad9ac97516d667b188e",
+            "phases.csv": "8455e6fcc52131b82072c6686e11e9844b3b83b3e0f5687c38e736608e679780",
+            "scales.csv": "3dbc22a36c8a0862ba5493918d0a236b0030e1d7d38c435becad36310adaba5b",
+            "cycles.csv": "c95ded90b3f23af6e724877b8fe795b78b33a14a5043dd02fbfe7127149f76df"
+          }
+        },
+        "broyden-m20-h50": {
+          "cycles": 12,
+          "steps": 192000,
+          "channels": 421,
+          "last_periodic": {
+            "worst": 0.0006185330612148353,
+            "channel": "q0_systemic_right"
+          },
+          "counts": {
+            "iterations": 384134,
+            "evaluations": 768381,
+            "jacobians": 13,
+            "backtracks": 0,
+            "reused": 191987,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 7.393825135482146e-15,
+            "1d_step_residual_m3": 8.99531205600897e-19,
+            "0d_step_residual_m3": 1.2098029310567813e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 4.992070979114168e-18,
+            "port_work_j": 2.8953239545465026e-14,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.984141958251604e-14,
+            "phase_reconstructed_inventory_m3": 7.390789369399187e-15,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 3.7947076036992655e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 79.36954793210529,
+            "sa_sampled_low_mmhg": 86.49906180628325,
+            "sa_sampled_high_mmhg": 111.12594871568757,
+            "lv_sampled_range_ml": 80.34105453608728
+          },
+          "sha256": {
+            "case.yaml": "ff09b38ecdec3d89936864de1ac9d097137a55f25ba65b137ed22e084d754cca",
+            "one-d.yaml": "f264dfdb7a6fe1186427a1115f56f7db4d5c16a13185263ab9464cef4ec4c7ec",
+            "zero-d.yaml": "082f988210cefd73bf767de0baece5583f9565290d613f483a55ec049850c474",
+            "steps.csv": "e107b4c1d1a93e509db05df495e6b492bd3c01f10d4e2b24fff70ce03f4afd52",
+            "phases.csv": "e36a71bc95758754b1ccc21bf586c30e4f909c8a8427e5c3080d57d6e80ab9ce",
+            "scales.csv": "3dbc22a36c8a0862ba5493918d0a236b0030e1d7d38c435becad36310adaba5b",
+            "cycles.csv": "9f4a7945505c2c6da0348b41b895ceb71811723475f3229c873095840efa16df"
+          }
+        },
+        "broyden-m10-h100": {
+          "cycles": 12,
+          "steps": 96000,
+          "channels": 241,
+          "last_periodic": {
+            "worst": 0.0006171718410176161,
+            "channel": "q0_systemic_right"
+          },
+          "counts": {
+            "iterations": 198178,
+            "evaluations": 390425,
+            "jacobians": 13,
+            "backtracks": 0,
+            "reused": 95987,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 2.129286330587732e-14,
+            "1d_step_residual_m3": 5.904903248964918e-19,
+            "0d_step_residual_m3": 1.1787075574696878e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 9.999247103394167e-18,
+            "port_work_j": 1.2537762711720135e-13,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.99924710341747e-14,
+            "phase_reconstructed_inventory_m3": 2.1292429625008324e-14,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 3.5236570605778894e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 79.364880476078,
+            "sa_sampled_low_mmhg": 86.49642835816574,
+            "sa_sampled_high_mmhg": 111.11963282748565,
+            "lv_sampled_range_ml": 80.33719384470558
+          },
+          "sha256": {
+            "case.yaml": "e7d1231ce0e6382f5ac221262944d222158b4021594203884e216159f92db5b2",
+            "one-d.yaml": "1f8abeb801040c24f810b497ac1988a60b8d7c074de4d84551a2657f9257379f",
+            "zero-d.yaml": "082f988210cefd73bf767de0baece5583f9565290d613f483a55ec049850c474",
+            "steps.csv": "04f61584e66fefae26022eb79828e698f762514b84989367e9b4089ed66899eb",
+            "phases.csv": "110cd3872bd910dcc36a4eddb426375f0162e35cff3dff4627b62da3dd3eb992",
+            "scales.csv": "38cbff213b7aea1e165b7d9f4aad179d0cd7a8c8e120bd3d931e088d8fb36636",
+            "cycles.csv": "5a80d4757d5b0fc9559b7e4f8244ae264db8c68492911f5b9f6a606271f18646"
+          }
+        },
+        "broyden-m40-h100": {
+          "cycles": 12,
+          "steps": 96000,
+          "channels": 781,
+          "last_periodic": {
+            "worst": 0.0006188940116735031,
+            "channel": "q0_systemic_right"
+          },
+          "counts": {
+            "iterations": 198139,
+            "evaluations": 390386,
+            "jacobians": 13,
+            "backtracks": 0,
+            "reused": 95987,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 1.8433605336598546e-14,
+            "1d_step_residual_m3": 1.1010865831489368e-18,
+            "0d_step_residual_m3": 1.1326311158086465e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 9.999463824714656e-18,
+            "port_work_j": 1.2701653422618475e-13,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.999463824737961e-14,
+            "phase_reconstructed_inventory_m3": 1.843403901746754e-14,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 3.3881317890172014e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 79.37079924381513,
+            "sa_sampled_low_mmhg": 86.49976514325998,
+            "sa_sampled_high_mmhg": 111.1275631697527,
+            "lv_sampled_range_ml": 80.34209476100224
+          },
+          "sha256": {
+            "case.yaml": "e7d1231ce0e6382f5ac221262944d222158b4021594203884e216159f92db5b2",
+            "one-d.yaml": "518bf8c53039ace620002565ceba1ce11c937f5595974bd6cdd03b3ceed5ed73",
+            "zero-d.yaml": "082f988210cefd73bf767de0baece5583f9565290d613f483a55ec049850c474",
+            "steps.csv": "de4538b024877227119d51583256e91c9858bf9d767de3d140cd5fa44142ef40",
+            "phases.csv": "1187ef7c10d49424e52697cc108c879320c49aed5127a338ab53b22caf74889e",
+            "scales.csv": "31fd13147f08b73c861945862da1e116af379a29fe4f6ffb7f92d2a161737537",
+            "cycles.csv": "29a76c16f52d3d5d4558d5bd45ea3baf2e8c70b23bbf16216de8170653f49774"
+          }
+        },
+        "newton-m20-h200": {
+          "cycles": 12,
+          "steps": 48000,
+          "channels": 421,
+          "last_periodic": {
+            "worst": 0.0006185642564121138,
+            "channel": "q0_systemic_right"
+          },
+          "counts": {
+            "iterations": 96001,
+            "evaluations": 2016020,
+            "jacobians": 96001,
+            "backtracks": 0,
+            "reused": 0,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 1.6393136847980827e-16,
+            "1d_step_residual_m3": 7.6310720230467015e-19,
+            "0d_step_residual_m3": 1.1725152834041159e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 8.735027268559972e-22,
+            "port_work_j": 1.1167282376600696e-17,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 4.367513634251374e-18,
+            "phase_reconstructed_inventory_m3": 1.6393136847980827e-16,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 3.5236570605778894e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 79.36976041318609,
+            "sa_sampled_low_mmhg": 86.49917573451778,
+            "sa_sampled_high_mmhg": 111.12623913719673,
+            "lv_sampled_range_ml": 80.34123544627434
+          },
+          "sha256": {
+            "case.yaml": "d6c3f2eb7a5eea059de7ae6b4faa6e36d20d60ef50e367439e9839bbe25b2aa9",
+            "one-d.yaml": "f264dfdb7a6fe1186427a1115f56f7db4d5c16a13185263ab9464cef4ec4c7ec",
+            "zero-d.yaml": "082f988210cefd73bf767de0baece5583f9565290d613f483a55ec049850c474",
+            "steps.csv": "17ca2fbf318b9970d6816b998c3f844f3dfa27d7212b8cbce2c9c6267ef6c9ec",
+            "phases.csv": "bb12ad334afc73ed47752f0bd9a400e95d84827078872625c2ddd35739deb4a4",
+            "scales.csv": "3dbc22a36c8a0862ba5493918d0a236b0030e1d7d38c435becad36310adaba5b",
+            "cycles.csv": "82aaafa17dad768cb48bd65cfb4f340fd11602a3189d1dd5e4f16eb213978f82"
+          }
+        },
+        "veins-m10-h100": {
+          "cycles": 12,
+          "steps": 96000,
+          "channels": 241,
+          "last_periodic": {
+            "worst": 0.0006190994965235057,
+            "channel": "q0_systemic_right"
+          },
+          "counts": {
+            "iterations": 198209,
+            "evaluations": 390456,
+            "jacobians": 13,
+            "backtracks": 0,
+            "reused": 95987,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 1.9209894092098168e-14,
+            "1d_step_residual_m3": 5.812796687757138e-19,
+            "0d_step_residual_m3": 1.3450783940724783e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 9.999707842995359e-18,
+            "port_work_j": 1.256463737307062e-13,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.999707842974257e-14,
+            "phase_reconstructed_inventory_m3": 1.9209460411229173e-14,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 3.3373098121819433e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 79.3698601993521,
+            "sa_sampled_low_mmhg": 86.49921931359916,
+            "sa_sampled_high_mmhg": 111.12377488826031,
+            "lv_sampled_range_ml": 80.34191981083671
+          },
+          "sha256": {
+            "case.yaml": "e7d1231ce0e6382f5ac221262944d222158b4021594203884e216159f92db5b2",
+            "one-d.yaml": "b3510663f3bcb9476c0771830a8f7c71be4824e14776caceef09aab7bb228d13",
+            "zero-d.yaml": "082f988210cefd73bf767de0baece5583f9565290d613f483a55ec049850c474",
+            "steps.csv": "6a0f87d1972cd7e6d34028985950f03d22169547bb5ffa3eb86adf780761493e",
+            "phases.csv": "7fe111979bf1f96d8a5db62bc3dc7d8818ffb10b5cb9edf7da9d002fb1675b6f",
+            "scales.csv": "38cbff213b7aea1e165b7d9f4aad179d0cd7a8c8e120bd3d931e088d8fb36636",
+            "cycles.csv": "8d449e3b52fb80dfdf70c83d1a7937554948cfc3fda0cb3c6f42c296d9127507"
+          }
+        },
+        "veins-m20-h100": {
+          "cycles": 12,
+          "steps": 96000,
+          "channels": 421,
+          "last_periodic": {
+            "worst": 0.0006190329280912545,
+            "channel": "q0_systemic_right"
+          },
+          "counts": {
+            "iterations": 198012,
+            "evaluations": 390259,
+            "jacobians": 13,
+            "backtracks": 0,
+            "reused": 95987,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 1.902341131843066e-14,
+            "1d_step_residual_m3": 8.534332572439294e-19,
+            "0d_step_residual_m3": 1.0967604285452845e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 9.998407515072426e-18,
+            "port_work_j": 1.2860155648719562e-13,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.998407515095728e-14,
+            "phase_reconstructed_inventory_m3": 1.9019941871478707e-14,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 3.2526065174565133e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 79.37076797803842,
+            "sa_sampled_low_mmhg": 86.4997486075453,
+            "sa_sampled_high_mmhg": 111.12701045481505,
+            "lv_sampled_range_ml": 80.34220248363158
+          },
+          "sha256": {
+            "case.yaml": "e7d1231ce0e6382f5ac221262944d222158b4021594203884e216159f92db5b2",
+            "one-d.yaml": "7037c3f392d46a1b4f817e3b4717d6a059923a018100a1b7008b64a86c9c15ff",
+            "zero-d.yaml": "082f988210cefd73bf767de0baece5583f9565290d613f483a55ec049850c474",
+            "steps.csv": "344efc61e7de87cfd12ebacbfb7173cba282938bbe67a7a3f083e9b7d8c0d584",
+            "phases.csv": "0156f14e56767a970a50af6264023219dcbf157f99e84bbd22d242476f44d38d",
+            "scales.csv": "3dbc22a36c8a0862ba5493918d0a236b0030e1d7d38c435becad36310adaba5b",
+            "cycles.csv": "78310d60f9ceb6bd68bd6e5898b58ef97b87f96ef1392a08d89b12b7fff60feb"
+          }
+        },
+        "veins-m40-h100": {
+          "cycles": 12,
+          "steps": 96000,
+          "channels": 781,
+          "last_periodic": {
+            "worst": 0.0006190434225984118,
+            "channel": "q0_systemic_right"
+          },
+          "counts": {
+            "iterations": 198144,
+            "evaluations": 390391,
+            "jacobians": 13,
+            "backtracks": 0,
+            "reused": 95987,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 1.8837362225632148e-14,
+            "1d_step_residual_m3": 1.1762872269973577e-18,
+            "0d_step_residual_m3": 1.0906773423205695e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 9.997086300839025e-18,
+            "port_work_j": 1.236177772558772e-13,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.997086300862324e-14,
+            "phase_reconstructed_inventory_m3": 1.882001499087238e-14,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 3.5236570605778894e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 79.37098498495878,
+            "sa_sampled_low_mmhg": 86.49987753836055,
+            "sa_sampled_high_mmhg": 111.12772546526304,
+            "lv_sampled_range_ml": 80.34226587176794
+          },
+          "sha256": {
+            "case.yaml": "e7d1231ce0e6382f5ac221262944d222158b4021594203884e216159f92db5b2",
+            "one-d.yaml": "ea93192c776d983624caed0600d700e0cf508599705ce047c5bcf13d2ad3abe4",
+            "zero-d.yaml": "082f988210cefd73bf767de0baece5583f9565290d613f483a55ec049850c474",
+            "steps.csv": "49503bf295db06227815d66b71e171b3c72d65d1a7a20848020be0fef260e847",
+            "phases.csv": "06aca4524a9980cd36fd2cb5ef46c033367f0d09ecd797cec263d84cebddcb9a",
+            "scales.csv": "31fd13147f08b73c861945862da1e116af379a29fe4f6ffb7f92d2a161737537",
+            "cycles.csv": "6f820cfbe8db58e3f571bd0b6cbacdf880233dc35fa6cdbb93960a46180e8835"
+          }
+        },
+        "veins-m20-h50": {
+          "cycles": 12,
+          "steps": 192000,
+          "channels": 421,
+          "last_periodic": {
+            "worst": 0.0006190340013018886,
+            "channel": "q0_systemic_right"
+          },
+          "counts": {
+            "iterations": 384087,
+            "evaluations": 768334,
+            "jacobians": 13,
+            "backtracks": 0,
+            "reused": 191987,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 6.83481049534862e-15,
+            "1d_step_residual_m3": 9.079399101178049e-19,
+            "0d_step_residual_m3": 1.177476712718209e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 4.99247174812095e-18,
+            "port_work_j": 2.7172740714952702e-14,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.984943496265171e-14,
+            "phase_reconstructed_inventory_m3": 6.833509452741637e-15,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 3.5236570605778894e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 79.37075765018363,
+            "sa_sampled_low_mmhg": 86.49974357168095,
+            "sa_sampled_high_mmhg": 111.12696149292198,
+            "lv_sampled_range_ml": 80.3422005444663
+          },
+          "sha256": {
+            "case.yaml": "ff09b38ecdec3d89936864de1ac9d097137a55f25ba65b137ed22e084d754cca",
+            "one-d.yaml": "7037c3f392d46a1b4f817e3b4717d6a059923a018100a1b7008b64a86c9c15ff",
+            "zero-d.yaml": "082f988210cefd73bf767de0baece5583f9565290d613f483a55ec049850c474",
+            "steps.csv": "0cd4b93e1d1217341a18046c5940e8e5fcb2db51e34d684850ab78b84519195e",
+            "phases.csv": "b99c74fed174ab07a7c03d2a57ed021cda7614a9fc0055a377bb11fb3fe36e6c",
+            "scales.csv": "3dbc22a36c8a0862ba5493918d0a236b0030e1d7d38c435becad36310adaba5b",
+            "cycles.csv": "eb3aa7c3f51c2bba601dd721301c9f16340a76a19d436cf7c893c698186a6a82"
+          }
+        },
+        "traced-m20-h50": {
+          "cycles": 12,
+          "steps": 192000,
+          "channels": 421,
+          "last_periodic": {
+            "worst": 0.0006190140638617233,
+            "channel": "q0_systemic_right"
+          },
+          "counts": {
+            "iterations": 384078,
+            "evaluations": 768325,
+            "jacobians": 13,
+            "backtracks": 0,
+            "reused": 191987,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 6.710344085947284e-15,
+            "1d_step_residual_m3": 7.832041756721054e-19,
+            "0d_step_residual_m3": 1.2049573070284456e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 4.9781342265635684e-18,
+            "port_work_j": 3.8728650278083143e-14,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.956268452973482e-14,
+            "phase_reconstructed_inventory_m3": 6.707308319864325e-15,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 3.2526065174565133e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 79.37109740178046,
+            "sa_sampled_low_mmhg": 86.49993882687282,
+            "sa_sampled_high_mmhg": 111.12796455637451,
+            "lv_sampled_range_ml": 80.3423319606844
+          },
+          "sha256": {
+            "case.yaml": "ff09b38ecdec3d89936864de1ac9d097137a55f25ba65b137ed22e084d754cca",
+            "one-d.yaml": "cdc9228ea6f9e691357d6574b4f54d0e6c2d72b17f8e080dce2c8ea012998ff3",
+            "zero-d.yaml": "082f988210cefd73bf767de0baece5583f9565290d613f483a55ec049850c474",
+            "steps.csv": "a9465a66f2baffa6488835f7dff9146da640bdd12a33fbcd36c6f3ba329ce6f0",
+            "phases.csv": "e28794afc62c7fc00eaaeb6bea49c23970dfb2d0a28533ac226ab751eac89170",
+            "scales.csv": "3dbc22a36c8a0862ba5493918d0a236b0030e1d7d38c435becad36310adaba5b",
+            "cycles.csv": "ffa83b2fca09092a0c19a620e51b616ae7e70b65cc923954a5d6d0cb2fa56de0"
+          }
+        },
+        "broyden-m40-h50": {
+          "cycles": 12,
+          "steps": 192000,
+          "channels": 781,
+          "last_periodic": {
+            "worst": 0.0006188883866850295,
+            "channel": "q0_systemic_right"
+          },
+          "counts": {
+            "iterations": 384096,
+            "evaluations": 768343,
+            "jacobians": 13,
+            "backtracks": 0,
+            "reused": 191987,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 7.245072597417135e-15,
+            "1d_step_residual_m3": 1.1481525396177447e-18,
+            "0d_step_residual_m3": 1.3152444709195283e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 4.9835638401043665e-18,
+            "port_work_j": 4.3279358504129395e-14,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.967127680231962e-14,
+            "phase_reconstructed_inventory_m3": 7.235965299168257e-15,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 3.3881317890172014e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 79.37076598245905,
+            "sa_sampled_low_mmhg": 86.49974728748437,
+            "sa_sampled_high_mmhg": 111.12751881961387,
+            "lv_sampled_range_ml": 80.34206670561522
+          },
+          "sha256": {
+            "case.yaml": "ff09b38ecdec3d89936864de1ac9d097137a55f25ba65b137ed22e084d754cca",
+            "one-d.yaml": "518bf8c53039ace620002565ceba1ce11c937f5595974bd6cdd03b3ceed5ed73",
+            "zero-d.yaml": "082f988210cefd73bf767de0baece5583f9565290d613f483a55ec049850c474",
+            "steps.csv": "c153ef336250bc45b8e38161fc02e7a4791292f58edcabebdbb52a340b9e66df",
+            "phases.csv": "b578f9d10bd8bc35f4653bc89e648eb1c5f4300cac688c9d5cec3250f9f4085e",
+            "scales.csv": "31fd13147f08b73c861945862da1e116af379a29fe4f6ffb7f92d2a161737537",
+            "cycles.csv": "ec013d825884245d853b3c04cf4aa63cf3a65d8c650f8e6a56839e32fbd114e0"
+          }
+        },
+        "veins-m40-h50": {
+          "cycles": 12,
+          "steps": 192000,
+          "channels": 781,
+          "last_periodic": {
+            "worst": 0.0006190440855374907,
+            "channel": "q0_systemic_right"
+          },
+          "counts": {
+            "iterations": 384113,
+            "evaluations": 768360,
+            "jacobians": 13,
+            "backtracks": 0,
+            "reused": 191987,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 7.169612126212144e-15,
+            "1d_step_residual_m3": 1.2189035721560897e-18,
+            "0d_step_residual_m3": 1.1309990884600794e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 4.988983527477814e-18,
+            "port_work_j": 2.079950049541958e-14,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.977967054978882e-14,
+            "phase_reconstructed_inventory_m3": 7.168311083605161e-15,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 3.4135427774348304e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 79.37097990200705,
+            "sa_sampled_low_mmhg": 86.49987519630774,
+            "sa_sampled_high_mmhg": 111.12770439251874,
+            "lv_sampled_range_ml": 80.34226488623842
+          },
+          "sha256": {
+            "case.yaml": "ff09b38ecdec3d89936864de1ac9d097137a55f25ba65b137ed22e084d754cca",
+            "one-d.yaml": "ea93192c776d983624caed0600d700e0cf508599705ce047c5bcf13d2ad3abe4",
+            "zero-d.yaml": "082f988210cefd73bf767de0baece5583f9565290d613f483a55ec049850c474",
+            "steps.csv": "2d746e8cc4df768f7cf33cfbab535d7353009e920af0e437a87e0e03e4a8ba39",
+            "phases.csv": "1dd12d8f3f63422a81592316482c61e23ba663a39b990520dbe38f755b3d80f7",
+            "scales.csv": "31fd13147f08b73c861945862da1e116af379a29fe4f6ffb7f92d2a161737537",
+            "cycles.csv": "18300cd7df378668bdbff596582231456b1a2c41edf6cc2a9954eada4e753c87"
+          }
+        },
+        "traced-m40-h50": {
+          "cycles": 12,
+          "steps": 192000,
+          "channels": 781,
+          "last_periodic": {
+            "worst": 0.0006190395570736292,
+            "channel": "q0_systemic_right"
+          },
+          "counts": {
+            "iterations": 384095,
+            "evaluations": 768342,
+            "jacobians": 13,
+            "backtracks": 0,
+            "reused": 191987,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 7.105427357601002e-15,
+            "1d_step_residual_m3": 1.2024344061601589e-18,
+            "0d_step_residual_m3": 1.1307145383293612e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 4.998961807207041e-18,
+            "port_work_j": 1.651057966018353e-14,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.997923614437383e-14,
+            "phase_reconstructed_inventory_m3": 7.104993676732008e-15,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 3.2695471764015993e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 79.37106214686821,
+            "sa_sampled_low_mmhg": 86.49992278381124,
+            "sa_sampled_high_mmhg": 111.12793484797437,
+            "lv_sampled_range_ml": 80.34229625437455
+          },
+          "sha256": {
+            "case.yaml": "ff09b38ecdec3d89936864de1ac9d097137a55f25ba65b137ed22e084d754cca",
+            "one-d.yaml": "c0a59b7522ea271f1669c08f8a870a911cec3c8ddcc0e844c7a3f99a0e803650",
+            "zero-d.yaml": "082f988210cefd73bf767de0baece5583f9565290d613f483a55ec049850c474",
+            "steps.csv": "4dedb2b2c672cc86e16e06a9087d644cc7c1f1b356c0eb1c21499ea82e8f624e",
+            "phases.csv": "5ddff48d5c4d3c257a9c3c161b4f321f835a8793ee67df0e173cfe921a744622",
+            "scales.csv": "31fd13147f08b73c861945862da1e116af379a29fe4f6ffb7f92d2a161737537",
+            "cycles.csv": "3516ae23f3c9bb5b3570795938a37bfe5d84621e5171ec6c4127130588a5483f"
+          }
+        },
+        "broyden-m80-h50": {
+          "cycles": 12,
+          "steps": 192000,
+          "channels": 1501,
+          "last_periodic": {
+            "worst": 0.000618997543503373,
+            "channel": "q0_systemic_right"
+          },
+          "counts": {
+            "iterations": 384107,
+            "evaluations": 768354,
+            "jacobians": 13,
+            "backtracks": 0,
+            "reused": 191987,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 7.279767066936671e-15,
+            "1d_step_residual_m3": 1.77476273993713e-18,
+            "0d_step_residual_m3": 1.2200425998595752e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 4.994763452008028e-18,
+            "port_work_j": 2.3186381742541784e-14,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.989526903861888e-14,
+            "phase_reconstructed_inventory_m3": 7.251577810452048e-15,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 5.4569682106375694e-12,
+            "resistor_flow_m3_s": 3.5236570605778894e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 79.37101477722834,
+            "sa_sampled_low_mmhg": 86.4998922404866,
+            "sa_sampled_high_mmhg": 111.12785629035952,
+            "lv_sampled_range_ml": 80.34226438957944
+          },
+          "sha256": {
+            "case.yaml": "ff09b38ecdec3d89936864de1ac9d097137a55f25ba65b137ed22e084d754cca",
+            "one-d.yaml": "f1c384200ae102e614d89ffb79b3086246479751f4e254445ed4ecda11a8e8f5",
+            "zero-d.yaml": "082f988210cefd73bf767de0baece5583f9565290d613f483a55ec049850c474",
+            "steps.csv": "28fe9d05b5c0265e39fc9b1253454dae583c2ed6062968fddd8d3118f9255aa1",
+            "phases.csv": "7ef4e93dc640e10b1736ea3d12ff4c7f181b471905695689e5973539f1d19c88",
+            "scales.csv": "8fd8df7e0e8eddf3fa490a6c2f68196f7683197620c17bf6c0f9baab912fcbeb",
+            "cycles.csv": "bc2f0c21f822a5c1263372c9091677dae2e8a8cc36587d7ff2a791bcdcd2a85e"
+          }
+        },
+        "veins-m80-h50": {
+          "cycles": 12,
+          "steps": 192000,
+          "channels": 1501,
+          "last_periodic": {
+            "worst": 0.0006190399271439898,
+            "channel": "q0_systemic_right"
+          },
+          "counts": {
+            "iterations": 384095,
+            "evaluations": 768342,
+            "jacobians": 13,
+            "backtracks": 0,
+            "reused": 191987,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 7.314895217325201e-15,
+            "1d_step_residual_m3": 1.583988007312494e-18,
+            "0d_step_residual_m3": 1.2215803286183113e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 4.9764099685767016e-18,
+            "port_work_j": 3.0085105955958424e-14,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.9528199371766e-14,
+            "phase_reconstructed_inventory_m3": 7.309691046897271e-15,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 3.3881317890172014e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 79.37104752935207,
+            "sa_sampled_low_mmhg": 86.49991389625264,
+            "sa_sampled_high_mmhg": 111.1278864984859,
+            "lv_sampled_range_ml": 80.34229348815522
+          },
+          "sha256": {
+            "case.yaml": "ff09b38ecdec3d89936864de1ac9d097137a55f25ba65b137ed22e084d754cca",
+            "one-d.yaml": "ac9cbffa7e63e89853ba48db6ffdc163f9c501622a61ecbfea9c03e23959006b",
+            "zero-d.yaml": "082f988210cefd73bf767de0baece5583f9565290d613f483a55ec049850c474",
+            "steps.csv": "e73110fbb2b815a2d29b40a8932a8dcca68ddd78587e423fa131e3f7bd12cdec",
+            "phases.csv": "8603b2b194e4922195f0090fbd2871f194ce7179d4651745f9d3f8065ce47d2c",
+            "scales.csv": "8fd8df7e0e8eddf3fa490a6c2f68196f7683197620c17bf6c0f9baab912fcbeb",
+            "cycles.csv": "ce1612ff85ac72c7844417a49e306b4da9599d0847d0603e8603c7e21cd4ec87"
+          }
+        },
+        "traced-m80-h50": {
+          "cycles": 12,
+          "steps": 192000,
+          "channels": 1501,
+          "last_periodic": {
+            "worst": 0.0006190389446758746,
+            "channel": "q0_systemic_right"
+          },
+          "counts": {
+            "iterations": 384090,
+            "evaluations": 768337,
+            "jacobians": 13,
+            "backtracks": 0,
+            "reused": 191987,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 7.455407818879323e-15,
+            "1d_step_residual_m3": 1.7132597934422811e-18,
+            "0d_step_residual_m3": 1.239517249063035e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 4.992153283585117e-18,
+            "port_work_j": 1.8931592946948295e-14,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.984306567193504e-14,
+            "phase_reconstructed_inventory_m3": 7.452805733665357e-15,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 3.2526065174565133e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 79.37106654067053,
+            "sa_sampled_low_mmhg": 86.49992508305407,
+            "sa_sampled_high_mmhg": 111.1279380624728,
+            "lv_sampled_range_ml": 80.34230067913936
+          },
+          "sha256": {
+            "case.yaml": "ff09b38ecdec3d89936864de1ac9d097137a55f25ba65b137ed22e084d754cca",
+            "one-d.yaml": "d628a3b2dc257dd2dc99012ad208e495953711bd6ecf45a5a42f7916fbb1dcc5",
+            "zero-d.yaml": "082f988210cefd73bf767de0baece5583f9565290d613f483a55ec049850c474",
+            "steps.csv": "0c4beda8f32ddd0ee4ff732b6acc644b7b6bb031a51efb4a9d22152fbd47bfe3",
+            "phases.csv": "432c74a5656a7e558fb770be0a094dc99359a462059593b952f19f7dd03f4e59",
+            "scales.csv": "8fd8df7e0e8eddf3fa490a6c2f68196f7683197620c17bf6c0f9baab912fcbeb",
+            "cycles.csv": "1375abb6d12eb0235918c74dda036c45e133aa056b613c041f4a807528d5e166"
+          }
+        }
+      },
+      "temporal": {
+        "m20-h200_to_m20-h100": {
+          "first_beat": 12,
+          "last_beat": 12,
+          "max_scaled": 0.0026169975307362213,
+          "max_scaled_rms": 0.0008724726883820951,
+          "worst": {
+            "channel": "q0_leg_PVout",
+            "beat": 12,
+            "phase_index": 39,
+            "absolute": 5.26614231574743e-07
+          },
+          "max_by_field": {
+            "p0": 0.0003910278857241573,
+            "v0": 2.233522491116723e-05,
+            "q0": 0.0026169975307362213,
+            "motion": 3.8173307960191286e-05,
+            "ppc": 2.6425417934961004e-05,
+            "a1": 5.731708246210378e-05,
+            "q1": 0.0007569594085491624,
+            "p1": 0.0005205236156628861
+          }
+        },
+        "m20-h100_to_m20-h50": {
+          "first_beat": 12,
+          "last_beat": 12,
+          "max_scaled": 0.0013106295459015377,
+          "max_scaled_rms": 0.00043525565010391477,
+          "worst": {
+            "channel": "q0_leg_PVout",
+            "beat": 12,
+            "phase_index": 39,
+            "absolute": 2.6397767401889184e-07
+          },
+          "max_by_field": {
+            "p0": 0.00019566724348474022,
+            "v0": 1.1235752667084442e-05,
+            "q0": 0.0013106295459015377,
+            "motion": 1.9220970765441193e-05,
+            "ppc": 1.3226135191723998e-05,
+            "a1": 2.9331371494077482e-05,
+            "q1": 0.0003784808599713277,
+            "p1": 0.00026660119898822926
+          }
+        }
+      },
+      "spatial": {
+        "m10-h100_to_m20-h100": {
+          "first_beat": 12,
+          "last_beat": 12,
+          "max_scaled": 0.05019857223599253,
+          "max_scaled_rms": 0.018537297077685064,
+          "worst": {
+            "channel": "q1_vena_cava_0",
+            "beat": 12,
+            "phase_index": 5,
+            "absolute": 1.0871383681598711e-05
+          },
+          "max_by_field": {
+            "p0": 0.009926869920743273,
+            "v0": 0.0018696030619709,
+            "q0": 0.048054501148350304,
+            "motion": 0.0026122082718175307,
+            "ppc": 0.002379321985569116,
+            "a1": 0.003193015935243266,
+            "q1": 0.05019857223599253,
+            "p1": 0.024123747290732765
+          }
+        },
+        "m20-h100_to_m40-h100": {
+          "first_beat": 12,
+          "last_beat": 12,
+          "max_scaled": 0.03314626238227046,
+          "max_scaled_rms": 0.009695858074284984,
+          "worst": {
+            "channel": "q1_vena_cava_0",
+            "beat": 12,
+            "phase_index": 38,
+            "absolute": 7.182629263105497e-06
+          },
+          "max_by_field": {
+            "p0": 0.0043363621155302345,
+            "v0": 0.0005458583426171512,
+            "q0": 0.02139936813090288,
+            "motion": 0.0008022526640012882,
+            "ppc": 0.0007090603628437941,
+            "a1": 0.0013529193128774739,
+            "q1": 0.03314626238227046,
+            "p1": 0.010933421673173602
+          }
+        }
+      },
+      "spatial_veins": {
+        "m10-h100_to_m20-h100": {
+          "first_beat": 12,
+          "last_beat": 12,
+          "max_scaled": 0.032476008582617434,
+          "max_scaled_rms": 0.008694289254170033,
+          "worst": {
+            "channel": "q0_leg_Vin",
+            "beat": 12,
+            "phase_index": 7,
+            "absolute": 7.038733266647958e-06
+          },
+          "max_by_field": {
+            "p0": 0.006701772183960886,
+            "v0": 0.0003567956829037235,
+            "q0": 0.032476008582617434,
+            "motion": 0.0008360050512368161,
+            "ppc": 0.000338444372253055,
+            "a1": 0.00242836877995393,
+            "q1": 0.030847215553765524,
+            "p1": 0.01968857806646071
+          }
+        },
+        "m20-h100_to_m40-h100": {
+          "first_beat": 12,
+          "last_beat": 12,
+          "max_scaled": 0.009992093385133278,
+          "max_scaled_rms": 0.0024729384627082953,
+          "worst": {
+            "channel": "q0_leg_Vout",
+            "beat": 12,
+            "phase_index": 11,
+            "absolute": 1.826312990246289e-06
+          },
+          "max_by_field": {
+            "p0": 0.001740326548432159,
+            "v0": 9.200763933975344e-05,
+            "q0": 0.009992093385133278,
+            "motion": 0.00023185500983356018,
+            "ppc": 3.4048602511937975e-05,
+            "a1": 0.0006601052879391658,
+            "q1": 0.00953356726049993,
+            "p1": 0.005612309234679405
+          }
+        }
+      },
+      "fine_broyden": {
+        "m20-h50_to_m40-h50": {
+          "first_beat": 12,
+          "last_beat": 12,
+          "max_scaled": 0.033202041199615034,
+          "max_scaled_rms": 0.009744366028097392,
+          "worst": {
+            "channel": "q1_vena_cava_0",
+            "beat": 12,
+            "phase_index": 38,
+            "absolute": 7.194718822650206e-06
+          },
+          "max_by_field": {
+            "p0": 0.004343312580115341,
+            "v0": 0.0005499223384628055,
+            "q0": 0.021437440310511407,
+            "motion": 0.0008129146659582757,
+            "ppc": 0.0007136289261907569,
+            "a1": 0.0013613646853389864,
+            "q1": 0.033202041199615034,
+            "p1": 0.010999547359531596
+          }
+        },
+        "m40-h50_to_m80-h50": {
+          "first_beat": 12,
+          "last_beat": 12,
+          "max_scaled": 0.017898296674338943,
+          "max_scaled_rms": 0.004631037032567141,
+          "worst": {
+            "channel": "q1_vena_cava_0",
+            "beat": 12,
+            "phase_index": 38,
+            "absolute": 3.879154652806682e-06
+          },
+          "max_by_field": {
+            "p0": 0.0015680580013732763,
+            "v0": 0.0001468276041299481,
+            "q0": 0.008631162853026515,
+            "motion": 0.00022634609316103763,
+            "ppc": 0.00018920758842488894,
+            "a1": 0.0007165509096330853,
+            "q1": 0.017898296674338943,
+            "p1": 0.005433990844734754
+          }
+        }
+      },
+      "fine_veins": {
+        "m20-h50_to_m40-h50": {
+          "first_beat": 12,
+          "last_beat": 12,
+          "max_scaled": 0.010040536192987025,
+          "max_scaled_rms": 0.0024909791840237823,
+          "worst": {
+            "channel": "q0_leg_Vout",
+            "beat": 12,
+            "phase_index": 11,
+            "absolute": 1.8355271295187442e-06
+          },
+          "max_by_field": {
+            "p0": 0.0017489231066626727,
+            "v0": 9.407109830406948e-05,
+            "q0": 0.010040536192987025,
+            "motion": 0.00023306913164684455,
+            "ppc": 3.361914252808518e-05,
+            "a1": 0.0006641642128303112,
+            "q1": 0.009586915198063664,
+            "p1": 0.005647051948837205
+          }
+        },
+        "m40-h50_to_m80-h50": {
+          "first_beat": 12,
+          "last_beat": 12,
+          "max_scaled": 0.0020737645817935847,
+          "max_scaled_rms": 0.0008599618985705894,
+          "worst": {
+            "channel": "q1_aorta_39",
+            "beat": 12,
+            "phase_index": 8,
+            "absolute": 5.141728162770109e-07
+          },
+          "max_by_field": {
+            "p0": 0.0003086494597731264,
+            "v0": 2.3043662422757034e-05,
+            "q0": 0.0017625395897239915,
+            "motion": 2.586974334377422e-05,
+            "ppc": 2.889993200305696e-06,
+            "a1": 0.00012811793268488548,
+            "q1": 0.0020737645817935847,
+            "p1": 0.0009518005127295027
+          }
+        }
+      },
+      "fine_traced": {
+        "m20-h50_to_m40-h50": {
+          "first_beat": 12,
+          "last_beat": 12,
+          "max_scaled": 0.010044528570955155,
+          "max_scaled_rms": 0.0024909941260601925,
+          "worst": {
+            "channel": "q0_leg_Vout",
+            "beat": 12,
+            "phase_index": 11,
+            "absolute": 1.8362556172374605e-06
+          },
+          "max_by_field": {
+            "p0": 0.0017485077021746408,
+            "v0": 3.9361785413616866e-05,
+            "q0": 0.010044528570955155,
+            "motion": 0.0002424002523203147,
+            "ppc": 3.629312803038465e-05,
+            "a1": 0.0006641030392873796,
+            "q1": 0.009590133179677595,
+            "p1": 0.00564652658772324
+          }
+        },
+        "m40-h50_to_m80-h50": {
+          "first_beat": 12,
+          "last_beat": 12,
+          "max_scaled": 0.0017634983487411753,
+          "max_scaled_rms": 0.0004000478412119769,
+          "worst": {
+            "channel": "q0_leg_Vout",
+            "beat": 12,
+            "phase_index": 11,
+            "absolute": 3.226637921239161e-07
+          },
+          "max_by_field": {
+            "p0": 0.0003085432373899276,
+            "v0": 3.5044230410993395e-06,
+            "q0": 0.0017634983487411753,
+            "motion": 2.6565816742709357e-05,
+            "ppc": 3.4952177080382896e-06,
+            "a1": 0.00010649209135170388,
+            "q1": 0.0014762859568684535,
+            "p1": 0.0009518973421423639
+          }
+        }
+      },
+      "interface_comparison": {
+        "first_beat": 1,
+        "last_beat": 12,
+        "max_scaled": 5.023651052394315e-10,
+        "max_scaled_rms": 1.9427696703629468e-10,
+        "worst": {
+          "channel": "q0_leg_Vout",
+          "beat": 1,
+          "phase_index": 6,
+          "absolute": 7.196111382560405e-14
+        },
+        "max_by_field": {
+          "p0": 9.10230937894856e-11,
+          "v0": 2.3762831799551067e-11,
+          "q0": 5.023651052394315e-10,
+          "motion": 2.7424608162585543e-11,
+          "ppc": 6.979550271069002e-11,
+          "a1": 4.7874579530583726e-12,
+          "q1": 4.991672884056075e-11,
+          "p1": 3.4512393072160307e-11
+        },
+        "newton_to_broyden_evaluation_ratio": 9.645290312703334
+      }
+    },
+    "high-resistance": {
+      "runs": {
+        "broyden-m20-h200": {
+          "cycles": 13,
+          "steps": 52000,
+          "channels": 421,
+          "last_periodic": {
+            "worst": 0.0003412060765924236,
+            "channel": "q0_PValve"
+          },
+          "counts": {
+            "iterations": 121227,
+            "evaluations": 225493,
+            "jacobians": 14,
+            "backtracks": 0,
+            "reused": 51986,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 2.5610156356714597e-14,
+            "1d_step_residual_m3": 7.667616862509294e-19,
+            "0d_step_residual_m3": 1.096176439032822e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 1.9999126172776324e-17,
+            "port_work_j": 2.7700866774005295e-13,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.999563086411467e-14,
+            "phase_reconstructed_inventory_m3": 2.5505205586418e-14,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 3.2526065174565133e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 76.52796078032044,
+            "sa_sampled_low_mmhg": 94.78676141490422,
+            "sa_sampled_high_mmhg": 118.42825897156904,
+            "lv_sampled_range_ml": 77.40802205921584
+          },
+          "sha256": {
+            "case.yaml": "98f1867fd6b0caee18747fd3eb6dde3db5d3b5c8596271fa0b4e3b2f0c39accf",
+            "one-d.yaml": "f264dfdb7a6fe1186427a1115f56f7db4d5c16a13185263ab9464cef4ec4c7ec",
+            "zero-d.yaml": "ec7dd2fd0145b30681ece29d350b8bf7a2ff3da0443ad256e277c49b8a5c19f9",
+            "steps.csv": "6e46fe1029797fffc0bce369c0daf44f82c0f17678ac6b2fa0a4cd68675675d9",
+            "phases.csv": "fc9c34c4111c494471820e0dbc6f5871b7e8b3090f97046feccc99aa72c48a44",
+            "scales.csv": "3dbc22a36c8a0862ba5493918d0a236b0030e1d7d38c435becad36310adaba5b",
+            "cycles.csv": "52419b98740bc791ff31dd07e2e2688ac4a60175344fd93ab79d50cb0c3728e4"
+          }
+        },
+        "broyden-m20-h100": {
+          "cycles": 13,
+          "steps": 104000,
+          "channels": 421,
+          "last_periodic": {
+            "worst": 0.0003412204316286536,
+            "channel": "q0_PValve"
+          },
+          "counts": {
+            "iterations": 214315,
+            "evaluations": 422581,
+            "jacobians": 14,
+            "backtracks": 0,
+            "reused": 103986,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 1.9568548170756372e-14,
+            "1d_step_residual_m3": 8.17482747051456e-19,
+            "0d_step_residual_m3": 1.2097044965638875e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 9.999082494452269e-18,
+            "port_work_j": 1.2388969516073656e-13,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.999082494475573e-14,
+            "phase_reconstructed_inventory_m3": 1.9568548170756372e-14,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 3.2695471764015993e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 76.52782463522635,
+            "sa_sampled_low_mmhg": 94.78667759511558,
+            "sa_sampled_high_mmhg": 118.42804600739733,
+            "lv_sampled_range_ml": 77.40790498860741
+          },
+          "sha256": {
+            "case.yaml": "e3dcd158bd1f2bd745a39353edf49209b17f3b520ca451b82e717d84eba41a2c",
+            "one-d.yaml": "f264dfdb7a6fe1186427a1115f56f7db4d5c16a13185263ab9464cef4ec4c7ec",
+            "zero-d.yaml": "ec7dd2fd0145b30681ece29d350b8bf7a2ff3da0443ad256e277c49b8a5c19f9",
+            "steps.csv": "0f138c5615198cbf9cd13bde87218a09306ac057ac7981829f40706a4cb3d4f0",
+            "phases.csv": "894426854762a0968bbc89c2fab76b46b367ac78b563fed695a892eb17078cb7",
+            "scales.csv": "3dbc22a36c8a0862ba5493918d0a236b0030e1d7d38c435becad36310adaba5b",
+            "cycles.csv": "b4926f28c9317112350b00cf87b1e759e437a392fc38a291078ea309005864d7"
+          }
+        },
+        "broyden-m20-h50": {
+          "cycles": 13,
+          "steps": 208000,
+          "channels": 421,
+          "last_periodic": {
+            "worst": 0.00034120474703731705,
+            "channel": "q0_PValve"
+          },
+          "counts": {
+            "iterations": 416106,
+            "evaluations": 832372,
+            "jacobians": 14,
+            "backtracks": 0,
+            "reused": 207986,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 7.634518017773928e-15,
+            "1d_step_residual_m3": 8.52242117161853e-19,
+            "0d_step_residual_m3": 1.1700002407516484e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 4.9985990885084366e-18,
+            "port_work_j": 2.005005590808434e-14,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.997198177040173e-14,
+            "phase_reconstructed_inventory_m3": 7.632783294297951e-15,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 3.2526065174565133e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 76.52775497230873,
+            "sa_sampled_low_mmhg": 94.78663473751458,
+            "sa_sampled_high_mmhg": 118.42793474948996,
+            "lv_sampled_range_ml": 77.40784507831935
+          },
+          "sha256": {
+            "case.yaml": "d22921f584999a657e574d2489b710892d2c6d8d4f989bdb73af49ef688198f2",
+            "one-d.yaml": "f264dfdb7a6fe1186427a1115f56f7db4d5c16a13185263ab9464cef4ec4c7ec",
+            "zero-d.yaml": "ec7dd2fd0145b30681ece29d350b8bf7a2ff3da0443ad256e277c49b8a5c19f9",
+            "steps.csv": "f4fde2d3f4f6e8221ebaef409d5d2f11d03a1690c3abe97408f1c1f8fdbde4a9",
+            "phases.csv": "cc2ccdd6d4192644ca8e1cf51a60f98ba8f278f85b376af5c0b1fcb984f617db",
+            "scales.csv": "3dbc22a36c8a0862ba5493918d0a236b0030e1d7d38c435becad36310adaba5b",
+            "cycles.csv": "6d3bf87eebb8aefc03b832cbe41e483ce847b2adf29c0f45679bbf04f6ba81ca"
+          }
+        },
+        "broyden-m10-h100": {
+          "cycles": 13,
+          "steps": 104000,
+          "channels": 241,
+          "last_periodic": {
+            "worst": 0.0003404785023038965,
+            "channel": "q0_PValve"
+          },
+          "counts": {
+            "iterations": 214312,
+            "evaluations": 422578,
+            "jacobians": 14,
+            "backtracks": 0,
+            "reused": 103986,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 2.0823620605625592e-14,
+            "1d_step_residual_m3": 6.20575710955658e-19,
+            "0d_step_residual_m3": 1.3912681594774394e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 9.998377736570374e-18,
+            "port_work_j": 1.3038590931761795e-13,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.998377736593676e-14,
+            "phase_reconstructed_inventory_m3": 2.0823620605625592e-14,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 3.5236570605778894e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 76.52382947813906,
+            "sa_sampled_low_mmhg": 94.78404481188507,
+            "sa_sampled_high_mmhg": 118.42127580535227,
+            "lv_sampled_range_ml": 77.40466747662342
+          },
+          "sha256": {
+            "case.yaml": "e3dcd158bd1f2bd745a39353edf49209b17f3b520ca451b82e717d84eba41a2c",
+            "one-d.yaml": "1f8abeb801040c24f810b497ac1988a60b8d7c074de4d84551a2657f9257379f",
+            "zero-d.yaml": "ec7dd2fd0145b30681ece29d350b8bf7a2ff3da0443ad256e277c49b8a5c19f9",
+            "steps.csv": "561e913fd630071a005e7a71773740b33ae1a3800b16da7acc436a39b5f3cdf3",
+            "phases.csv": "10045f041b8f950eeef250aac9d744d3dc51d65cb5338c8d7c20de445f7f108f",
+            "scales.csv": "38cbff213b7aea1e165b7d9f4aad179d0cd7a8c8e120bd3d931e088d8fb36636",
+            "cycles.csv": "97b3f488abb1a99401f8c8274a857624716f34093c10df451544cd230abaa869"
+          }
+        },
+        "broyden-m40-h100": {
+          "cycles": 13,
+          "steps": 104000,
+          "channels": 781,
+          "last_periodic": {
+            "worst": 0.0003413121086762478,
+            "channel": "q0_PValve"
+          },
+          "counts": {
+            "iterations": 214228,
+            "evaluations": 422494,
+            "jacobians": 14,
+            "backtracks": 0,
+            "reused": 103986,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 1.96787031114809e-14,
+            "1d_step_residual_m3": 1.153516599094998e-18,
+            "0d_step_residual_m3": 1.1919548549797246e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 9.999966750527088e-18,
+            "port_work_j": 1.3416904306312594e-13,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.99996675052819e-14,
+            "phase_reconstructed_inventory_m3": 1.9679570473218888e-14,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 3.5236570605778894e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 76.52898508886291,
+            "sa_sampled_low_mmhg": 94.78742271371353,
+            "sa_sampled_high_mmhg": 118.42976818690524,
+            "lv_sampled_range_ml": 77.40887522871786
+          },
+          "sha256": {
+            "case.yaml": "e3dcd158bd1f2bd745a39353edf49209b17f3b520ca451b82e717d84eba41a2c",
+            "one-d.yaml": "518bf8c53039ace620002565ceba1ce11c937f5595974bd6cdd03b3ceed5ed73",
+            "zero-d.yaml": "ec7dd2fd0145b30681ece29d350b8bf7a2ff3da0443ad256e277c49b8a5c19f9",
+            "steps.csv": "73a81bea9467ee6339e8342e2f272b70ffe479740aecccb41af67175d69e2481",
+            "phases.csv": "7757732309e74058552afa47c86d3f9ea7d092372031b1d6895a485ee7278dc2",
+            "scales.csv": "31fd13147f08b73c861945862da1e116af379a29fe4f6ffb7f92d2a161737537",
+            "cycles.csv": "30feb86bcf23e22294ac4bf07a6da10794e99ebb1744010f6387c0d9a7297812"
+          }
+        },
+        "newton-m20-h200": {
+          "cycles": 13,
+          "steps": 52000,
+          "channels": 421,
+          "last_periodic": {
+            "worst": 0.00034120607882529236,
+            "channel": "q0_PValve"
+          },
+          "counts": {
+            "iterations": 104001,
+            "evaluations": 2184020,
+            "jacobians": 104001,
+            "backtracks": 0,
+            "reused": 0,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 1.0798653637955624e-16,
+            "1d_step_residual_m3": 7.703855645145242e-19,
+            "0d_step_residual_m3": 1.2408602543356972e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 8.07328277851755e-22,
+            "port_work_j": 1.1817803680091998e-17,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 4.036641389268183e-18,
+            "phase_reconstructed_inventory_m3": 1.0798653637955624e-16,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 3.2526065174565133e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 76.52796078109355,
+            "sa_sampled_low_mmhg": 94.78676141555798,
+            "sa_sampled_high_mmhg": 118.42825897253874,
+            "lv_sampled_range_ml": 77.40802206039086
+          },
+          "sha256": {
+            "case.yaml": "7600c04051f83e58690b2f83c87121703e42646ba321c07570cd6a49f69b131b",
+            "one-d.yaml": "f264dfdb7a6fe1186427a1115f56f7db4d5c16a13185263ab9464cef4ec4c7ec",
+            "zero-d.yaml": "ec7dd2fd0145b30681ece29d350b8bf7a2ff3da0443ad256e277c49b8a5c19f9",
+            "steps.csv": "1b7fb97203f25c6f4a63f72c0c1c0d66fa2ecc66a679aeaf22dcc00a17b00e54",
+            "phases.csv": "a377273da3f64751162531248f1c2a10d6474d8ce940aba71a7b5bb95f9a386a",
+            "scales.csv": "3dbc22a36c8a0862ba5493918d0a236b0030e1d7d38c435becad36310adaba5b",
+            "cycles.csv": "b6f6622c62de01b24069ed47f09943fefb46d205f11cc83e5c661c25358b0419"
+          }
+        },
+        "veins-m10-h100": {
+          "cycles": 13,
+          "steps": 104000,
+          "channels": 241,
+          "last_periodic": {
+            "worst": 0.0003414541223118257,
+            "channel": "q0_PValve"
+          },
+          "counts": {
+            "iterations": 214385,
+            "evaluations": 422651,
+            "jacobians": 14,
+            "backtracks": 0,
+            "reused": 103986,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 1.8617919705921082e-14,
+            "1d_step_residual_m3": 6.40412122430139e-19,
+            "0d_step_residual_m3": 1.2087722640135402e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 9.999859217047456e-18,
+            "port_work_j": 1.0919254866612049e-13,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.999859217070761e-14,
+            "phase_reconstructed_inventory_m3": 1.8617486025052088e-14,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 3.2949581648192283e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 76.52808068485125,
+            "sa_sampled_low_mmhg": 94.78678299120679,
+            "sa_sampled_high_mmhg": 118.42513590790242,
+            "lv_sampled_range_ml": 77.40867966955201
+          },
+          "sha256": {
+            "case.yaml": "e3dcd158bd1f2bd745a39353edf49209b17f3b520ca451b82e717d84eba41a2c",
+            "one-d.yaml": "b3510663f3bcb9476c0771830a8f7c71be4824e14776caceef09aab7bb228d13",
+            "zero-d.yaml": "ec7dd2fd0145b30681ece29d350b8bf7a2ff3da0443ad256e277c49b8a5c19f9",
+            "steps.csv": "5757a309a5719217dbc6bc2dfd36bc01a0cf43b7f6f37e674b501c19905a45f6",
+            "phases.csv": "cf5c4819886a82d98ef8e6c67a37649da11841ef3ea2163579f342f8251833dd",
+            "scales.csv": "38cbff213b7aea1e165b7d9f4aad179d0cd7a8c8e120bd3d931e088d8fb36636",
+            "cycles.csv": "23bba5122a100ff18271499006c67fe01bed5e8224acbafd6c3565d15226c997"
+          }
+        },
+        "veins-m20-h100": {
+          "cycles": 13,
+          "steps": 104000,
+          "channels": 421,
+          "last_periodic": {
+            "worst": 0.0003413489003704985,
+            "channel": "q0_PValve"
+          },
+          "counts": {
+            "iterations": 214431,
+            "evaluations": 422697,
+            "jacobians": 14,
+            "backtracks": 0,
+            "reused": 103986,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 1.8376793142760306e-14,
+            "1d_step_residual_m3": 8.535577479261186e-19,
+            "0d_step_residual_m3": 1.2118030537779345e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 9.999923737135235e-18,
+            "port_work_j": 1.3607244129208718e-13,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.999923737114133e-14,
+            "phase_reconstructed_inventory_m3": 1.83698542488564e-14,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 3.2526065174565133e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 76.52899505227766,
+            "sa_sampled_low_mmhg": 94.7874157322537,
+            "sa_sampled_high_mmhg": 118.42910145665174,
+            "lv_sampled_range_ml": 77.40901828796146
+          },
+          "sha256": {
+            "case.yaml": "e3dcd158bd1f2bd745a39353edf49209b17f3b520ca451b82e717d84eba41a2c",
+            "one-d.yaml": "7037c3f392d46a1b4f817e3b4717d6a059923a018100a1b7008b64a86c9c15ff",
+            "zero-d.yaml": "ec7dd2fd0145b30681ece29d350b8bf7a2ff3da0443ad256e277c49b8a5c19f9",
+            "steps.csv": "4785aa45799652ca2d56e473350d8d6346f1bda59e0ee40f7037b262bebc59f2",
+            "phases.csv": "a935c88610768af354eb3f3b191ea876e2e27af140cbdfb61b05192b8b8c8a73",
+            "scales.csv": "3dbc22a36c8a0862ba5493918d0a236b0030e1d7d38c435becad36310adaba5b",
+            "cycles.csv": "39a42cfb445a39840f37e55b7d5d964f0ec75d09d54cfd75b046d19d45347a88"
+          }
+        },
+        "veins-m40-h100": {
+          "cycles": 13,
+          "steps": 104000,
+          "channels": 781,
+          "last_periodic": {
+            "worst": 0.0003413333125814093,
+            "channel": "q0_PValve"
+          },
+          "counts": {
+            "iterations": 214281,
+            "evaluations": 422547,
+            "jacobians": 14,
+            "backtracks": 0,
+            "reused": 103986,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 1.9356911906687202e-14,
+            "1d_step_residual_m3": 1.2797939914073431e-18,
+            "0d_step_residual_m3": 1.1312439339213951e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 9.999793042598452e-18,
+            "port_work_j": 1.3028965926975555e-13,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.999793042621757e-14,
+            "phase_reconstructed_inventory_m3": 1.9357345587556196e-14,
+            "wall_pressure_pa": 2.1827872842550278e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 3.5236570605778894e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 76.52919963227784,
+            "sa_sampled_low_mmhg": 94.78756085004026,
+            "sa_sampled_high_mmhg": 118.42996474170491,
+            "lv_sampled_range_ml": 77.40907753628676
+          },
+          "sha256": {
+            "case.yaml": "e3dcd158bd1f2bd745a39353edf49209b17f3b520ca451b82e717d84eba41a2c",
+            "one-d.yaml": "ea93192c776d983624caed0600d700e0cf508599705ce047c5bcf13d2ad3abe4",
+            "zero-d.yaml": "ec7dd2fd0145b30681ece29d350b8bf7a2ff3da0443ad256e277c49b8a5c19f9",
+            "steps.csv": "3849c966ddbd3aeff5fac42c4a77d5d3ab21acc68c3f8860e296ce286ab9b47f",
+            "phases.csv": "dd603cbad554bceefeba8aa88ad33deb3852982aa14d65ca983b2bd156380308",
+            "scales.csv": "31fd13147f08b73c861945862da1e116af379a29fe4f6ffb7f92d2a161737537",
+            "cycles.csv": "0b8e0c6afb9955c11f11e86eee32be8b58309c755f917535e8afbe2ce95685b4"
+          }
+        }
+      },
+      "temporal": {
+        "m20-h200_to_m20-h100": {
+          "first_beat": 13,
+          "last_beat": 13,
+          "max_scaled": 0.002730406823716812,
+          "max_scaled_rms": 0.0009226201859809524,
+          "worst": {
+            "channel": "q0_leg_PVout",
+            "beat": 13,
+            "phase_index": 39,
+            "absolute": 5.266054323943374e-07
+          },
+          "max_by_field": {
+            "p0": 0.0003851149061342118,
+            "v0": 2.1853192276407777e-05,
+            "q0": 0.002730406823716812,
+            "motion": 3.08162416102922e-05,
+            "ppc": 2.1638474729746004e-05,
+            "a1": 5.697403816231217e-05,
+            "q1": 0.0008152092790820599,
+            "p1": 0.0005402667296913956
+          }
+        },
+        "m20-h100_to_m20-h50": {
+          "first_beat": 13,
+          "last_beat": 13,
+          "max_scaled": 0.0013675755247678882,
+          "max_scaled_rms": 0.0004607937780435213,
+          "worst": {
+            "channel": "q0_leg_PVout",
+            "beat": 13,
+            "phase_index": 39,
+            "absolute": 2.640103760708008e-07
+          },
+          "max_by_field": {
+            "p0": 0.00019270416803606524,
+            "v0": 1.09569722615036e-05,
+            "q0": 0.0013675755247678882,
+            "motion": 1.561448503902092e-05,
+            "ppc": 1.0833961134326664e-05,
+            "a1": 2.900526812229609e-05,
+            "q1": 0.00041160236352972494,
+            "p1": 0.0002800297161732099
+          }
+        }
+      },
+      "spatial": {
+        "m10-h100_to_m20-h100": {
+          "first_beat": 13,
+          "last_beat": 13,
+          "max_scaled": 0.048852040616846726,
+          "max_scaled_rms": 0.019134280314451056,
+          "worst": {
+            "channel": "q1_vena_cava_0",
+            "beat": 13,
+            "phase_index": 39,
+            "absolute": 1.0064432956161297e-05
+          },
+          "max_by_field": {
+            "p0": 0.00926924834688806,
+            "v0": 0.001951538151595444,
+            "q0": 0.04548580051475904,
+            "motion": 0.0023675005321192677,
+            "ppc": 0.0020798830969615545,
+            "a1": 0.0030777504267106167,
+            "q1": 0.048852040616846726,
+            "p1": 0.02641347714835868
+          }
+        },
+        "m20-h100_to_m40-h100": {
+          "first_beat": 13,
+          "last_beat": 13,
+          "max_scaled": 0.033447404967625265,
+          "max_scaled_rms": 0.010305424506498871,
+          "worst": {
+            "channel": "q1_vena_cava_0",
+            "beat": 13,
+            "phase_index": 38,
+            "absolute": 6.889346311408683e-06
+          },
+          "max_by_field": {
+            "p0": 0.004769689754214407,
+            "v0": 0.0006012254566841963,
+            "q0": 0.023356134099349377,
+            "motion": 0.0007957442688255932,
+            "ppc": 0.0006653055278479925,
+            "a1": 0.0013744677606322463,
+            "q1": 0.033447404967625265,
+            "p1": 0.011050036472783426
+          }
+        }
+      },
+      "spatial_veins": {
+        "m10-h100_to_m20-h100": {
+          "first_beat": 13,
+          "last_beat": 13,
+          "max_scaled": 0.03249218249333532,
+          "max_scaled_rms": 0.008917995351394007,
+          "worst": {
+            "channel": "q1_vena_cava_0",
+            "beat": 13,
+            "phase_index": 7,
+            "absolute": 6.693026309443446e-06
+          },
+          "max_by_field": {
+            "p0": 0.006246533955354578,
+            "v0": 0.00038362484086063714,
+            "q0": 0.030455584096411623,
+            "motion": 0.0005620879239680074,
+            "ppc": 0.0004101231520604598,
+            "a1": 0.002096032817789324,
+            "q1": 0.03249218249333532,
+            "p1": 0.015614783625410935
+          }
+        },
+        "m20-h100_to_m40-h100": {
+          "first_beat": 13,
+          "last_beat": 13,
+          "max_scaled": 0.014311129787274468,
+          "max_scaled_rms": 0.0031186397742391705,
+          "worst": {
+            "channel": "q0_leg_Vin",
+            "beat": 13,
+            "phase_index": 7,
+            "absolute": 2.947807347248243e-06
+          },
+          "max_by_field": {
+            "p0": 0.002916457994565249,
+            "v0": 0.00010433485583788748,
+            "q0": 0.014311129787274468,
+            "motion": 0.00027088080950448084,
+            "ppc": 2.4708093927988672e-05,
+            "a1": 0.000621123641553866,
+            "q1": 0.013366371936103433,
+            "p1": 0.004343911930370075
+          }
+        }
+      },
+      "interface_comparison": {
+        "first_beat": 1,
+        "last_beat": 13,
+        "max_scaled": 4.797936344695379e-10,
+        "max_scaled_rms": 1.7083543505551861e-10,
+        "worst": {
+          "channel": "q0_leg_Vout",
+          "beat": 1,
+          "phase_index": 40,
+          "absolute": 6.819184431537673e-14
+        },
+        "max_by_field": {
+          "p0": 8.936388297358167e-11,
+          "v0": 1.9878050713742717e-11,
+          "q0": 4.797936344695379e-10,
+          "motion": 2.0489740748238554e-11,
+          "ppc": 5.218425691566608e-11,
+          "a1": 3.951393612662684e-12,
+          "q1": 5.812721662085232e-11,
+          "p1": 3.6171474889576954e-11
+        },
+        "newton_to_broyden_evaluation_ratio": 9.685533475540261
+      }
+    },
+    "stiff-artery": {
+      "runs": {
+        "broyden-m20-h200": {
+          "cycles": 12,
+          "steps": 48000,
+          "channels": 421,
+          "last_periodic": {
+            "worst": 0.0006420239157989386,
+            "channel": "motion_1"
+          },
+          "counts": {
+            "iterations": 112380,
+            "evaluations": 208627,
+            "jacobians": 13,
+            "backtracks": 0,
+            "reused": 47987,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 3.031689482790867e-14,
+            "1d_step_residual_m3": 7.88094674248672e-19,
+            "0d_step_residual_m3": 1.1467370267945133e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 1.9997223657367453e-17,
+            "port_work_j": 2.6570314958646035e-13,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.998611828707029e-14,
+            "phase_reconstructed_inventory_m3": 3.0292608699244994e-14,
+            "wall_pressure_pa": 2.7284841053187847e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 3.3881317890172014e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 79.4015095729827,
+            "sa_sampled_low_mmhg": 86.33844794075658,
+            "sa_sampled_high_mmhg": 111.31321342496976,
+            "lv_sampled_range_ml": 80.37353716353982
+          },
+          "sha256": {
+            "case.yaml": "3af13a89e5d7b05ab1e37d54be702f540faa8d7c25b4fc4f5b6d477b9035c5ab",
+            "one-d.yaml": "98aff6a4e1c4af2f8ee71dd145a30b1ac98fd2e34676ffb792ef3cc5bff9d4d4",
+            "zero-d.yaml": "b79eff7b8cc3f8656f57866768d98e6c6984f2e198e5144c9cbb7cf22b259a2b",
+            "steps.csv": "a318994bb61d36891a9ef5b520f6200e414f1d5fd83608ae8c71e1954011c545",
+            "phases.csv": "4b57f509c4b650575af5c3d2c05ba1bf24c21c679933a1c6646f6dc6eb45a55c",
+            "scales.csv": "3dbc22a36c8a0862ba5493918d0a236b0030e1d7d38c435becad36310adaba5b",
+            "cycles.csv": "7bf52faaecdc6bdf8434de4a8c4e66ff78433f5316b5fea822308c14a3a68e61"
+          }
+        },
+        "broyden-m20-h100": {
+          "cycles": 12,
+          "steps": 96000,
+          "channels": 421,
+          "last_periodic": {
+            "worst": 0.0006419552192525369,
+            "channel": "motion_1"
+          },
+          "counts": {
+            "iterations": 198212,
+            "evaluations": 390459,
+            "jacobians": 13,
+            "backtracks": 0,
+            "reused": 95987,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 1.7819079545233762e-14,
+            "1d_step_residual_m3": 7.715146660506591e-19,
+            "0d_step_residual_m3": 1.2118626107820383e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 9.999647458810643e-18,
+            "port_work_j": 1.1962574485678557e-13,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.999647458811745e-14,
+            "phase_reconstructed_inventory_m3": 1.780737016177092e-14,
+            "wall_pressure_pa": 2.7284841053187847e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 3.254988797620666e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 79.4013678878478,
+            "sa_sampled_low_mmhg": 86.33837322572414,
+            "sa_sampled_high_mmhg": 111.31304667137643,
+            "lv_sampled_range_ml": 80.3734163283613
+          },
+          "sha256": {
+            "case.yaml": "6926f3c907801e235cda611f8eb82c28dde7833420f1054a3c55e30f1a9a8055",
+            "one-d.yaml": "98aff6a4e1c4af2f8ee71dd145a30b1ac98fd2e34676ffb792ef3cc5bff9d4d4",
+            "zero-d.yaml": "b79eff7b8cc3f8656f57866768d98e6c6984f2e198e5144c9cbb7cf22b259a2b",
+            "steps.csv": "803dd2498f68a4a8cf4a6a5da0c35ae134d1cfdd1067610e59d199d3b6d526c7",
+            "phases.csv": "70c2ef5f9056264681f4f6e8ff7739a471fa3830b5daac4cddfc144628226972",
+            "scales.csv": "3dbc22a36c8a0862ba5493918d0a236b0030e1d7d38c435becad36310adaba5b",
+            "cycles.csv": "e05cfc240ebcbebfcc7532ce5fa36a28e995a13effa40edb2c191385827ae41a"
+          }
+        },
+        "broyden-m20-h50": {
+          "cycles": 12,
+          "steps": 192000,
+          "channels": 421,
+          "last_periodic": {
+            "worst": 0.0006419810763180281,
+            "channel": "motion_1"
+          },
+          "counts": {
+            "iterations": 384140,
+            "evaluations": 768387,
+            "jacobians": 13,
+            "backtracks": 0,
+            "reused": 191987,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 6.9284855630513675e-15,
+            "1d_step_residual_m3": 8.735573207764257e-19,
+            "0d_step_residual_m3": 1.280743594750554e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 4.991242557730696e-18,
+            "port_work_j": 1.4048881686896247e-14,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.982485115484657e-14,
+            "phase_reconstructed_inventory_m3": 6.922414030885449e-15,
+            "wall_pressure_pa": 2.7284841053187847e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 3.3881317890172014e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 79.40129575396695,
+            "sa_sampled_low_mmhg": 86.338335110161,
+            "sa_sampled_high_mmhg": 111.31295937782102,
+            "lv_sampled_range_ml": 80.37335537100452
+          },
+          "sha256": {
+            "case.yaml": "2ba7094e6a9c385c7133c48109b45dcaf7519602f60d0ffb4035e09adeeadd45",
+            "one-d.yaml": "98aff6a4e1c4af2f8ee71dd145a30b1ac98fd2e34676ffb792ef3cc5bff9d4d4",
+            "zero-d.yaml": "b79eff7b8cc3f8656f57866768d98e6c6984f2e198e5144c9cbb7cf22b259a2b",
+            "steps.csv": "3ffc2edb7557850eec8f6cbdf3f2a37f15b931ffa0623c9e90a3a575b074193b",
+            "phases.csv": "61fab6a1c7a32690627c20578377ba665d276a2e1c6bfc72061df238c3eb3651",
+            "scales.csv": "3dbc22a36c8a0862ba5493918d0a236b0030e1d7d38c435becad36310adaba5b",
+            "cycles.csv": "159447676d356197547b18a1ce45ea46bf3beef8611f2ec9d9f2fb7d6d7de133"
+          }
+        },
+        "broyden-m10-h100": {
+          "cycles": 12,
+          "steps": 96000,
+          "channels": 241,
+          "last_periodic": {
+            "worst": 0.0006399582207868229,
+            "channel": "motion_1"
+          },
+          "counts": {
+            "iterations": 198238,
+            "evaluations": 390485,
+            "jacobians": 13,
+            "backtracks": 0,
+            "reused": 95987,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 1.8432304293991564e-14,
+            "1d_step_residual_m3": 5.89137057414355e-19,
+            "0d_step_residual_m3": 1.1022314011167102e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 9.999703707092296e-18,
+            "port_work_j": 1.1238113304529174e-13,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.999703707115601e-14,
+            "phase_reconstructed_inventory_m3": 1.8432304293991564e-14,
+            "wall_pressure_pa": 2.7284841053187847e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 3.3203691532368573e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 79.39664541618417,
+            "sa_sampled_low_mmhg": 86.3357687623779,
+            "sa_sampled_high_mmhg": 111.30754540327507,
+            "lv_sampled_range_ml": 80.3694279076374
+          },
+          "sha256": {
+            "case.yaml": "6926f3c907801e235cda611f8eb82c28dde7833420f1054a3c55e30f1a9a8055",
+            "one-d.yaml": "8195042e5b96291ddff7fce332992743fef6474ee24c6b91c8a01ceb9c3c43c2",
+            "zero-d.yaml": "b79eff7b8cc3f8656f57866768d98e6c6984f2e198e5144c9cbb7cf22b259a2b",
+            "steps.csv": "5c6a76738c3b273cde631650d7cedd61cad75cebd83ab66ea91f3973be3e8cfa",
+            "phases.csv": "0b735984fa153947aea7092090eaecd75f25399905faaec11a0be85a9b736142",
+            "scales.csv": "38cbff213b7aea1e165b7d9f4aad179d0cd7a8c8e120bd3d931e088d8fb36636",
+            "cycles.csv": "cc0ffbdc2e67ffe91fe21a5907a4e0f94269a0f48ab56d0eef154917ef27297a"
+          }
+        },
+        "broyden-m40-h100": {
+          "cycles": 12,
+          "steps": 96000,
+          "channels": 781,
+          "last_periodic": {
+            "worst": 0.0006424387652547718,
+            "channel": "motion_1"
+          },
+          "counts": {
+            "iterations": 198139,
+            "evaluations": 390386,
+            "jacobians": 13,
+            "backtracks": 0,
+            "reused": 95987,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 1.7685505837583548e-14,
+            "1d_step_residual_m3": 1.1063113660905515e-18,
+            "0d_step_residual_m3": 1.1629030310959434e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 9.996831736005512e-18,
+            "port_work_j": 1.1581190108474193e-13,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.996831736006613e-14,
+            "phase_reconstructed_inventory_m3": 1.7676832220203664e-14,
+            "wall_pressure_pa": 2.7284841053187847e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 3.2526065174565133e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 79.40254170331487,
+            "sa_sampled_low_mmhg": 86.33902054112238,
+            "sa_sampled_high_mmhg": 111.31439484645162,
+            "lv_sampled_range_ml": 80.3744133021184
+          },
+          "sha256": {
+            "case.yaml": "6926f3c907801e235cda611f8eb82c28dde7833420f1054a3c55e30f1a9a8055",
+            "one-d.yaml": "719a8c1095e79da8438f147d26f030c4a4ab28dfb813dc76addd25797f62fc50",
+            "zero-d.yaml": "b79eff7b8cc3f8656f57866768d98e6c6984f2e198e5144c9cbb7cf22b259a2b",
+            "steps.csv": "9ac75cef2610341ba7d51c7995e81d2fb18edb8ce79c85b470ecd5a85de5052c",
+            "phases.csv": "9f7c456893ba2889ba34434502bc913f99aa5e5c5fc7e6a382a52c57b594255c",
+            "scales.csv": "31fd13147f08b73c861945862da1e116af379a29fe4f6ffb7f92d2a161737537",
+            "cycles.csv": "024919fd3338e43d4b67b95e4b8373e1c2a0e58b5ad8c04169a658ac0e412d27"
+          }
+        },
+        "newton-m20-h200": {
+          "cycles": 12,
+          "steps": 48000,
+          "channels": 421,
+          "last_periodic": {
+            "worst": 0.0006420239168298155,
+            "channel": "motion_1"
+          },
+          "counts": {
+            "iterations": 96001,
+            "evaluations": 2016020,
+            "jacobians": 96001,
+            "backtracks": 0,
+            "reused": 0,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 9.8879238130678e-17,
+            "1d_step_residual_m3": 7.081013459311189e-19,
+            "0d_step_residual_m3": 1.098389974352014e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 7.618333441613385e-22,
+            "port_work_j": 9.974659986866641e-18,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 3.8091667207986536e-18,
+            "phase_reconstructed_inventory_m3": 9.84455572616838e-17,
+            "wall_pressure_pa": 2.7284841053187847e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 3.5236570605778894e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 79.40150957447068,
+            "sa_sampled_low_mmhg": 86.33844794144224,
+            "sa_sampled_high_mmhg": 111.3132134261824,
+            "lv_sampled_range_ml": 80.37353716513927
+          },
+          "sha256": {
+            "case.yaml": "6b728f495f80a84ed9bb91d2240de2d263aaccf33954d9ee827d9ed2f5e48e7a",
+            "one-d.yaml": "98aff6a4e1c4af2f8ee71dd145a30b1ac98fd2e34676ffb792ef3cc5bff9d4d4",
+            "zero-d.yaml": "b79eff7b8cc3f8656f57866768d98e6c6984f2e198e5144c9cbb7cf22b259a2b",
+            "steps.csv": "f082251d6588e93c26bbf55c0240ce7b39b0aa01db0f7686062b2e8c625d56fc",
+            "phases.csv": "c3686ee1f856ac513aea591c70430c4c340ec9da6091036eb63e03b1bd0b4972",
+            "scales.csv": "3dbc22a36c8a0862ba5493918d0a236b0030e1d7d38c435becad36310adaba5b",
+            "cycles.csv": "6073a27b22530654aaaaad5927e97fbe0a56c5ef258e93df89fb2c5bced6c54e"
+          }
+        },
+        "veins-m10-h100": {
+          "cycles": 12,
+          "steps": 96000,
+          "channels": 241,
+          "last_periodic": {
+            "worst": 0.0007499711492031764,
+            "channel": "q1_vena_cava_7"
+          },
+          "counts": {
+            "iterations": 198113,
+            "evaluations": 390360,
+            "jacobians": 13,
+            "backtracks": 0,
+            "reused": 95987,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 1.6313339568085894e-14,
+            "1d_step_residual_m3": 5.947015013949992e-19,
+            "0d_step_residual_m3": 1.110463502572838e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 9.999316586565621e-18,
+            "port_work_j": 1.169469252340627e-13,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.999316586566723e-14,
+            "phase_reconstructed_inventory_m3": 1.6313339568085894e-14,
+            "wall_pressure_pa": 2.7284841053187847e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 3.7947076036992655e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 79.4016479963731,
+            "sa_sampled_low_mmhg": 86.33854944645651,
+            "sa_sampled_high_mmhg": 111.3117157148707,
+            "lv_sampled_range_ml": 80.374181867538
+          },
+          "sha256": {
+            "case.yaml": "6926f3c907801e235cda611f8eb82c28dde7833420f1054a3c55e30f1a9a8055",
+            "one-d.yaml": "9f9c42e787a56a32990110300ea224c774c291b80b475e65d4f8a61da8f355e9",
+            "zero-d.yaml": "b79eff7b8cc3f8656f57866768d98e6c6984f2e198e5144c9cbb7cf22b259a2b",
+            "steps.csv": "a26d2c863b245a6d2298b1a4ecfa7464d79e7512ce8e4d3590909245e2dd7862",
+            "phases.csv": "854123fad58444d1b8f5800ab62117002f1d2f9fddba1156c043c24bdbdf4c47",
+            "scales.csv": "38cbff213b7aea1e165b7d9f4aad179d0cd7a8c8e120bd3d931e088d8fb36636",
+            "cycles.csv": "1e486d9598738b59b8f627302af90d3b5f2c57320d5cbb5f8da25a1a4ee52985"
+          }
+        },
+        "veins-m20-h100": {
+          "cycles": 12,
+          "steps": 96000,
+          "channels": 421,
+          "last_periodic": {
+            "worst": 0.000642574292178131,
+            "channel": "motion_1"
+          },
+          "counts": {
+            "iterations": 198019,
+            "evaluations": 390266,
+            "jacobians": 13,
+            "backtracks": 0,
+            "reused": 95987,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 1.732121390762842e-14,
+            "1d_step_residual_m3": 8.200825757167101e-19,
+            "0d_step_residual_m3": 1.1297260574973603e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 9.999434873393217e-18,
+            "port_work_j": 1.158783897829696e-13,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.999434873416521e-14,
+            "phase_reconstructed_inventory_m3": 1.729042256592983e-14,
+            "wall_pressure_pa": 2.7284841053187847e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 3.5236570605778894e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 79.40251735809844,
+            "sa_sampled_low_mmhg": 86.33901767535937,
+            "sa_sampled_high_mmhg": 111.31401273023376,
+            "lv_sampled_range_ml": 80.37450506626881
+          },
+          "sha256": {
+            "case.yaml": "6926f3c907801e235cda611f8eb82c28dde7833420f1054a3c55e30f1a9a8055",
+            "one-d.yaml": "66646c2c03a2cd6e86eed662dfa8fa02e3e7a71dc156c2e7f7ef1e707b51ffb7",
+            "zero-d.yaml": "b79eff7b8cc3f8656f57866768d98e6c6984f2e198e5144c9cbb7cf22b259a2b",
+            "steps.csv": "233b56eacd21f28ce5aade9aeb8cda1f55cbe5249600bd8b0f5e4b5b66006136",
+            "phases.csv": "d91a0d6aca51a5a3bdef286fa531ad29a5167c8ecceb81e6644be32844deda1b",
+            "scales.csv": "3dbc22a36c8a0862ba5493918d0a236b0030e1d7d38c435becad36310adaba5b",
+            "cycles.csv": "e94fc8d1c777217885fefe90a949dfd49a9974dc302b145b4dfad86a0d900c86"
+          }
+        },
+        "veins-m40-h100": {
+          "cycles": 12,
+          "steps": 96000,
+          "channels": 781,
+          "last_periodic": {
+            "worst": 0.0006426158564554582,
+            "channel": "motion_1"
+          },
+          "counts": {
+            "iterations": 198163,
+            "evaluations": 390410,
+            "jacobians": 13,
+            "backtracks": 0,
+            "reused": 95987,
+            "fallback": 0
+          },
+          "metrics": {
+            "clock_s": 0.0,
+            "global_inventory_m3": 1.8573684257283674e-14,
+            "1d_step_residual_m3": 1.178272460467485e-18,
+            "0d_step_residual_m3": 1.1174308448723721e-18,
+            "inventory_continuity_m3": 0.0,
+            "port_exchange_m3": 9.999703707092296e-18,
+            "port_work_j": 1.310664359162328e-13,
+            "port_pressure_pa": 1.8189894035458565e-12,
+            "port_average_flow_m3_s": 9.999703707115601e-14,
+            "phase_reconstructed_inventory_m3": 1.8574117938152668e-14,
+            "wall_pressure_pa": 2.7284841053187847e-11,
+            "storage_pressure_pa": 3.637978807091713e-12,
+            "resistor_flow_m3_s": 3.5236570605778894e-19
+          },
+          "last_cycle": {
+            "aortic_net_ml": 79.40272820589327,
+            "sa_sampled_low_mmhg": 86.33913232194827,
+            "sa_sampled_high_mmhg": 111.31455797095958,
+            "lv_sampled_range_ml": 80.37458542415456
+          },
+          "sha256": {
+            "case.yaml": "6926f3c907801e235cda611f8eb82c28dde7833420f1054a3c55e30f1a9a8055",
+            "one-d.yaml": "9621d7a2779b3c74ff15cc5e3e8cb9e5f585d1c818d8ead4c50a468fded11e01",
+            "zero-d.yaml": "b79eff7b8cc3f8656f57866768d98e6c6984f2e198e5144c9cbb7cf22b259a2b",
+            "steps.csv": "4835790341bea0e24b63ac920f961b70da5af48deb626adda3294dc6f1e4b00d",
+            "phases.csv": "dd3556090386c535ea870cdb6fbbededf73cc1861cdc1480a9cf1a9b6ca79fad",
+            "scales.csv": "31fd13147f08b73c861945862da1e116af379a29fe4f6ffb7f92d2a161737537",
+            "cycles.csv": "d9722219cee11a823954708a0601860a6391efeae34ff58eebeb1e55a698dbb6"
+          }
+        }
+      },
+      "temporal": {
+        "m20-h200_to_m20-h100": {
+          "first_beat": 12,
+          "last_beat": 12,
+          "max_scaled": 0.002618470581000846,
+          "max_scaled_rms": 0.0008718179451697406,
+          "worst": {
+            "channel": "q0_leg_PVout",
+            "beat": 12,
+            "phase_index": 39,
+            "absolute": 5.269880304965106e-07
+          },
+          "max_by_field": {
+            "p0": 0.00039109365434572584,
+            "v0": 2.2345747593837612e-05,
+            "q0": 0.002618470581000846,
+            "motion": 3.811347074599276e-05,
+            "ppc": 2.6647070358709612e-05,
+            "a1": 5.7221452126182345e-05,
+            "q1": 0.0007551828407976901,
+            "p1": 0.0005198167162304936
+          }
+        },
+        "m20-h100_to_m20-h50": {
+          "first_beat": 12,
+          "last_beat": 12,
+          "max_scaled": 0.001311351187949735,
+          "max_scaled_rms": 0.0004350963119089023,
+          "worst": {
+            "channel": "q0_leg_PVout",
+            "beat": 12,
+            "phase_index": 39,
+            "absolute": 2.6416193747245406e-07
+          },
+          "max_by_field": {
+            "p0": 0.00019569899895298328,
+            "v0": 1.1243573064959319e-05,
+            "q0": 0.001311351187949735,
+            "motion": 1.9332426672726593e-05,
+            "ppc": 1.3332570410695688e-05,
+            "a1": 2.9321455838093955e-05,
+            "q1": 0.0003771341718614751,
+            "p1": 0.0002665932817696608
+          }
+        }
+      },
+      "spatial": {
+        "m10-h100_to_m20-h100": {
+          "first_beat": 12,
+          "last_beat": 12,
+          "max_scaled": 0.05021275477888209,
+          "max_scaled_rms": 0.018526432418184458,
+          "worst": {
+            "channel": "q1_vena_cava_0",
+            "beat": 12,
+            "phase_index": 5,
+            "absolute": 1.0882473398883999e-05
+          },
+          "max_by_field": {
+            "p0": 0.009930880013514077,
+            "v0": 0.0018673073409854765,
+            "q0": 0.04807161937057396,
+            "motion": 0.0026133473025246393,
+            "ppc": 0.002396346744334532,
+            "a1": 0.0031985559107088517,
+            "q1": 0.05021275477888209,
+            "p1": 0.024171055613844007
+          }
+        },
+        "m20-h100_to_m40-h100": {
+          "first_beat": 12,
+          "last_beat": 12,
+          "max_scaled": 0.0331186125643904,
+          "max_scaled_rms": 0.009680360754852594,
+          "worst": {
+            "channel": "q1_vena_cava_0",
+            "beat": 12,
+            "phase_index": 38,
+            "absolute": 7.182094491923956e-06
+          },
+          "max_by_field": {
+            "p0": 0.004308984624277758,
+            "v0": 0.0005444748402246875,
+            "q0": 0.02133241061712738,
+            "motion": 0.0008018322843355538,
+            "ppc": 0.0007130083757247441,
+            "a1": 0.0013522772106630367,
+            "q1": 0.0331186125643904,
+            "p1": 0.010929289415801399
+          }
+        }
+      },
+      "spatial_veins": {
+        "m10-h100_to_m20-h100": {
+          "first_beat": 12,
+          "last_beat": 12,
+          "max_scaled": 0.03243593589618235,
+          "max_scaled_rms": 0.008674570114117791,
+          "worst": {
+            "channel": "q0_leg_Vin",
+            "beat": 12,
+            "phase_index": 7,
+            "absolute": 7.035386487936154e-06
+          },
+          "max_by_field": {
+            "p0": 0.006693393939579624,
+            "v0": 0.00035623304662354884,
+            "q0": 0.03243593589618235,
+            "motion": 0.0008394715234329965,
+            "ppc": 0.000338682706675586,
+            "a1": 0.0024436213484518377,
+            "q1": 0.03077072450761225,
+            "p1": 0.019820970318494217
+          }
+        },
+        "m20-h100_to_m40-h100": {
+          "first_beat": 12,
+          "last_beat": 12,
+          "max_scaled": 0.009980549881263566,
+          "max_scaled_rms": 0.002459801743786322,
+          "worst": {
+            "channel": "q0_leg_Vout",
+            "beat": 12,
+            "phase_index": 11,
+            "absolute": 1.8242714647764e-06
+          },
+          "max_by_field": {
+            "p0": 0.001738048241090982,
+            "v0": 9.18040892238219e-05,
+            "q0": 0.009980549881263566,
+            "motion": 0.0002273166805002953,
+            "ppc": 3.5486532741768606e-05,
+            "a1": 0.0006585437061755536,
+            "q1": 0.00950519925823619,
+            "p1": 0.005598487323257945
+          }
+        }
+      },
+      "interface_comparison": {
+        "first_beat": 1,
+        "last_beat": 12,
+        "max_scaled": 5.445252345881907e-10,
+        "max_scaled_rms": 1.6436046119946886e-10,
+        "worst": {
+          "channel": "q0_leg_ARout",
+          "beat": 6,
+          "phase_index": 17,
+          "absolute": 6.477052238735431e-14
+        },
+        "max_by_field": {
+          "p0": 7.890145941142617e-11,
+          "v0": 2.417046067027081e-11,
+          "q0": 5.445252345881907e-10,
+          "motion": 3.2554878435789435e-11,
+          "ppc": 7.213596386890231e-11,
+          "a1": 3.888925209708922e-12,
+          "q1": 4.583225427683769e-11,
+          "p1": 3.5700059489343467e-11
+        },
+        "newton_to_broyden_evaluation_ratio": 9.6632746480561
+      }
+    }
+  },
+  "sensitivity": {
+    "high-resistance": {
+      "m20-h200": {
+        "aortic_net_ml": -2.84179963144895,
+        "sa_sampled_low_mmhg": 8.287585680970153,
+        "sa_sampled_high_mmhg": 7.302019835487272,
+        "lv_sampled_range_ml": -2.9332133854550335
+      },
+      "m20-h100": {
+        "aortic_net_ml": -2.8417949530300604,
+        "sa_sampled_low_mmhg": 8.287577322656787,
+        "sa_sampled_high_mmhg": 7.301998042814574,
+        "lv_sampled_range_ml": -2.9332105610250494
+      },
+      "m20-h50": {
+        "aortic_net_ml": -2.841792959796564,
+        "sa_sampled_low_mmhg": 8.287572931231324,
+        "sa_sampled_high_mmhg": 7.301986033802393,
+        "lv_sampled_range_ml": -2.93320945776793
+      },
+      "m10-h100": {
+        "aortic_net_ml": -2.841050997938936,
+        "sa_sampled_low_mmhg": 8.287616453719323,
+        "sa_sampled_high_mmhg": 7.301642977866621,
+        "lv_sampled_range_ml": -2.932526368082165
+      },
+      "m40-h100": {
+        "aortic_net_ml": -2.8418141549522176,
+        "sa_sampled_low_mmhg": 8.287657570453547,
+        "sa_sampled_high_mmhg": 7.302205017152531,
+        "lv_sampled_range_ml": -2.933219532284383
+      }
+    },
+    "stiff-artery": {
+      "m20-h200": {
+        "aortic_net_ml": 0.031749161213312505,
+        "sa_sampled_low_mmhg": -0.16072779317748598,
+        "sa_sampled_high_mmhg": 0.1869742888879955,
+        "lv_sampled_range_ml": 0.0323017188689505
+      },
+      "m20-h100": {
+        "aortic_net_ml": 0.03174829959138492,
+        "sa_sampled_low_mmhg": -0.16072704673464955,
+        "sa_sampled_high_mmhg": 0.18699870679367336,
+        "lv_sampled_range_ml": 0.032300778728838964
+      },
+      "m20-h50": {
+        "aortic_net_ml": 0.031747821861657144,
+        "sa_sampled_low_mmhg": -0.16072669612225354,
+        "sa_sampled_high_mmhg": 0.18701066213344575,
+        "lv_sampled_range_ml": 0.0323008349172369
+      },
+      "m10-h100": {
+        "aortic_net_ml": 0.03176494010617148,
+        "sa_sampled_low_mmhg": -0.16065959578784827,
+        "sa_sampled_high_mmhg": 0.18791257578942577,
+        "lv_sampled_range_ml": 0.03223406293182052
+      },
+      "m40-h100": {
+        "aortic_net_ml": 0.031742459499739084,
+        "sa_sampled_low_mmhg": -0.16074460213759778,
+        "sa_sampled_high_mmhg": 0.18683167669891532,
+        "lv_sampled_range_ml": 0.03231854111615462
+      }
+    }
+  }
+}

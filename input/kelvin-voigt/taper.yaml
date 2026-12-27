@@ -1,0 +1,34 @@
+# Synthetic tapered silicone tube driven by a short flow pulse. SI units.
+# The wall viscosity is the central value in Alastruey et al. (2011).
+project_name: kelvin_voigt_taper
+write_results: [P, A, C, Q]
+blood: {rho: 1050, mu: 0.0025, sigma: 0.5}
+solver:
+  Period: 0.2
+  cycles: 1
+  nsteps: 2048
+  Ccfl: 0.7
+  OUTPUTNSTEP: 1
+network:
+  - label: taper
+    sn: 1
+    tn: 2
+    L: 0.16
+    M: 41
+    Rp: 0.012
+    Rd: 0.008
+    h0: 0.0005
+    E: 1200000
+    phi_visco: 3000
+    viscoelastic_model: kelvin_voigt
+    wellBalancedArtery: true
+    reconstruction: mc
+    gamma_profile: 9
+    Pd: 0
+    Pext: 0
+    inlet: Q
+    inlet_sampling: mean
+    inlet file: pulse.dat
+    outletType: reflection
+    RT: 0
+    outputIndex: [0.25, 0.5, 0.75]

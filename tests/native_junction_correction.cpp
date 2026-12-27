@@ -26,10 +26,12 @@ YAML::Node config(int topology,bool legacy,bool venous,bool resistance){
     else{append(1,2,true,false);for(int j=0;j<topology-1;++j)append(2,3+j,false,true);}
     return cfg;
 }
-void run(int topology,bool legacy,bool venous,bool resistance,double& worst,std::size_t& probes){
-    CoupledNetwork n(config(topology,legacy,venous,resistance));auto e=n.makeCellResidualEvaluator();
+void run(int topology,bool legacy,bool venous,bool resistance,double& worst,std::size_t& probes,bool csl=false){
+    auto cfg=config(topology,legacy,venous,resistance);
+    if(csl)for(auto v:cfg["network"])v["reconstruction"]="characteristic_csl";
+    CoupledNetwork n(cfg);auto e=n.makeCellResidualEvaluator();
     const auto checkpoint=n.checkpointCommitted();const auto& l=e->layout();auto x=n.committedCellState();
-    constexpr std::array<double,5> profile{.01,.021,.039,.052,.076};
+    const auto profile=csl?std::array{.01,.034,.04,.047,.076}:std::array{.01,.021,.039,.052,.076};
     for(const auto& b:l.blocks())for(std::size_t j=0;j<b.cells;++j){
         x[b.areaOffset+j]*=1.+profile[j];x[b.flowOffset+j]=1e-8*(1.+12.*profile[j]);
     }
@@ -70,7 +72,7 @@ void run(int topology,bool legacy,bool venous,bool resistance,double& worst,std:
         require(y==pc.apply(r),"frozen endpoint inverse changed");
     }
     require(n.checkpointCommitted()==checkpoint&&!n.hasTrial(),"correction changed accepted state");
-    std::cout<<"native junction topology="<<topology<<" legacy="<<legacy<<" venous="<<venous
+    std::cout<<"native junction topology="<<topology<<" legacy="<<legacy<<" csl="<<csl<<" venous="<<venous
         <<" resistance="<<resistance<<" rows="<<pc.correctionRows()<<" entries="<<entries.size()<<" PASS\n";
 }
 }
@@ -81,7 +83,10 @@ int main()try{
         run(2,legacy,true,false,worst,probes);++cases;
         run(2,legacy,false,true,worst,probes);++cases;
     }
-    require(cases==12&&probes==96,"native fixture coverage");
+    for(int degree:{2,3,4,5}){run(degree,false,false,false,worst,probes,true);++cases;}
+    run(2,false,false,true,worst,probes,true);++cases;
+    run(2,false,true,false,worst,probes,true);++cases;
+    require(cases==18&&probes==144,"native fixture coverage");
     std::cout<<std::setprecision(12)<<"native junction correction configurations="<<cases<<" probes="<<probes
         <<" max_scaled_error="<<worst<<" PASS\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

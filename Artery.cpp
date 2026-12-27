@@ -18,12 +18,22 @@
 #include <climits>
 #include <limits>
 #include "ConfigValue.h"
+#include "KelvinVoigt.h"
+#include "eoncardio1d/CharacteristicReconstruction.hpp"
+#include "LegacyTree.h"
+#include <mutex>
+#ifndef EON_NO_LEGACY_SST
+extern "C" void impedance_init_driver_(int*, int*);
+extern "C" void impedance_close_driver_();
+extern "C" void impedance_spectrum_driver_(int* n, double* period, double* alpha, double* beta,
+    double* f1, double* f2, double* f3, double* rho, double* mu, double* root, double* cutoff,
+    double* y, double* lr, double* fr2, double* q, double* g, double* terminal, double* spectrum);
+#endif
 #include <Artery.h>
-#if defined(HREATS_HLL_ALGEBRA) && !defined(USE_TRANSPORT)
+#if defined(HREATS_HLL_ALGEBRA) || defined(HREATS_HLL_SIMD)
 #include "HllFlux.h"
 #endif
-
-
+namespace wm = eon::cardio1d::womersley;
 
 
 VesselMesh Artery::readMesh(const YAML::Node& node) {
@@ -162,12 +172,6 @@ Artery::Artery(const YAML::Node& config, const YAML::Node& node,
     double gamma_profile = node["gamma_profile"] ? node["gamma_profile"].as<double>() : 9.;
     if (!positive(rho) || !std::isfinite(mu) || mu < 0.0 || !std::isfinite(sigma) ||
         std::abs(sigma) >= 1.0) invalid("invalid blood or wall parameters");
-    const auto reconstruction=node["reconstruction"].as<std::string>("legacy");
-    if(reconstruction!="legacy"&&reconstruction!="mc")invalid("reconstruction must be legacy or mc");
-    mcReconstruction=reconstruction=="mc";
-#ifdef USE_TRANSPORT
-    if(mcReconstruction)invalid("mc reconstruction is not qualified for transport");
-#endif
     Cf = -2*(gamma_profile+2)*M_PI*mu/rho;
     WSS_Coef = (gamma_profile+2)*mu;
 
@@ -181,6 +185,11 @@ Artery::Artery(const YAML::Node& config, const YAML::Node& node,
         {
             rType = radiusType::LINEAR;
         }
+        else if (rTypeStr=="LINEAR_AREA" || rTypeStr=="linear_area")
+        {
+            if (node["xLists"]) invalid("linear_area requires analytic geometry, not xLists/RLists");
+            rType = radiusType::LINEAR_AREA;
+        }
         else if (rTypeStr=="EXP" || rTypeStr=="exp" ||
                  rTypeStr=="EXPONENTIAL" || rTypeStr=="exponential")
         {
@@ -190,7 +199,20 @@ Artery::Artery(const YAML::Node& config, const YAML::Node& node,
     }
     const auto kind = configValue(node, "vesselType", std::string("artery"),
                                   node["label"].as<std::string>());
-    if (kind == "cuff") {
+    const auto referenceSpeed=node["reference_wave_speed"];
+    if (referenceSpeed) {
+        if ((kind!="artery" && kind!="ARTERY") || !referenceSpeed.IsMap() ||
+            node["K"] || node["E"] || node["ff1"] || node["ff2"] || node["ff3"] ||
+            node["k_tissue"] || node["h0"] || node["hR"] || node["hLists"] ||
+            node["phi_visco"] || node["viscoelastic"].as<bool>(false))
+            invalid("reference_wave_speed requires an elastic artery without a second stiffness or thickness law");
+        for (const auto& field:referenceSpeed) {
+            const auto key=field.first.as<std::string>();
+            if (key!="speed" && key!="radius" && key!="exponent")
+                invalid("unknown field in reference_wave_speed");
+        }
+        EType=StiffnessType::REFERENCE_SPEED;
+    } else if (kind == "cuff") {
         EType = CUFF;
         if (!config["Cuff"] || !node["Pinit"] || node["inlet"] || node["outletType"] ||
             node["pressurization"] || node["wellBalancedArtery"] || node["stenosis"] ||
@@ -228,7 +250,8 @@ Artery::Artery(const YAML::Node& config, const YAML::Node& node,
     } else if (!node["E"])
     {
         EType = StiffnessType::OLUFSEN;
-        rType = radiusType::EXPONENTIAL;
+        // Preserve the historical Olufsen default while respecting explicit geometry.
+        if (!node["radiusType"]) rType = radiusType::EXPONENTIAL;
     }else
     {
         EType = StiffnessType::DEFAULT;
@@ -236,6 +259,19 @@ Artery::Artery(const YAML::Node& config, const YAML::Node& node,
         if (!positive(E)) invalid("invalid E");
     }
 
+
+    // The asymmetric legacy slopes skew the flat crest of small venous
+    // pulses. Use a single limited slope for both faces of a venous cell.
+    const auto reconstruction=node["reconstruction"].as<std::string>("legacy");
+    mcReconstruction=reconstruction=="mc";
+    cslReconstruction=reconstruction=="characteristic_csl";
+    if (reconstruction!="legacy" && !mcReconstruction && !cslReconstruction)
+        invalid("reconstruction must be legacy, mc or characteristic_csl");
+#ifdef USE_TRANSPORT
+    if (mcReconstruction || cslReconstruction) invalid("transport requires legacy reconstruction");
+#else
+    if (isVein() && !node["reconstruction"]) mcReconstruction=true;
+#endif
 
     if (node["xLists"]) {
         const auto xListsNode = node["xLists"];
@@ -293,6 +329,20 @@ Artery::Artery(const YAML::Node& config, const YAML::Node& node,
                 }
                 break;
             }
+        case radiusType::LINEAR_AREA:
+            {
+                // STARFiSh cone geometry interpolates reference area. Sample the
+                // same analytic profile and its derivative on both staggered grids.
+                const double slope = (Rd-Rp)*(Rd+Rp)/(2.*Length);
+                const auto sample = [&](double x, double& r, double& dr) {
+                    r = std::sqrt(std::lerp(Rp*Rp, Rd*Rd, x/Length));
+                    dr = slope/r;
+                    if (!positive(r) || !std::isfinite(dr)) invalid("invalid linear_area geometry");
+                };
+                for (int i=0;i<M;++i) sample(x0[i], R0[i], radius_slope[i]);
+                for (int i=0;i<=M;++i) sample(xInterface[i], R0Interface[i], radius_slopeInterface[i]);
+                break;
+            }
         default: // radiusType::LINEAR
             {
                 double radius_slope_tmp = (Rd-Rp)/Length; // need be change
@@ -314,19 +364,67 @@ Artery::Artery(const YAML::Node& config, const YAML::Node& node,
     Pdiastole = configValue(node, "Pd", 0.0, node["label"].as<std::string>());
     Pext0 = configValue(node, "Pext", 0.0, node["label"].as<std::string>());
     const double initialP = configValue(node, "Pinit", Pext0, node["label"].as<std::string>());
-    if (isVein()) {
-        if (Pdiastole != 0.0) invalid("vein requires Pd=0, use Pext and Pinit in Pa");
-        if (!std::isfinite(Pext0) || !std::isfinite(initialP)) invalid("invalid Pext or Pinit");
-    }
+    if (isVein() && Pdiastole != 0.0) invalid("vein requires Pd=0, use Pext and Pinit in Pa");
+    if (!std::isfinite(Pext0) || !std::isfinite(initialP) || !std::isfinite(Pdiastole))
+        invalid("invalid Pext, Pinit or Pd");
     for (size_t i=0;i<M;++i) {
         Pext[i] = Pext0;
     }
-    pressurization = node["pressurization"].as<bool>(false);
-    wellBalancedArtery = node["wellBalancedArtery"].as<bool>(false);
+    pressurization = configValue(node, "pressurization", false, name);
+    const auto profile = configValue(solverConfig, "momentum_profile", std::string("plug"), "solver");
+    if (profile != "plug" && profile != "womersley")
+        invalid("solver.momentum_profile must be plug or womersley");
+    const auto friction = configValue(solverConfig, "wall_friction",
+        std::string(profile == "womersley" ? "womersley" : "quasi_steady"), "solver");
+    if (friction != "quasi_steady" && friction != "womersley")
+        invalid("solver.wall_friction must be quasi_steady or womersley");
+    if (friction == "womersley" && profile != "womersley")
+        invalid("Womersley wall_friction requires momentum_profile: womersley");
+    if (profile == "womersley") {
+        if (friction == "womersley") {
+            // Poiseuille limit of the unsteady law, independent of gamma_profile.
+            // Cf supplies a damping time scale only. WallStep includes the DC drag.
+            Cf = -4.*wallDragScale();
+            WSS_Coef = 4.*mu;
+        }
+        const auto inlet = node["inlet"].as<std::string>("");
+        if (isCuff() || isVein() || !(mu > 0.) || !std::isfinite(Cf) || Cf > 0. ||
+            node["stenosis"].as<bool>(false) || config["tuneWindKessel"] ||
+            inlet == "external" || inlet == "heart" || inlet == "HEART" ||
+            node["outletType"].as<std::string>("") == "external" ||
+            solverConfig["scheme"].as<std::string>("legacy") != "legacy")
+            invalid("womersley requires a viscous elastic arterial network without external ports, heart, stenosis or tuning");
+        womersley = std::make_unique<wm::Profile>(M, friction == "womersley");
+    }
+    name = node["label"].as<std::string>();
+    const auto wallModel = configValue(node, "viscoelastic_model", std::string("legacy"), name);
+    if (wallModel!="legacy" && wallModel!="kelvin_voigt")
+        invalid("viscoelastic_model must be legacy or kelvin_voigt");
+    const bool kv = wallModel=="kelvin_voigt";
+    const auto ends = configValue(node,"viscoelastic_boundary",std::string("zero_gradient"),name);
+    if (node["viscoelastic_boundary"] &&
+        (!kv || (ends!="zero_gradient" && ends!="interior_gradient")))
+        invalid("viscoelastic_boundary requires kelvin_voigt with zero_gradient or interior_gradient");
+    const bool enabled = configValue(node, "viscoelastic", false, name);
+    const bool viscousWall = enabled || node["phi_visco"];
+    if (cslReconstruction && (isCuff() || womersley || viscousWall ||
+        pressurization || config["Pressurization"] ||
+        solverConfig["scheme"].as<std::string>("legacy")!="legacy"))
+        invalid("characteristic_csl requires the elastic Hancock solver with static external pressure");
+    if (kv) {
+        if (!node["phi_visco"] || (node["viscoelastic"] && !enabled))
+            invalid("kelvin_voigt requires phi_visco and cannot disable viscoelasticity");
+        if (womersley || EType!=StiffnessType::DEFAULT || sigma!=.5 ||
+            (bool(node["h0"])+bool(node["hR"])+bool(node["hLists"])!=1) ||
+            node["k_tissue"] || node["stenosis"].as<bool>(false))
+            invalid("kelvin_voigt requires an artery with E, sigma=0.5, one wall thickness and no Womersley, tissue or stenosis model");
+    }
+    wellBalancedArtery = womersley || configValue(node, "wellBalancedArtery", kv || bool(referenceSpeed), name);
+    if (kv && !wellBalancedArtery) invalid("kelvin_voigt requires wellBalancedArtery");
     if (wellBalancedArtery) {
-        if (isVein() || pressurization || node["viscoelastic"].as<bool>(false) || node["phi_visco"] ||
+        if (isVein() || pressurization || (viscousWall && !kv) ||
             config["Pressurization"] || config["testCase"].as<std::string>("default")!="default")
-            invalid("wellBalancedArtery supports ordinary elastic arterial vessels with static external pressure");
+            invalid("wellBalancedArtery requires an elastic or kelvin_voigt artery with static external pressure");
 #ifdef USE_TRANSPORT
         invalid("wellBalancedArtery is not qualified with transport");
 #endif
@@ -376,7 +474,7 @@ Artery::Artery(const YAML::Node& config, const YAML::Node& node,
             h0Interface[i] = h0tmp;
             dh0Interfacedx[i] = 0.;
         }
-    }else {
+    }else if (!referenceSpeed) {
         if (node["hR"]) {
             double hR = node["hR"].as<double>();
             if (!positive(hR)) invalid("invalid hR");
@@ -411,6 +509,28 @@ Artery::Artery(const YAML::Node& config, const YAML::Node& node,
     // radius type to get dRdx and R
     switch (EType)
     {
+    case StiffnessType::REFERENCE_SPEED: {
+        // At A=Ad, c_d^2=beta/(2 rho). The power law acts on the
+        // reference radius only. The dynamic wave speed still varies as A^1/4.
+        const double speed=configValue(referenceSpeed,"speed",0.,name+".reference_wave_speed");
+        const double radius=configValue(referenceSpeed,"radius",0.,name+".reference_wave_speed");
+        const double exponent=configValue(referenceSpeed,"exponent",0.,name+".reference_wave_speed");
+        if (!positive(speed) || !positive(radius) || !std::isfinite(exponent) ||
+            !referenceSpeed["exponent"])
+            invalid("reference_wave_speed requires positive speed and radius and a finite exponent");
+        const auto wall=[&](double r,double dr,double& b,double& db) {
+            const double cd=speed*std::pow(radius/r,exponent);
+            b=2.*rho*cd*cd;
+            db=-2.*exponent*b*(dr/r);
+            if (!positive(cd) || !positive(b) || !std::isfinite(db) || !(Pdiastole<b))
+                invalid("invalid pressure scale or gradient from reference_wave_speed");
+        };
+        for (int i=0;i<M;++i)
+            wall(R0[i],radius_slope[i],initBeta[i],initDbetadx[i]);
+        for (int i=0;i<=M;++i)
+            wall(R0Interface[i],radius_slopeInterface[i],initBetaInterface[i],initDbetadxInterface[i]);
+        break;
+    }
     case StiffnessType::CUFF: {
         // Store the reference pressure scale. The actual law uses both exponents.
         const double scale = eon::cuff::pa_per_mmhg/cuff.wall.a;
@@ -497,7 +617,7 @@ Artery::Artery(const YAML::Node& config, const YAML::Node& node,
     // Opt-in arterial initial gauge pressure, distinct from the reference
     // diastolic area. Preserve the historical Aold=A0 default when absent.
     if (!isVein() && !isCuff() && node["Pinit"]) {
-        if (!std::isfinite(initialP) || config["testCase"].as<std::string>("default")!="default")
+        if (config["testCase"].as<std::string>("default")!="default")
             invalid("invalid arterial Pinit or incompatible legacy testCase");
         auto initialArea = [&](double a, double b, double external) {
             const double ratio=1.+(initialP-external-Pdiastole)/b;
@@ -562,13 +682,20 @@ Artery::Artery(const YAML::Node& config, const YAML::Node& node,
                         -beta[i]*radius_slope[i]/(sqrt(M_PI)*R0[i]*R0[i]);
 
 
-        const double speed = std::abs(U[i]) + c[i];
+        if (womersley) {
+            womersley->history[i].velocity.fill(U[i]);
+            womersley->left[i] = womersley->right[i] = womersley->variance[i] =
+                womersley->history[i].variance();
+        }
+        const double speed = std::abs(U[i]) + (womersley ? wm::speed(c[i],womersley->variance[i]) : c[i]);
         if (!positive(Aold[i]) || !positive(speed)) invalid("invalid initial state");
         maxCharacteristicSpeed = std::max(maxCharacteristicSpeed, speed);
     }
     // center base node
     for(size_t i=0;i<M+1;++i){
         initC0Interface[i] = getWaveSpeed(AinitInterface[i], A0Interface[i], betaInterface[i],rho);
+        if (womersley && (!positive(initC0Interface[i]) || Pdiastole >= betaInterface[i]))
+            invalid("womersley requires a positive reference wave speed on the elastic branch");
         initDbetaDivideSqrtA0dxInterface[i] = dbetadxInterface[i]/(R0Interface[i]*sqrt(M_PI))
                                   - betaInterface[i]*radius_slopeInterface[i]/(R0Interface[i]*R0Interface[i]*sqrt(M_PI));
     }
@@ -631,11 +758,14 @@ Artery::Artery(const YAML::Node& config, const YAML::Node& node,
         }  
     #endif
 
-    if (node["viscoelastic"].as<bool>(false) || node["phi_visco"]) {
-        visco = std::make_unique<ViscoelasticState>(Aold);
+    if (viscousWall) {
+        visco = std::make_unique<ViscoelasticState>(Aold, kv);
+        visco->gradientEnds = ends=="interior_gradient";
         auto& Cv = visco->Cv;
         if (node["phi_visco"]) {
-            const double phi_visco = node["phi_visco"].as<double>();
+            const double phi_visco = configValue(node, "phi_visco", 0., name);
+            if (!(std::isfinite(phi_visco) && phi_visco>=0.) || (kv && phi_visco==0.))
+                invalid("phi_visco must be finite, nonnegative and positive for kelvin_voigt");
             for(size_t i=0;i<M;++i){
                 Cv[i]=2.0*phi_visco*h0[i]/rho/R0[i]/3.0;
             }
@@ -645,19 +775,17 @@ Artery::Artery(const YAML::Node& config, const YAML::Node& node,
                 Cv[i]=gammaTmp/(rho*sqrt(A0[i]));
             }
         }
-
+        for(double cv:Cv)
+            if (!std::isfinite(cv) || cv<0. || (kv && !(cv>0.)))
+                invalid("invalid viscoelastic diffusion coefficient");
     }
 
-
-    R_proximal = node["R_proximal"].as<double>(0.0);
-    R_distal = node["R_distal"].as<double>(0.0);
-    if( R_proximal<0 || R_distal<0 ){
-       std::cerr << "node resistance of proximal or distal should be positive!" << std::endl;
-       exit(EXIT_FAILURE);
-    }
+    R_proximal = configValue(node, "R_proximal", 0., name);
+    R_distal = configValue(node, "R_distal", 0., name);
+    if (!std::isfinite(R_proximal) || !std::isfinite(R_distal) || R_proximal<0 || R_distal<0)
+        invalid("R_proximal and R_distal must be finite and nonnegative");
 
 
-    name = node["label"].as<std::string>();
     trackC0D = configValue(solverConfig, "trackC0D", false, "solver");
     std::cout << "construct " << name << (isVein() ? " vein!" : " artery!") << std::endl;
 
@@ -729,28 +857,20 @@ Artery::~Artery() {
 
 void Artery::initialReflection(const YAML::Node &node)
 {
-    // use for Reflection
-    RT=0.;
-    if (node["RT"]) {
-        RT = node["RT"].as<double>();
-        if (RT>1 || RT<0)
-        {
-            std::cerr << "RT must be 0<=RT<=1! Rt= " << RT << "\n";
-            exit(EXIT_FAILURE);
-        }
-        std::cout << "Reflection with given RT: "
-                  << RT << ".\n";
-    }else{
-        std::cerr << "set reflection type, but no RT value!\n";
-        exit(EXIT_FAILURE);
-    }
+    if (!node["RT"]) throw std::invalid_argument(name + ": reflection requires RT");
+    RT = node["RT"].as<double>();
+    if (!std::isfinite(RT) || RT > 1. || RT < 0.)
+        throw std::invalid_argument(name + ": RT must be finite and in [0,1]");
+    std::cout << "Reflection with given RT: " << RT << ".\n";
 }
 
 void Artery::initialResistance(const YAML::Node &node)
 {
     // use for Resistance
     R_TOT=0.;
-    Pout = node["Pout"] ? node["Pout"].as<double>() : 0.;
+    Pout = configValue(node, "Pout", 0., name);
+    if (node["R1"] && node["R_TOT"])
+        throw std::invalid_argument(name + ": specify only one of R1 and R_TOT");
     if (node["R1"]) {
         R1 = node["R1"].as<double>();
         R_TOT = R1;
@@ -761,23 +881,26 @@ void Artery::initialResistance(const YAML::Node &node)
         std::cout << "Resistance with given R_TOT: " << R_TOT
                   << "."<< std::endl;
     }else {
-        std::cerr << "set resistance type, but no R1 or R_TOT!\n";
-        exit(EXIT_FAILURE);
+        throw std::invalid_argument(name + ": resistance requires R1 or R_TOT");
     }
-    if (R_TOT<0.)
-    {
-        std::cerr << "Resistance must be R>0! R_TOT= " << R_TOT << "\n";
-        exit(EXIT_FAILURE);
-    }
+    if (!std::isfinite(R_TOT) || R_TOT <= 0. || !std::isfinite(Pout))
+        throw std::invalid_argument(name + ": resistance requires finite R > 0 and Pout");
 }
 
 void Artery::initialWK3(const YAML::Node &node)
 {
-    // use for wk3
-    // A venous segment starts with Q=0, hence Pc(0)=P(L,0) across R1.
-    Pc = isVein() ? P.back() : 0.0;
+    const auto method = configValue(node, "wk3_integration", std::string("explicit_euler"), name);
+    if (method == "explicit_euler") wk3Integration = WK3Integration::explicitEuler;
+    else if (method == "exponential_mean") wk3Integration = WK3Integration::exponentialMean;
+    else throw std::invalid_argument(name + ": wk3_integration must be explicit_euler or exponential_mean");
+    if (node["R_TOT"] && (node["R1"] || node["R2"]))
+        throw std::invalid_argument(name + ": specify either R_TOT or the WK3 resistances");
+    // P = Pc + R1 Q. At rest an explicit tube pressure also sets Pc.
+    // Preserve the legacy zero start for arteries without Pinit.
+    const double initialPc = (isVein() || node["Pinit"]) ? P.back() : 0.;
+    Pc = configValue(node, "PcInit", initialPc, name);
     R_TOT=0.; R1=0.; R2=0.; Cc=0.;
-    Pout = node["Pout"].as<double>(0.);
+    Pout = configValue(node, "Pout", 0., name);
     if (node["R1"] && node["R2"] && node["Cc"]) {
         R1 = node["R1"].as<double>();
         R2 = node["R2"].as<double>();
@@ -808,91 +931,103 @@ void Artery::initialWK3(const YAML::Node &node)
                   << ", Calculate R1: "<< R1
                     << ", Calculate R2: " << R2 << ", C: " << Cc << "."<< std::endl;
     }else {
-        std::cerr << "wk3 must give Cc, R1 or R_TOT at least.\n";
-        exit(EXIT_FAILURE);
+        throw std::invalid_argument(name + ": WK3 requires Cc and either R1 or R_TOT");
     }
     // Check fixed RCR values before any OpenMP boundary loop.
-    if (!std::isfinite(R1) || R1 <= 0.0 || !std::isfinite(R2) || R2 <= 0.0 ||
-        !std::isfinite(Cc) || Cc <= 0.0 || !std::isfinite(Pout))
+    if (!std::isfinite(R1) || R1 < 0.0 || (R1 == 0. && wk3Integration == WK3Integration::explicitEuler) ||
+        !std::isfinite(R_TOT) || !std::isfinite(R2) || R2 <= 0.0 ||
+        !std::isfinite(Cc) || Cc <= 0.0 || !std::isfinite(Pout) || !std::isfinite(Pc))
         throw std::invalid_argument(name + ": invalid WK3 parameters");
 }
 
-void Artery::initialSST(const YAML::Node &node, int _tmstps, double _Period)
-{
-    int tmstps = _tmstps;
-    double Period_cgs = _Period*q_cgs/Lr3_cgs;
-
-    tree = std::make_unique<StructureTreeState>();
-    tree->yy.resize(tmstps);
-    tree->pL.assign(tmstps, 0.0);
-    double alphaST, betaST;
-
-    if ( node["asym"] && node["expo"] )
-    {
-        double asym   = node["asym"].as<double>();
-        double expo   = node["expo"].as<double>();
-        betaST  = std::pow( std::pow(asym, expo/2) + 1.0 , -1/expo);
-        alphaST = std::sqrt(asym)*betaST;
-    }else if ( node["beta"] && node["alpha"] )
-    {
-        betaST  = node["beta"].as<double>();
-        alphaST = node["alpha"].as<double>();
-    }else
-    {
-        double asym   = 0.4048;
-        double expo   = 2.7;
-        betaST  = std::pow( std::pow(asym, expo/2) + 1.0 , -1/expo);
-        alphaST = std::sqrt(asym)*betaST;
-    }
-    // fa1  = 1.89e+07,         unit: g s^-2 cm^-1 to kg s^-2 m^-1
-    // fa2  = -18.34,           unit: cm^-1 to m^-1
-    // fa3  = 3.53e+06,         unit: g s^-2 cm^-1 to kg s^-2 m^-1
-    const double fa1 = node["fa1"] ? node["fa1"].as<double>() : 1.89e+06;
-    double fa1_cgs = fa1*10; // unit: kg s^-2 m^-1 to g s^-2 cm^-1
-    const double fa2 = node["fa2"] ? node["fa2"].as<double>() : -1834;
-    double fa2_cgs = fa2/100; // unit: m^-1 to cm^-1
-    const double fa3 = node["fa3"] ? node["fa3"].as<double>() : 3.53e+05;
-    double fa3_cgs = fa3*10; // unit: kg s^-2 m^-1 to g s^-2 cm^-1
-
-    double rmin = node["rmin"] ? node["rmin"].as<double>() : 0.0003; // unit: m
-    if (rmin>=Rd)
-    {
-        std::cerr << "too large rmin, check value and unit!!!\n"
-        << "rmin value is: " << rmin;
-        exit(EXIT_FAILURE);
-    }
-
-    rmin = rmin*100;    // unit : m to cm
-    double rho_cgs = rho/1000.;
-    double mu_cgs = mu*10.;
-    double r_root = Rd*100; // unit : m to cm
-    double _Lr = Lr_cgs;
-    double _Fr2 = Fr2_cgs;
-    double _q = q_cgs;
-    double _g = g_cgs;
-    double _trmrst = node["trmrst"] ? node["trmrst"].as<double>() : 0; // resistance unit:
+void Artery::initialSST(const YAML::Node& node, int n, double period, LegacyTreeCache* cache) try {
 #ifdef EON_NO_LEGACY_SST
     throw std::runtime_error("Legacy SST requires EON_LEGACY_SST=ON");
 #else
-    impedance_driver_(&tmstps, &Period_cgs,
-                        &alphaST, &betaST,
-                        &fa1_cgs, &fa2_cgs, &fa3_cgs,
-                        &rho_cgs, &mu_cgs,
-                        &r_root, &rmin,
-                        tree->yy.data(), &_Lr, &_Fr2, &_q, &_g, &_trmrst);
+    double scaledPeriod = period*q_cgs/Lr3_cgs;
+    if (n <= 0 || !(scaledPeriod > 0.) || !std::isfinite(scaledPeriod) ||
+        !(mu > 0. && rho > 0.) || !std::isfinite(mu*10.) || !std::isfinite(rho))
+        throw std::invalid_argument("invalid structured-tree grid or blood parameters");
+    LegacyTreeParameters p(node, Rd, name);
+    const auto mode = configValue(node, "tree_convolution", std::string("auto"), name);
+    if (mode != "direct" && mode != "partitioned" && mode != "auto")
+        throw std::invalid_argument("tree_convolution must be auto, direct or partitioned");
+    // The Fortran routine uses cm, g and seconds. Only trmrst is
+    // already in cgs for compatibility with existing input decks.
+    double fa1 = p.fa1*10., fa2 = p.fa2/100., fa3 = p.fa3*10.;
+    double density = rho/1000., viscosity = mu*10.;
+    double root = Rd*100., cutoff = p.rmin*100.;
+    double length = Lr_cgs, froude = Fr2_cgs, flow = q_cgs, gravity = g_cgs;
+    auto state = std::make_unique<StructureTreeState>();
+    state->pL.assign(n, 0.);
+    const auto install = [&] {
+        if (mode == "partitioned" || (mode == "auto" && n>=4096))
+            state->tail = eon::cardio1d::legacy::makeTreeHistory(state->yy);
+        Pout = p.pout;
+        tree = std::move(state);
+    };
+    const LegacyTreeCache::Key key{double(n), period, rho, mu, Rd, p.rmin,
+                                   p.alpha, p.beta, p.fa1, p.fa2, p.fa3, p.trmrst};
+    if (cache) {
+        const auto it = cache->kernels.find(key);
+        if (it != cache->kernels.end()) {
+            state->yy = it->second.yy;
+            state->spectrum = it->second.spectrum;
+            install();
+            return;
+        }
+    }
+    state->yy.resize(n);
+    state->spectrum.resize(3*state->yy.size());
+    {
+        // The Fortran module and FFTW planner are process-wide. Only
+        // kernel construction needs serialization, never time stepping.
+        const std::lock_guard lock(eon::cardio1d::legacy::plannerMutex());
+        int levels = p.generations+1; // roundoff at the exact cutoff
+        impedance_init_driver_(&n, &levels);
+        impedance_spectrum_driver_(&n, &scaledPeriod, &p.alpha, &p.beta, &fa1, &fa2, &fa3,
+                          &density, &viscosity, &root, &cutoff, state->yy.data(),
+                          &length, &froude, &flow, &gravity, &p.trmrst, state->spectrum.data());
+        impedance_close_driver_();
+    }
+    const auto finite = [](double y){ return std::isfinite(y); };
+    if (!(state->yy.front() > 0.) || !std::all_of(state->yy.begin(), state->yy.end(), finite) ||
+        !std::all_of(state->spectrum.begin(), state->spectrum.end(), finite))
+        throw std::runtime_error("invalid structured-tree admittance spectrum");
+    if (cache) cache->kernels.emplace(key, LegacyTreeCache::Kernel{state->yy, state->spectrum});
+    install();
 #endif
-    Pout = node["Pout"].as<double>(0.);
+} catch (const std::exception& e) {
+    throw std::runtime_error(name + " SST: " + e.what());
 }
-void Artery::initialSTOutput()
+void Artery::initialSTOutput(bool roundTrip)
 {
-    std::string STFileName = dirName + name + "_pL.dat";
+    // Avoid collisions between outlets with the same radius, and leave
+    // existing results untouched if a later time step fails.
+    const auto prefix = dirName+name;
+    std::ofstream z, y;
+    z.exceptions(std::ios::badbit | std::ios::failbit);
+    y.exceptions(std::ios::badbit | std::ios::failbit);
+    z.open(prefix+"_Zhat.dat");
+    y.open(prefix+"_Y.dat");
+    z << std::setprecision(std::numeric_limits<double>::max_digits10);
+    y << std::setprecision(std::numeric_limits<double>::max_digits10);
+    const auto& s = tree->spectrum;
+    for (std::size_t k=0; k<tree->yy.size(); ++k) {
+        z << s.at(3*k) << ' ' << s.at(3*k+1) << ' ' << s.at(3*k+2) << '\n';
+        y << tree->yy[k] << '\n';
+    }
+    z.close();
+    y.close();
+    std::vector<double>().swap(tree->spectrum);
+    std::string STFileName = prefix + "_pL.dat";
     auto& STFile = tree->output;
     STFile.open(STFileName, std::ios::out | std::ios::trunc);
     if (STFile.is_open()) {
-        STFile << std::fixed << std::setw(15) << std::setprecision(10);
+        if (roundTrip) STFile << std::setprecision(std::numeric_limits<double>::max_digits10);
+        else STFile << std::fixed << std::setw(15) << std::setprecision(10);
     } else {
-        std::cerr << "Error opening " << STFileName << " for writing.\n";
-        exit(EXIT_FAILURE);
+        throw std::runtime_error("Error opening " + STFileName + " for writing");
     }
 }
 
@@ -900,6 +1035,30 @@ void Artery::writeST(const TimeInfo &timeInfo)
 {
     tree->output << timeInfo.tstart << " " << tree->pL[timeInfo.stSlot()] << "\n";
 }
+double Artery::areaFromProfileInvariant(double value, int face) const {
+    // Newton in log(c/c_ref) stays on the positive branch. The derivative
+    // with respect to this coordinate is 4*sqrt(c^2 + D).
+    const double ref = c0Interface[face], d = endVariance(face);
+    double y = 0.;
+    for (int n = 0; n < 32; ++n) {
+        const double wave = ref*std::exp(y);
+        const double residual = wm::invariant(wave,ref,d) - value;
+        if (std::abs(residual) <= 1.e-13*ref)
+            return arterialAreaFromSpeed(wave,A0Interface[face],betaInterface[face],rho);
+        y -= residual/(4.*wm::speed(wave,d));
+    }
+    throw std::domain_error(name + ": cannot invert Womersley boundary characteristic");
+}
+
+static void reconstructVariance(wm::Profile& profile, const std::vector<double>& d) {
+    for (std::size_t i=0; i<d.size(); ++i) {
+        const double half = i == 0 || i+1 == d.size() ? 0. :
+            0.5*mcIncrement(d[i]-d[i-1],d[i+1]-d[i]);
+        profile.left[i] = d[i]-half;
+        profile.right[i] = d[i]+half;
+    }
+}
+
 // muscl-hancock
 
 void Artery::reconstructCellBoundaryValue(std::span<const double> Q,
@@ -945,73 +1104,80 @@ void Artery::reconstructCellBoundaryValue(std::span<const double> Q,
         dPsi[i+1] = Psi[i+1] - Psi[i];
         #endif
     }
+    if (cslReconstruction) {
+        const double h = dt/dx;
+        // At a fixed material dA/dP=A/(rho*c^2) for either elastic law.
+        // Always reconstruct pressure on a vein, including in collapse.
+        const bool pressureField = isVein() || wellBalancedArtery;
+        for (int i=0; i<M; ++i) {
+            const double wave = getWaveSpeed(A[i],A0[i],beta[i],rho);
+            const double velocity = Q[i]/A[i];
+            if (!(std::abs(velocity)<wave && h>=0. && h*(std::abs(velocity)+wave)<=1.+1.e-12))
+                throw std::domain_error(name + ": characteristic_csl requires subcritical flow and CFL <= 1");
+            const double scale = pressureField ? A[i]/(rho*wave*wave) : 1.;
+            const auto s = eon::cardio1d::characteristic::project(i,M,velocity,wave,scale,h,
+                [&](std::size_t j){ return eon::cardio1d::characteristic::Increments<double>{dA[j],dQ[j]}; });
+            if (!std::isfinite(s.field) || !std::isfinite(s.flow))
+                throw std::domain_error(name + ": non-finite characteristic increment");
+            // For area reconstruction reject a singular state before the
+            // nonlinear flux, including the half-step source denominator.
+            // Pressure reconstruction checks the face law in faceArea below.
+            if (!pressureField) {
+                const double minimum = A[i]-.5*std::abs(s.field);
+                if (!(minimum>0. && minimum-.5*h*s.flow>0.))
+                    throw std::domain_error(name + ": non-positive characteristic predictor area");
+            }
+            deltaA[i]=deltaAdeltaXl[i]=deltaAdeltaXr[i]=s.field/dx;
+            deltaQ[i]=deltaQdeltaXl[i]=deltaQdeltaXr[i]=s.flow/dx;
+        }
+    } else if (mcReconstruction) {
+        // One symmetric slope at both faces, including pressure-limited veins.
+        for (int i=0; i<M; ++i) {
+            deltaA[i]=deltaAdeltaXl[i]=deltaAdeltaXr[i]=mcIncrement(dA[i],dA[i+1])/dx;
+            deltaQ[i]=deltaQdeltaXl[i]=deltaQdeltaXr[i]=mcIncrement(dQ[i],dQ[i+1])/dx;
+        }
+    } else {
 #if defined(_OPENMP) && _OPENMP >= 201307
 #pragma omp simd
 #endif
-    for(size_t i=0;i<M;++i){
-        rA[i] = (fabs(dA[i+1]) < 1e-22) ? 
-             1.0 * (dA[i] > 0 ? INT_MAX : -INT_MAX) :
-             dA[i] / dA[i+1];
-        rQ[i] = (fabs(dQ[i+1]) < 1e-22) ? 
-             1.0 * (dQ[i] > 0 ? INT_MAX : -INT_MAX) :
-             dQ[i] / dQ[i+1];
-        #ifdef USE_TRANSPORT
-        rPsi[i] = (fabs(dPsi[i+1]) < 1e-22) ? 
-             1.0 * (dPsi[i] > 0 ? INT_MAX : -INT_MAX) :
-             dPsi[i] / dPsi[i+1];
-        #endif
-    }
-    // for(size_t i=0;i<M;++i){
-    //     if(fabs(dA[i+1]) < 1e-8)
-    //         rA[i] = 1.0 * (dA[i] > 0 ? INT_MAX : -INT_MAX);
-    //     else
-    //         rA[i] = dA[i] / dA[i+1];
-    //     if(fabs(dQ[i+1]) < 1e-8)
-    //         rQ[i] = 1.0 * (dQ[i] > 0 ? INT_MAX : -INT_MAX);
-    //     else
-    //         rQ[i] = dQ[i] / dQ[i+1];
-    // }
+        for(size_t i=0;i<M;++i){
+            rA[i] = (fabs(dA[i+1]) < 1e-22) ?
+                 1.0 * (dA[i] > 0 ? INT_MAX : -INT_MAX) :
+                 dA[i] / dA[i+1];
+            rQ[i] = (fabs(dQ[i+1]) < 1e-22) ?
+                 1.0 * (dQ[i] > 0 ? INT_MAX : -INT_MAX) :
+                 dQ[i] / dQ[i+1];
+            #ifdef USE_TRANSPORT
+            rPsi[i] = (fabs(dPsi[i+1]) < 1e-22) ?
+                 1.0 * (dPsi[i] > 0 ? INT_MAX : -INT_MAX) :
+                 dPsi[i] / dPsi[i+1];
+            #endif
+        }
 #if defined(_OPENMP) && _OPENMP >= 201307
 #pragma omp simd
 #endif
-    for(size_t i=0;i<M;++i){
-        phirA[i] = superbee(rA[i]);
-        phirQ[i] = superbee(rQ[i]);
-        #ifdef USE_TRANSPORT
-        phirPsi[i] = superbee(rPsi[i]);
-        #endif
-    }
-    // for(size_t i=0;i<M;++i){
-    //     phirA[i] = minmod(rA[i]);
-    //     phirQ[i] = minmod(rQ[i]);
-    //     #ifdef USE_TRANSPORT
-    //     phirPsi[i] = minmod(rPsi[i]);
-    //     #endif
-    // }
+        for(size_t i=0;i<M;++i){
+            phirA[i] = superbee(rA[i]);
+            phirQ[i] = superbee(rQ[i]);
+            #ifdef USE_TRANSPORT
+            phirPsi[i] = superbee(rPsi[i]);
+            #endif
+        }
 #if defined(_OPENMP) && _OPENMP >= 201307
 #pragma omp simd
 #endif
-    for(size_t i=0;i<M;++i){
-        deltaAdeltaXl[i] = ( 0.5*phirA[i  ]*((1.+kappaMUSCL)*dA[i  ]+(1.-kappaMUSCL)*dA[i+1]) ) / dx;
-        deltaAdeltaXr[i] = ( 0.5*phirA[i  ]*((1.-kappaMUSCL)*dA[i  ]+(1.+kappaMUSCL)*dA[i+1]) ) / dx;
-        deltaQdeltaXl[i] = ( 0.5*phirQ[i  ]*((1.+kappaMUSCL)*dQ[i  ]+(1.-kappaMUSCL)*dQ[i+1]) ) / dx;
-        deltaQdeltaXr[i] = ( 0.5*phirQ[i  ]*((1.-kappaMUSCL)*dQ[i  ]+(1.+kappaMUSCL)*dQ[i+1]) ) / dx;
-        deltaA[i] = ( 0.5*phirA[i  ]*( dA[i  ]+dA[i+1]) ) / dx;
-        deltaQ[i] = ( 0.5*phirQ[i  ]*( dQ[i  ]+dQ[i+1]) ) / dx;
-        #ifdef USE_TRANSPORT
-        deltaPsideltaXl[i] = ( 0.5*phirPsi[i  ]*((1.+kappaMUSCL)*dPsi[i  ]+(1.-kappaMUSCL)*dPsi[i+1]) ) / dx;
-        deltaPsideltaXr[i] = ( 0.5*phirPsi[i  ]*((1.-kappaMUSCL)*dPsi[i  ]+(1.+kappaMUSCL)*dPsi[i+1]) ) / dx;
-        deltaPsi[i] = ( 0.5*phirPsi[i  ]*( dPsi[i  ]+dPsi[i+1]) ) / dx;
-        #endif
-    }
-    if(mcReconstruction) {
-        // A single symmetric slope at both faces. Keep pressure limiting in
-        // veins (limitedField above), and preserve the original Hancock step.
-        for(int i=0;i<M;++i) {
-            const double a=mcIncrement(dA[i],dA[i+1])/dx;
-            const double q=mcIncrement(dQ[i],dQ[i+1])/dx;
-            deltaA[i]=deltaAdeltaXl[i]=deltaAdeltaXr[i]=a;
-            deltaQ[i]=deltaQdeltaXl[i]=deltaQdeltaXr[i]=q;
+        for(size_t i=0;i<M;++i){
+            deltaAdeltaXl[i] = ( 0.5*phirA[i  ]*((1.+kappaMUSCL)*dA[i  ]+(1.-kappaMUSCL)*dA[i+1]) ) / dx;
+            deltaAdeltaXr[i] = ( 0.5*phirA[i  ]*((1.-kappaMUSCL)*dA[i  ]+(1.+kappaMUSCL)*dA[i+1]) ) / dx;
+            deltaQdeltaXl[i] = ( 0.5*phirQ[i  ]*((1.+kappaMUSCL)*dQ[i  ]+(1.-kappaMUSCL)*dQ[i+1]) ) / dx;
+            deltaQdeltaXr[i] = ( 0.5*phirQ[i  ]*((1.-kappaMUSCL)*dQ[i  ]+(1.+kappaMUSCL)*dQ[i+1]) ) / dx;
+            deltaA[i] = ( 0.5*phirA[i  ]*( dA[i  ]+dA[i+1]) ) / dx;
+            deltaQ[i] = ( 0.5*phirQ[i  ]*( dQ[i  ]+dQ[i+1]) ) / dx;
+            #ifdef USE_TRANSPORT
+            deltaPsideltaXl[i] = ( 0.5*phirPsi[i  ]*((1.+kappaMUSCL)*dPsi[i  ]+(1.-kappaMUSCL)*dPsi[i+1]) ) / dx;
+            deltaPsideltaXr[i] = ( 0.5*phirPsi[i  ]*((1.-kappaMUSCL)*dPsi[i  ]+(1.+kappaMUSCL)*dPsi[i+1]) ) / dx;
+            deltaPsi[i] = ( 0.5*phirPsi[i  ]*( dPsi[i  ]+dPsi[i+1]) ) / dx;
+            #endif
         }
     }
 #if defined(_OPENMP) && _OPENMP >= 201307
@@ -1040,14 +1206,33 @@ void Artery::reconstructCellBoundaryValue(std::span<const double> Q,
             return A0Interface[j]*radiusRatio*radiusRatio;
         };
         const double halfStep = 0.5*dt/dx;
+        if (womersley) {
+            if (!(dt > 0. && dt <= getMinDtLocal()*(1.+1.e-12)))
+                throw std::domain_error(name + ": Womersley cell CFL or friction limit exceeded");
+            reconstructVariance(*womersley,womersley->variance);
+        }
         for (int i = 0; i < M; ++i) {
             const double dp = cellAr[i]-cellAl[i];
             const double al = faceArea(cellAl[i],i);
             const double ar = faceArea(cellAr[i],i+1);
             const double ql = cellQl[i], qr = cellQr[i];
             const double da = -halfStep*(qr-ql);
-            const double dq = -halfStep*(qr*qr/ar - ql*ql/al + A[i]/rho*dp)
-                              + 0.5*dt*Cf*Q[i]/A[i];
+            if (womersley && !(al > 0. && ar > 0. && al+da > 0. && ar+da > 0. && A[i]+da > 0.))
+                throw std::domain_error(name + ": non-positive Womersley predictor area");
+            const double ml = convectiveMomentum(ql,al,womersley ? womersley->left[i] : 0.);
+            const double mr = convectiveMomentum(qr,ar,womersley ? womersley->right[i] : 0.);
+            double dq = -halfStep*(mr-ml + A[i]/rho*dp);
+            if (unsteadyWall()) {
+                // The predicted profile is disposable. Both stages start from t_n.
+                const auto wall=wallStep(i,0.5*dt,Q[i],A[i],da,dq);
+                dq -= 0.5*dt*wallDragScale()*wall.meanShearVelocity;
+                womersley->midpoint[i] = wall.next.variance();
+            } else {
+                dq += 0.5*dt*Cf*Q[i]/A[i];
+                if (womersley)
+                    womersley->midpoint[i] = womersley->history[i].advanced(
+                        Q[i]/A[i], (Q[i]+dq)/(A[i]+da), 0.5*dt*M_PI*mu/(rho*A0[i])).variance();
+            }
             if (al+da > 0.0 && ar+da > 0.0 && A[i]+da > 0.0 &&
                 (!isCuff() || (al+da < cuff.wall.limit()*A0Interface[i] &&
                                ar+da < cuff.wall.limit()*A0Interface[i+1]))) {
@@ -1065,6 +1250,11 @@ void Artery::reconstructCellBoundaryValue(std::span<const double> Q,
                 cellAr[i] = cellAr_hat[i] = faceArea(psi,i+1);
                 cellQl[i] = cellQr[i] = cellQl_hat[i] = cellQr_hat[i] = Q[i];
             }
+        }
+        if (womersley) {
+            reconstructVariance(*womersley,womersley->midpoint);
+            checkedProfileSpeed(cellAl_hat[0],cellQl_hat[0],A0Interface[0],betaInterface[0],endVariance(0),dt);
+            checkedProfileSpeed(cellAr_hat[M-1],cellQr_hat[M-1],A0Interface[M],betaInterface[M],endVariance(M),dt);
         }
     } else {
         // MUSCL-hancock reconstruct
@@ -1105,7 +1295,19 @@ void Artery::reconstructCellBoundaryValue(std::span<const double> Q,
     #endif
 }
 
-// MUSCL-hancock-HLLC flux
+double Artery::checkedProfileSpeed(double a, double q, double a0, double b,
+                                   double d, double dt) const {
+    if (!(a > 0. && d >= 0.) || !std::isfinite(a) || !std::isfinite(d))
+        throw std::domain_error(name + ": invalid Womersley area or variance");
+    const double wave = wm::speed(arterialWaveSpeed(a,a0,b,rho),d);
+    const double velocity = std::abs(q/a);
+    if (!(velocity < wave))
+        throw std::domain_error(name + ": Womersley requires subcritical flow");
+    if (!std::isfinite(wave) || (velocity+wave)*dt > dx*(1.+1.e-12))
+        throw std::domain_error(name + ": Womersley characteristic CFL exceeded");
+    return wave;
+}
+
 void Artery::RHS(std::span<const double> Q,
     std::span<const double> A,
     #ifdef USE_TRANSPORT
@@ -1159,6 +1361,13 @@ void Artery::RHS(std::span<const double> Q,
                 const double cr = arterialWaveSpeed(ar, a0, b, rho);
                 const double ch = 0.5 * (cr + cl) - 0.125 * (ur - ul);
                 const double ah = arterialAreaFromSpeed(ch, a0, b, rho);
+#if defined(HREATS_HLL_SIMD)
+                // The SIMD loop can evaluate both branches in every lane.
+                // Factor the shock speed so its limit at ah == a is c,
+                // without a 0/0 or cancellation of nearly equal potentials.
+                sl = ul - (ah > al ? hll::shockSpeed(ch*ch, cl*cl) : cl);
+                sr = ur + (ah > ar ? hll::shockSpeed(ch*ch, cr*cr) : cr);
+#else
                 sl = ul - cl;
                 sr = ur + cr;
                 if (ah > al) {
@@ -1171,6 +1380,7 @@ void Artery::RHS(std::span<const double> Q,
                         * (arterialPhi(ah, a0, b, rho) - arterialPhi(ar, a0, b, rho)));
                     sr = ur + mr / ar;
                 }
+#endif
             }
 #ifndef USE_TRANSPORT
             if (sl >= 0.0) {
@@ -1210,16 +1420,38 @@ void Artery::RHS(std::span<const double> Q,
 #endif
         }
     };
-    if (isCuff()) interior.operator()<false,true>();
+    if (womersley) {
+        if (integrated)
+            throw std::logic_error("Womersley momentum requires synchronous boundary fluxes");
+        // Subcritical HLL, with a common conservative flux and two independent
+        // local histories. The history itself has no advective flux.
+        for (int i=1; i<M; ++i) {
+            const double al=cellAr_hat[i-1], ar=cellAl_hat[i];
+            const double ql=cellQr_hat[i-1], qr=cellQl_hat[i];
+            const double dl=womersley->right[i-1], dr=womersley->left[i];
+            const double a0=A0Interface[i], b=betaInterface[i];
+            const double cl=checkedProfileSpeed(al,ql,a0,b,dl,dt);
+            const double cr=checkedProfileSpeed(ar,qr,a0,b,dr,dt);
+            const double sl=std::min(ql/al-cl,qr/ar-cr);
+            const double sr=std::max(ql/al+cl,qr/ar+cr);
+            const double fl=getFluxMomentum(ql,al,a0,b,rho,dl);
+            const double fr=getFluxMomentum(qr,ar,a0,b,rho,dr);
+            fluxA[i]=(sr*ql-sl*qr+sl*sr*(ar-al))/(sr-sl);
+            fluxQ[i]=(sr*fl-sl*fr+sl*sr*(qr-ql))/(sr-sl);
+        }
+        checkedProfileSpeed(A0Star,Q0Star,A0Interface[0],betaInterface[0],endVariance(0),dt);
+        checkedProfileSpeed(AMStar,QMStar,A0Interface[M],betaInterface[M],endVariance(M),dt);
+    }
+    else if (isCuff()) interior.operator()<false,true>();
     else if (isVein()) interior.operator()<true,false>();
     else interior.operator()<false,false>();
 
 
     //
     fluxA[0] = Q0Star;
-    fluxQ[0] = getFluxMomentum(Q0Star, A0Star, A0Interface[0], betaInterface[0], rho);
+    fluxQ[0] = getFluxMomentum(Q0Star, A0Star, A0Interface[0], betaInterface[0], rho, endVariance(0));
     fluxA[M] = QMStar;
-    fluxQ[M] = getFluxMomentum(QMStar, AMStar, A0Interface[M], betaInterface[M], rho);
+    fluxQ[M] = getFluxMomentum(QMStar, AMStar, A0Interface[M], betaInterface[M], rho, endVariance(M));
     if(integrated) {
 #ifdef USE_TRANSPORT
         throw std::logic_error("local time flux override does not support transport");
@@ -1264,7 +1496,14 @@ void Artery::RHS(std::span<const double> Q,
                 geometry = equilibrium(i+1) - equilibrium(i);
             }
             RHSA[i] = -(fluxA[i+1]-fluxA[i])/dx;
-            RHSQ[i] = (geometry - (fluxQ[i+1]-fluxQ[i]))/dx + Cf*qm/am;
+            const double freeRate=(geometry - (fluxQ[i+1]-fluxQ[i]))/dx;
+            if (unsteadyWall()) {
+                const auto wall=wallStep(i,dt,Q[i],A[i],dt*RHSA[i],dt*freeRate);
+                RHSQ[i] = freeRate-wallDragScale()*wall.meanShearVelocity;
+                womersley->trial[i]=wall.next;
+            } else {
+                RHSQ[i] = freeRate + Cf*qm/am;
+            }
 #ifdef USE_TRANSPORT
             RHSPSI[rungeKuttaStep][i] = -(fluxPsi[i+1]-fluxPsi[i])/dx;
 #endif
@@ -1424,8 +1663,34 @@ void Artery::solverEuler(double dt, Workspace::Euler& work,
         this->Psi,
         #endif
         dt, 0, work, integrated);
+    // Freeze the same pre-step end tractions used in the pressure solves
+    // before overwriting either field. No additional history on rollback.
+    const double leftStress = endViscousPressure(false), rightStress = endViscousPressure(true);
     // Reject the entire trial before evaluating a singular wall law. Never
     // repair a negative cell by adding volume behind the flux register.
+    if (womersley) {
+        for (int i=0; i<M; ++i) {
+            const double a=Aold[i]+dt*work.RHSA[i], q=Qold[i]+dt*work.RHSQ[i];
+            if (!(a>0.)) throw std::domain_error(name + ": non-positive Womersley update area");
+            auto& next = womersley->trial[i];
+            if (!unsteadyWall())
+                next = womersley->history[i].advanced(
+                    Qold[i]/Aold[i],q/a,dt*M_PI*mu/(rho*A0[i]));
+            const double d=next.variance();
+            checkedProfileSpeed(a,q,A0[i],beta[i],d,dt);
+            womersley->midpoint[i]=d;
+        }
+        womersley->history.swap(womersley->trial);
+        womersley->variance.swap(womersley->midpoint);
+        womersley->left.front()=womersley->variance.front();
+        womersley->right.back()=womersley->variance.back();
+    }
+    if (cslReconstruction) for (int i=0; i<M; ++i) {
+        const double area=Aold[i]+dt*work.RHSA[i], flow=Qold[i]+dt*work.RHSQ[i];
+        if (!(area>0. && std::isfinite(area) &&
+              std::abs(flow/area)<getWaveSpeed(area,A0[i],beta[i],rho)))
+            throw std::domain_error(name + ": invalid or supercritical characteristic update");
+    }
     if (isCuff()) for(int i=0;i<M;++i) {
         const double a=Aold[i]+dt*work.RHSA[i];
         if (!(a>0. && a/A0[i]<cuff.wall.limit()))
@@ -1444,7 +1709,7 @@ void Artery::solverEuler(double dt, Workspace::Euler& work,
     }
 
     if (visco) {
-        solveVisco(dt, work);
+        solveVisco(dt, work, leftStress, rightStress);
     }
     #ifdef USE_TRANSPORT
     // solve diffusion of Psi
@@ -1465,6 +1730,10 @@ void Artery::solverEuler(double dt, Workspace::Euler& work,
         maxSpeed = std::max(maxSpeed, speed);
     }
     badCell = firstBad == M ? -1 : firstBad;
+    if (womersley) {
+        for (int i=0; i<M; ++i)
+            maxSpeed = std::max(maxSpeed,std::abs(U[i])+wm::speed(c[i],womersley->variance[i]));
+    }
     maxCharacteristicSpeed = maxSpeed;
     if (trackC0D) {
         const double previous = C0D;
@@ -1480,11 +1749,25 @@ void Artery::sampleDerived(double dt) {
 #endif
     for (int i = 0; i < M; ++i) {
         P[i] = pressureAt(i, dt);
-        WSS[i] = get_WSS(Qold[i], Aold[i]);
+        WSS[i] = wallShearAt(i);
     }
 }
 
-void Artery::solveVisco(double dt, Workspace::Euler& work) {
+double Artery::endViscousPressure(bool right) const {
+    if (!visco || !visco->gradientEnds) return 0.;
+    return eon::cardio1d::kelvin_voigt::gradientPressure<double>(
+        Aold,Qold,A0,visco->Cv,dx,rho,right,[](double x){return std::sqrt(x);});
+}
+
+void Artery::solveVisco(double dt, Workspace::Euler& work, double left, double right) {
+    if (visco->kelvinVoigt) {
+        if (visco->gradientEnds)
+            eon::cardio1d::kelvin_voigt::applyEndPressure<double>(Aold,Qold,dx,rho,dt,left,right);
+        eon::cardio1d::kelvin_voigt::diffuse<double>(
+            Aold, Qold, A0, visco->Cv, dx, dt, work.Asource,
+            [](double x) { return std::sqrt(x); });
+        return;
+    }
     // The Euler update, including any transported scalar, has consumed both
     // sources and both RHS arrays. Thomas overwrites all M entries before use.
     auto& aaa = work.Asource;
@@ -1579,8 +1862,9 @@ void Artery::solveVisco(double dt, Workspace::Euler& work) {
 
 double Artery::getMinDtLocal() {
     double dt = dx / maxCharacteristicSpeed;
-    // The explicit wall friction mode has a separate near-collapse time scale.
-    if (isCuff() && Cf<0.) dt=std::min(dt,*std::min_element(Aold.begin(),Aold.end())/(-Cf));
+    // Limit the damping time scale even with the implicit wall update, to
+    // resolve decay in narrow vessels. The diffusive poles impose no explicit CFL.
+    if ((isCuff() || womersley) && Cf<0.) dt=std::min(dt,*std::min_element(Aold.begin(),Aold.end())/(-Cf));
     if (!(dt > 0.0) || !std::isfinite(dt))
         throw std::runtime_error(name + ": invalid local CFL limit");
     return dt;

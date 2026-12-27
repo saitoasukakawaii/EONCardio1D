@@ -7,6 +7,9 @@ from collections import Counter
 import numpy as np
 import yaml
 
+# The local NumPy and the older CI build use different integration names.
+trapezoid = np.trapezoid if hasattr(np, "trapezoid") else np.trapz
+
 PERIOD={2:1.1,3:.955,4:1.1,5:.827,6:1.}
 REF_ORIGIN={2:8.855,3:19.1,4:28.6}
 MATTHYS=[('AorticArchII',10),('ThoracicAortaII',17),('LSubclavianI',11),('RIliacFemoralII',29),('LUlnar',14),('RAnteriorTibial',34),('RUlnar',7),('Splenic',20)]
@@ -128,16 +131,27 @@ def table_metrics(ref,sim,kind):
     e=(sim-ref)/scale
     return {'rms_pct':float(np.sqrt(np.mean(e*e))*100),'max_pct':float(np.max(np.abs(e))*100),'sys_pct':float((np.max(sim)-peak)/peak*100),'dias_pct':float((np.min(sim)-np.min(ref))/(np.min(ref) if kind=='P' else peak)*100)}
 
-def prepare(a,b,out,dx):
+def prepare(a,b,out,dx,*,observe_ends=False,reconstruction="mc"):
+    if reconstruction not in ("mc","characteristic_csl"):
+        raise ValueError("unsupported Boileau reconstruction")
+    if observe_ends and b not in (2,3,4):
+        raise ValueError("registered end observations require benchmark 2, 3 or 4")
     cfg,loads,sites=network(a,b);T=PERIOD[b];q=inlet(a,b)
-    for v in cfg['network']:v['M']=max(4,int(math.ceil(v['L']/dx)))
+    for v in cfg['network']:
+        v['M']=max(4,int(math.ceil(v['L']/dx)))
+        v['reconstruction']=reconstruction
     out.mkdir(parents=True,exist_ok=False)
     spec=dict(network_yaml='network.yaml',inlet_file='inflow.dat',cycles={2:12,3:24,4:32,5:24,6:24}[b],samples_per_cycle=round(T*1000),cfl_fraction=.75,boundary='rcr',loads=loads,sites=sites)
+    if observe_ends:
+        spec['observe_vessel_ends'] = True
     (out/'network.yaml').write_text(yaml.safe_dump(cfg,sort_keys=False));(out/'case.yaml').write_text(yaml.safe_dump(spec,sort_keys=False));np.savetxt(out/'inflow.dat',q,fmt='%.17g')
     refs=[];members={'README.txt','inflow.txt'}
     if b in (5,6):members.add('mesh.txt')
     if b<=4:
         selected=[('mid','')] if b<4 else [('aorta_mid','_AortaMid'),('iliac_mid','_IliacMid')]
+        if observe_ends and b == 4:
+            # Sec. 4.4 and Fig. 5 specify the distal end of the aorta.
+            selected.append(('junction','_Junction'))
         for site,suffix in selected:
             for method in ['FVM','DCG']:
                 name='NumData/'+method+suffix+'.txt';v=a.arr(b,name,5 if b<4 else 4);start,end=cycle(v,T);sel=(v[:,0]>=start-1e-10)&(v[:,0]<end-1e-10);rows=v[sel].copy();rows[:,0]-=start
@@ -157,11 +171,21 @@ def prepare(a,b,out,dx):
     entries=[]
     for site,method,rows,member in refs:
         filename=f'{site}-{method}.csv';np.savetxt(out/filename,rows,delimiter=',',fmt='%.17g');entries.append({'site':site,'method':method,'file':filename,'source':a.receipt(b,member),'sha256':sha((out/filename).read_bytes()),'samples':len(rows)})
-    meta={'benchmark':b,'period':T,'archive_sha256':a.hash,'publisher_verified':False,'geometry_count':len(cfg['network']),'load_count':len(loads),'dx_target_m':dx,'cells':sum(v['M'] for v in cfg['network']),'site_count':len(sites),'members':[a.receipt(b,n) for n in sorted(members)],'references':entries,'generated_inputs':{n:sha((out/n).read_bytes()) for n in ('case.yaml','network.yaml','inflow.dat')},'inlet_ml_per_beat':float(np.trapz(q[:,1],q[:,0])*1e6),'note':'Midpoint only; B4 junction and endpoint pressure gradient remain open. Reference samples are not extrapolated to synthesize endpoints; experiment coverage is as supplied.'}
+    meta={'benchmark':b,'period':T,'archive_sha256':a.hash,'publisher_verified':False,'geometry_count':len(cfg['network']),'load_count':len(loads),'dx_target_m':dx,'cells':sum(v['M'] for v in cfg['network']),'site_count':len(sites),'members':[a.receipt(b,n) for n in sorted(members)],'references':entries,'generated_inputs':{n:sha((out/n).read_bytes()) for n in ('case.yaml','network.yaml','inflow.dat')},'inlet_ml_per_beat':float(trapezoid(q[:,1],q[:,0])*1e6),'note':'Midpoint only; B4 junction and endpoint pressure gradient remain open. Reference samples are not extrapolated to synthesize endpoints; experiment coverage is as supplied.'}
+    if b <= 4:
+        meta['reference_3d_time_origin_s'] = REF_ORIGIN[b]
+    if observe_ends:
+        meta['end_observations'] = 'aorta_out' if b == 4 else 'inlet_minus_outlet'
+        meta['note'] = 'Instantaneous elastic ends resolved with current Pc and prescribed inflow. Published samples only.'
     (out/'mapping.json').write_text(json.dumps(meta,indent=2)+'\n');return meta
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('archive',type=pathlib.Path);p.add_argument('output',type=pathlib.Path);p.add_argument('--benchmark',type=int,choices=range(2,7));p.add_argument('--dx',type=float,default=.002);a=p.parse_args();z=Archive(a.archive)
+    p=argparse.ArgumentParser();p.add_argument('archive',type=pathlib.Path);p.add_argument('output',type=pathlib.Path);p.add_argument('--benchmark',type=int,choices=range(2,7));p.add_argument('--dx',type=float,default=.002)
+    p.add_argument('--reconstruction',choices=('mc','characteristic_csl'),default='mc')
+    p.add_argument('--observe-ends',action='store_true',help='also sample pressure differences (2/3) or the parent end (4)')
+    a=p.parse_args()
+    if a.observe_ends and a.benchmark not in (2,3,4):p.error('--observe-ends needs --benchmark 2, 3 or 4')
+    z=Archive(a.archive)
     if not math.isfinite(a.dx) or a.dx<=0:raise ValueError('invalid dx')
     for b in [a.benchmark] if a.benchmark else range(2,7):
-        m=prepare(z,b,a.output/f'b{b}',a.dx);print(json.dumps({k:v for k,v in m.items() if k not in ('members','references','generated_inputs')},allow_nan=False))
+        m=prepare(z,b,a.output/f'b{b}',a.dx,observe_ends=a.observe_ends,reconstruction=a.reconstruction);print(json.dumps({k:v for k,v in m.items() if k not in ('members','references','generated_inputs')},allow_nan=False))

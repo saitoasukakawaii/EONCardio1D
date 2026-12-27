@@ -23,6 +23,12 @@ int main(int argc,char** argv) try {
     const double cfl=spec["cfl_fraction"].as<double>();
     const bool absorbing=spec["boundary"].as<std::string>()=="absorbing";
     const bool lv=spec["reymond_reduced_lv"].as<bool>(false);
+    const bool observeEnds=spec["observe_vessel_ends"].as<bool>(false);
+    const bool wallPressure=spec["viscoelastic_pressure"].as<bool>(false);
+    if(wallPressure && (observeEnds||absorbing||lv))
+        throw std::invalid_argument("viscoelastic observations require prescribed flow, R/RCR and cell-center sites");
+    if(observeEnds&&(absorbing||lv))
+        throw std::invalid_argument("vessel end observation requires prescribed flow and R/RCR loads");
     if(lv && (absorbing || std::abs(period-.8)>1e-12))throw std::invalid_argument("reduced LV requires 0.8s and RCR");
     reymond_projection::LV heart;
     if(!std::isfinite(period)||period<=0||cycles<1||cycles>200||samples<20||samples>100000||
@@ -72,6 +78,7 @@ int main(int argc,char** argv) try {
         sites.push_back(site);
     }
     if(sites.empty())throw std::invalid_argument("empty observation list");
+    auto observer=observeEnds?net.makeCellResidualEvaluator():nullptr;
     if(!fs::create_directory(out))throw std::runtime_error("output directory must be new");
     fs::copy_file(file,out/"case.yaml");
     fs::copy_file(root/spec["network_yaml"].as<std::string>(),out/"network.yaml");
@@ -82,6 +89,20 @@ int main(int argc,char** argv) try {
     for(const auto& x:sites)csv<<','<<x.label<<"_P,"<<x.label<<"_Q,"<<x.label<<"_A";
     for(auto id:outletIds)if(!absorbing)csv<<",pc_"<<id;
     csv<<'\n';
+    std::ofstream endCsv;
+    if(observer){
+        endCsv.exceptions(std::ios::badbit|std::ios::failbit);
+        endCsv.open(out/"vessel_ends.csv");
+        endCsv<<std::setprecision(17)<<"cycle,phase_s,t_s";
+        for(const auto& v:cfg["network"]){
+            const auto label=v["label"].as<std::string>();
+            if(label.find_first_of(",\n\r")!=std::string::npos)
+                throw std::invalid_argument("invalid vessel label for end observation");
+            for(auto side:{"_in","_out"})for(auto field:{"_P","_Q","_A"})
+                endCsv<<','<<label<<side<<field;
+        }
+        endCsv<<'\n';
+    }
     const auto storage=[&]{long double s=0.;for(const auto& l:loads)s+=l.law.compliance*(l.pc-l.law.reservoir);return s;};
     const long double initial=net.volume()+storage();long double vin=0.,vout=0.;
     double maxDrift=0.,maxPressure=0.;
@@ -90,8 +111,11 @@ int main(int argc,char** argv) try {
         const auto fields=net.committedFields();
         for(const auto& s:sites){
             const auto v=std::find_if(fields.begin(),fields.end(),[&](const auto& f){return f.label==s.vessel;});
-            if(v==fields.end()||v->positionM.size()<2||v->staticPressurePa.size()!=v->positionM.size())
-                throw std::invalid_argument("site needs elastic vessel and physical cell centers");
+            if(v==fields.end()||v->positionM.size()<2)
+                throw std::invalid_argument("site needs a vessel with physical cell centers");
+            const auto& pressure=wallPressure?v->viscoelasticPressurePa:v->staticPressurePa;
+            if(pressure.size()!=v->positionM.size())
+                throw std::invalid_argument("site does not match selected pressure model");
             // Only interpolate between physical cell centers. A boundary flux
             // face is a different measurement and is deliberately not relabeled
             // as an endpoint nodal solution or extrapolated.
@@ -102,9 +126,31 @@ int main(int argc,char** argv) try {
                 if(v->positionM[j]==s.x)return y[j];
                 return std::lerp(y[j-1],y[j],(s.x-v->positionM[j-1])/(v->positionM[j]-v->positionM[j-1]));
             };
-            csv<<','<<at(v->staticPressurePa)<<','<<at(v->flow)<<','<<at(v->area);
+            csv<<','<<at(pressure)<<','<<at(v->flow)<<','<<at(v->area);
         }
         for(const auto& l:loads)csv<<','<<l.pc;csv<<'\n';
+        if(observer){
+            // Resolve at the recorded physical time, including phase zero.
+            // No pulse shift, endpoint extrapolation or reuse of half-step data.
+            std::vector<PortCommand> commands;
+            std::size_t k=0;
+            for(const auto& port:ports){
+                if(port.end==End::inlet)
+                    commands.push_back({port.node,Control::outflow,-inflow(net.time())});
+                else {
+                    const auto& l=loads.at(k++);
+                    if(l.law.compliance>0.)
+                        commands.push_back({port.node,Control::impedance,l.pc,l.law.rp});
+                    else commands.push_back({port.node,Control::impedance,l.law.reservoir,l.law.rd});
+                }
+            }
+            const auto ends=observer->sampleVesselEnds(net.committedCellState(),commands);
+            endCsv<<cycle<<','<<phase<<','<<net.time();
+            for(const auto& v:ends)
+                for(const auto& s:{v.inlet,v.outlet})
+                    endCsv<<','<<s.staticPressurePa<<','<<s.axialFlow<<','<<s.area;
+            endCsv<<'\n';
+        }
     };
     std::size_t steps=0;
     for(int cycle=1;cycle<=cycles;++cycle){
@@ -136,6 +182,7 @@ int main(int argc,char** argv) try {
         }
     }
     csv.close();if(!csv)throw std::runtime_error("evidence write failed");
+    if(observer)endCsv.close();
     std::cout<<std::setprecision(17)<<"steps="<<steps<<" initial_volume_m3="<<double(initial)<<" max_mass_m3="<<maxDrift
              <<" max_pressure_residual_pa="<<maxPressure<<'\n';
     if(maxDrift>1e-12||maxPressure>1e-5)throw std::runtime_error("published case numerical ledger failed");

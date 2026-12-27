@@ -30,10 +30,10 @@ jobs:
           test -f /etc/apt/sources.list.d/ubuntu.sources
           apt_opts=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- -o Acquire::Retries=3)
           sudo apt-get "${apt_opts[@]}" update
-          sudo apt-get "${apt_opts[@]}" install -y gfortran pkg-config libyaml-cpp-dev libfftw3-dev libjsoncpp-dev python3-numpy python3-yaml
+          sudo apt-get "${apt_opts[@]}" install -y gfortran pkg-config libyaml-cpp-dev libfftw3-dev libjsoncpp-dev python3-numpy python3-yaml python3-scipy
       - run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
-            -DHREATS_BUILD_TESTS=ON -DHREATS_NATIVE=OFF -DHREATS_STRICT_FP=ON \
+            -DPython3_EXECUTABLE=/usr/bin/python3 -DHREATS_BUILD_TESTS=ON -DHREATS_NATIVE=OFF -DHREATS_STRICT_FP=ON \
             -DUSE_OpenMP=${{ matrix.openmp }} -DCMAKE_DISABLE_FIND_PACKAGE_Eigen3=TRUE -DEONCARDIO1D_ALLOW_FETCH_DEPS=OFF \
             -DEONCARDIO0D_SOURCE_DIR="$PWD/upstream-cardio0d" -DBUILD_TESTING=OFF
       - run: cmake --build build --parallel 2
@@ -44,9 +44,9 @@ jobs:
             exit 1
           fi
       - run: ctest --test-dir build --output-on-failure
-      - name: Legacy mixed arterial/venous junction regression
+      - name: Arterial boundaries, periodic structured trees, viscoelastic walls and mixed junctions
         run: |
-          /usr/bin/python3 tests/regression.py build/HREATS-TFBLAB -k test_vein_junctions
+          /usr/bin/python3 tests/regression.py build/HREATS-TFBLAB -k test_arterial_ -k test_tree_ -k test_kelvin_ -k test_vein_junctions
       - name: Independent source-bound junction Jacobian and stenosis loss audit
         if: matrix.openmp == 'OFF'
         run: /usr/bin/python3 tests/audit_junction_jacobians.py
@@ -54,3 +54,8 @@ jobs:
         if: matrix.openmp == 'OFF'
         run: |
           /usr/bin/python3 tests/test_cfl_budget.py
+      - name: Offline validation data and measurement checks
+        if: matrix.openmp == 'OFF'
+        run: |
+          /usr/bin/python3 -B -m unittest discover -s validation/dissection
+          /usr/bin/python3 -B -m unittest discover -s validation/literature

@@ -28,8 +28,25 @@ __pycache__/
 *.svg
 input/**/*Zhat*
 input/**/*Y*
+!input/kelvin-voigt/
+!input/kelvin-voigt/taper.yaml
+!input/kelvin-voigt/pulse.dat
+!input/womersley/
+!input/womersley/tube.yaml
+!input/womersley/velocity.txt
 !input/shock/*.yaml
 !input/regulation/*.yaml
+!input/dissection/*.yaml
+!input/kroon/*.yaml
+!input/reymond/
+!input/reymond/*.yaml
+!input/xiao20/*.yaml
+!validation/literature/fossan-results/*.csv
+!validation/literature/windkessel-results/*.csv
+!validation/literature/xiao-results/*.csv
+!validation/literature/kroon-results/*.csv
+!validation/literature/reymond-results/*.csv
+!validation/literature/cross-results/periodic_*.csv
 build/
 /runs/regulation/
 

@@ -40,6 +40,13 @@ struct TimeInfo
     int tmstps;
     double dt;
     std::uint64_t step = 0;  // current step, starting at 1
+    // One stored pressure per completed step. Until the first beat is
+    // populated, only the already computed lags belong to the history.
+    int stHistory() const {
+        if (step <= 1 || tmstps <= 1) return 0;
+        return step >= static_cast<std::uint64_t>(tmstps)
+               ? tmstps - 1 : static_cast<int>(step - 1);
+    }
     int stSlot() const {
         return static_cast<int>((step % tmstps + 1) % tmstps);
     }

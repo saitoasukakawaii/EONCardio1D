@@ -25,17 +25,23 @@ inline constexpr double flowToSI(double mlPerSecond) { return mlPerSecond*1e-6; 
 inline constexpr double flowToMlPerSecond(double cubicMetresPerSecond) { return cubicMetresPerSecond*1e6; }
 
 
-// w = outward velocity + I(A), I'(A) = c(A)/A.
+// w = outward velocity + I(A), I'(A) = c(A)/A. With a frozen velocity
+// variance D, c^2 = c_wall^2 + D but A dp/dA stays rho*c_wall^2.
 // Keep the outgoing characteristic from the reconstructed interior face.
 // All laws refer to that face, including its external/reference pressure.
 template<class Invariant, class Speed, class Pressure, class AreaFromPressure>
 PortSample solvePort(End end, Control control, double value, double interiorArea,
                      double interiorAxialFlow, double rho, Invariant invariant,
-                     Speed speed, Pressure pressure, AreaFromPressure inverse) {
+                     Speed wallSpeed, Pressure pressure, AreaFromPressure inverse,
+                     double variance = 0.) {
     const auto positive = [](double x) { return std::isfinite(x) && x > 0; };
     if (!positive(interiorArea) || !positive(rho) || !std::isfinite(value) ||
-        !std::isfinite(interiorAxialFlow))
+        !std::isfinite(interiorAxialFlow) || !std::isfinite(variance) || variance < 0.)
         throw std::invalid_argument("invalid port input");
+    const auto speed = [&](double a) {
+        const double c = wallSpeed(a);
+        return variance == 0. ? c : std::sqrt(c*c+variance);
+    };
     const double u0 = axialSign(end)*interiorAxialFlow/interiorArea;
     const double c0 = speed(interiorArea);
     const double w = u0 + invariant(interiorArea);
@@ -80,41 +86,46 @@ PortSample solvePort(End end, Control control, double value, double interiorArea
         if (!converged) throw std::runtime_error("port Newton did not converge");
     } else throw std::invalid_argument("unknown port control");
     const double c = speed(a), p = pressure(a), u = q/a;
-    const double tangent = -rho*c*c/(a*(c-u));
-    if (!positive(a) || !positive(c) || !std::isfinite(p) || !std::isfinite(q) ||
+    const double cw = variance == 0. ? c : wallSpeed(a);
+    const double tangent = -rho*cw*cw/(a*(c-u));
+    if (!positive(a) || !positive(c) || !positive(cw) || !std::isfinite(p) || !std::isfinite(q) ||
         std::abs(u)>=c || !std::isfinite(tangent))
         throw std::runtime_error("invalid port state");
     return {a,p,q,c,tangent};
 }
 // Direct local solve for a passive affine terminal pressure response. At fixed
 // outgoing characteristic, Q(A)=A*(w-I(A)); solve p(A)-p0-Z*Q(A)=0 in log-area.
-// dF/d(log A) = rho*c^2 + Z*A*(c-u_n) > 0 on the subcritical branch.
+// dF/d(log A) = rho*c_wall^2 + Z*A*(c-u_n) > 0 on the subcritical branch.
 // Start at the reconstructed interior state; never prescribe pressure AND flow.
 template<class Invariant,class Speed,class Pressure>
 PortSample solveImpedancePort(End end,double intercept,double impedance,double interiorArea,
-    double interiorAxialFlow,double rho,Invariant invariant,Speed speed,Pressure pressure) {
+    double interiorAxialFlow,double rho,Invariant invariant,Speed wallSpeed,Pressure pressure,
+    double variance = 0.) {
     const auto positive=[](double x){return std::isfinite(x)&&x>0.;};
     if(!std::isfinite(intercept)||!std::isfinite(impedance)||impedance<0.||
-       !positive(interiorArea)||!positive(rho)||!std::isfinite(interiorAxialFlow))
+       !positive(interiorArea)||!positive(rho)||!std::isfinite(interiorAxialFlow)||
+       !std::isfinite(variance)||variance<0.)
         throw std::invalid_argument("invalid impedance port input");
-    const double u0=axialSign(end)*interiorAxialFlow/interiorArea,c0=speed(interiorArea);
+    const auto speed=[&](double cw){return variance==0. ? cw : std::sqrt(cw*cw+variance);};
+    const double u0=axialSign(end)*interiorAxialFlow/interiorArea,c0=speed(wallSpeed(interiorArea));
     const double w=u0+invariant(interiorArea);
     if(!positive(c0)||!std::isfinite(w)||std::abs(u0)>=c0)
         throw std::runtime_error("impedance interior is not subcritical");
-    struct Candidate {double a,u,c,p,q,f,df;};
+    struct Candidate {double a,u,c,p,q,f,df,stiffness;};
     const auto evaluate=[&](double a) {
         if(!positive(a))throw std::runtime_error("invalid impedance area");
-        const double u=w-invariant(a),c=speed(a),p=pressure(a),q=a*u;
-        const double f=p-intercept-impedance*q,df=rho*c*c+impedance*a*(c-u);
-        if(!positive(c)||std::abs(u)>=c||!std::isfinite(q)||!std::isfinite(p)||
+        const double u=w-invariant(a),cw=wallSpeed(a),c=speed(cw),p=pressure(a),q=a*u;
+        const double stiffness=rho*cw*cw;
+        const double f=p-intercept-impedance*q,df=stiffness+impedance*a*(c-u);
+        if(!positive(cw)||!positive(c)||std::abs(u)>=c||!std::isfinite(q)||!std::isfinite(p)||
            !std::isfinite(f)||!positive(df))throw std::runtime_error("invalid impedance state");
-        return Candidate{a,u,c,p,q,f,df};
+        return Candidate{a,u,c,p,q,f,df,stiffness};
     };
     auto a=evaluate(interiorArea);
     for(int iter=0;iter<80;++iter) {
         const double tolerance=1e-8+1e-13*std::max({std::abs(a.p),std::abs(intercept),std::abs(impedance*a.q)});
         if(std::abs(a.f)<=tolerance) {
-            const double tangent=-rho*a.c*a.c/(a.a*(a.c-a.u));
+            const double tangent=-a.stiffness/(a.a*(a.c-a.u));
             if(!std::isfinite(tangent))throw std::runtime_error("invalid impedance tangent");
             return {a.a,a.p,a.q,a.c,tangent};
         }
@@ -139,7 +150,7 @@ PortSample solveImpedancePort(End end,double intercept,double impedance,double i
                 const double q=(a.p-intercept)/impedance, u=q/a.a;
                 const double roundoff=16*std::numeric_limits<double>::epsilon()*
                     std::max({a.c,std::abs(w),std::abs(invariant(a.a))});
-                const double tangent=-rho*a.c*a.c/(a.a*(a.c-u));
+                const double tangent=-a.stiffness/(a.a*(a.c-u));
                 if(std::isfinite(q) && std::abs(u)<a.c && std::isfinite(tangent) &&
                    std::isfinite(roundoff) && std::abs(u-a.u)<=roundoff &&
                    std::abs(a.p-intercept-impedance*q)<=tolerance)

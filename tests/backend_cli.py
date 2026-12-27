@@ -140,6 +140,28 @@ network:
             compare(work / "cpu", dest, 18, limits={
                 "A": 2.e-10, "Q": 2.e-10, "P": 1.e-5, "U": 2.e-9, "C": 2.e-9, "WSS": 2.e-8})
 
+    # Each option independently needs host boundary or sampling state.
+    for folder, src in (
+            ("mean", config.replace("outletType: wk3,", "outletType: wk3, wk3_integration: exponential_mean,")),
+            ("faces", config.replace("[P, A,", "[Pface, Qface, P, A,")),
+            ("end", config.replace("solver:", "solver:\n  output_cycle_end: true")),
+            ("cycles", config.replace("solver:", "solver:\n  cycle_diagnostics: true"))):
+        case.write_text(src, encoding="utf-8")
+        if "CUDA heart path: hybrid" not in run(work, "cuda"):
+            raise AssertionError(f"{folder}: expected hybrid mode")
+        dest = work / folder
+        (work / "results").rename(dest)
+        if folder == "end":
+            rows = (dest / "root_P.dat").read_text().splitlines()
+            if len(rows) != 45*5 or float(rows[-1].split()[0]) != 0.008:
+                raise AssertionError("missing last-cycle endpoint")
+        if folder == "faces" and len((dest / "root_Qface.dat").read_text().splitlines()) != 44*2:
+            raise AssertionError("missing face samples")
+        if folder == "cycles":
+            rows = (dest / "cycle_diagnostics.csv").read_text().splitlines()[1:]
+            if len(rows) != 6 or not all(abs(float(row.split(",")[14])) < 1.e-14 for row in rows):
+                raise AssertionError("cycle-end cell volumes do not match the face fluxes")
+
     # Failure must preserve a previously published result, including when
     # initialization rejected the very first fixed step on the device.
     result = work / "results"
@@ -171,11 +193,11 @@ def exercise(work):
     configured = original.replace("solver:", "solver:\n  backend: cuda")
     case.write_text(configured, encoding="utf-8")
     run(work, failure="CUDA" if CUDA_BUILD else "EONCARDIO1D_ENABLE_CUDA", hide_device=True)
-    if CUDA_BUILD:
-        shock = configured.replace("backend: cuda", "backend: cuda\n  scheme: ghr_hll")
-        case.write_text(shock.replace("Ccfl: 0.55", "Ccfl: 0.45"), encoding="utf-8")
+    for scheme in ("ghr_hll", "reymond", "kroon", "dissection"):
+        case.write_text(configured.replace("backend: cuda", f"backend: cuda\n  scheme: {scheme}"),
+                        encoding="utf-8")
         run(work, failure="CUDA requires solver.scheme")
-        case.write_text(configured, encoding="utf-8")
+    case.write_text(configured, encoding="utf-8")
     if "Backend: cpu" not in run(work, "cpu", hide_device=True):
         raise AssertionError("CLI did not override YAML")
     (work / "results").rename(work / "cpu")

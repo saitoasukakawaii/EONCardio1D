@@ -38,7 +38,10 @@ inline MonolithicAdaptiveResult advanceAdaptiveMonolithicBE(CoupledNetwork& netw
     auto mode=ZeroDCoordinates::absolute;
     std::size_t retries=0;
     for(;;){
-        const double mid=state.time+.5*h,end=state.time+h;
+        // Round both clock readings before forming the two subintervals.
+        // Fast-math may otherwise reassociate end-mid to h/2 and move
+        // the fine solution one ULP away from the accepted endpoint.
+        const volatile double mid=state.time+.5*h,end=state.time+h;
         if(!(state.time<mid&&mid<end&&std::isfinite(end)))
             throw std::invalid_argument("unrepresentable monolithic half step");
         MonolithicBE full(network,state,h,zero,bindings,cellScale,mode);

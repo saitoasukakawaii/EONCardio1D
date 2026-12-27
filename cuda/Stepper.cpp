@@ -438,6 +438,9 @@ bool CudaStepper::runHeartTree(const std::vector<NetNode>& nodes, Heart& heart, 
         } else if (n.nodeType == NodeBase::OUTLET && n.boundaryType == NodeBase::WINDKESSEL) {
             const int k = n.fatherArteries.at(0);
             const auto& v = *vessels.at(k);
+            // The graph advances Pc by forward Euler. Leave mean-pressure
+            // integration (including zero proximal resistance) to the host.
+            if (v.wk3Integration != Artery::WK3Integration::explicitEuler) return false;
             outlets.push_back({index,end(k,true),v.R1,v.R2,v.Cc,v.Pout,v.Pc});
         } else return false;
     }

@@ -77,7 +77,8 @@ public:
                 throw std::runtime_error("Fixed dt violates CFL. Reduce dt or increase nsteps");
             return clock.dt;
         }
-        return (clock.step < 10 ? 0.2 : clock.CFL) * limit;
+        const double startup = std::min(0.2,clock.CFL);
+        return (clock.step < 10 ? startup : clock.CFL) * limit;
     }
 
     // cycle counts completed periods. Fixed-step history is indexed by step.
@@ -140,6 +141,7 @@ public:
             return;
         }
         const auto nodeBins = nodePlan.prepare(nodes, clock, bins);
+        TeamFailure reconstruction, boundary, update;
 #ifdef _OPENMP
 #pragma omp parallel num_threads(groups) if(groups > 1)
 #endif
@@ -147,13 +149,21 @@ public:
 #ifdef _OPENMP
 #pragma omp for schedule(static)
 #endif
-            for (int g = 0; g < groups; ++g) reconstruct(g, clock.dt);
-            solveNodesInTeam(vessels.data(), nodes, clock, nodeBins);
+            for (int g = 0; g < groups; ++g)
+                reconstruction.attempt(g, [&] { reconstruct(g, clock.dt); });
+            if (!reconstruction.failed())
+                solveNodesInTeam(vessels.data(), nodes, clock, nodeBins, false, {}, &boundary);
+            if (!reconstruction.failed() && !boundary.failed()) {
 #ifdef _OPENMP
 #pragma omp for schedule(static) nowait
 #endif
-            for (int g = 0; g < groups; ++g) advance(g, clock.dt);
+                for (int g = 0; g < groups; ++g)
+                    update.attempt(g, [&] { advance(g, clock.dt); });
+            }
         }
+        reconstruction.rethrow();
+        boundary.rethrow();
+        update.rethrow();
         validateState(clock);
     }
 
@@ -166,41 +176,30 @@ public:
         for (int g = 0; g < groups; ++g) advance(g, dt);
     }
 
-    // Optional parallel trial stages. Capture errors per bin and rethrow on
+    // Optional parallel trial stages. Capture errors and rethrow on
     // the caller thread, outside OpenMP. Boundary and junction solves remain serial.
     template<class Boundaries>
     void advanceOneStepChecked(double dt, Boundaries solveBoundaries) {
         if (device) return deviceStep(dt, solveBoundaries);
-        std::vector<std::exception_ptr> errors(groups);
+        TeamFailure failure;
 #ifdef _OPENMP
 #pragma omp parallel for schedule(static) num_threads(groups) if(groups > 1)
 #endif
-        for(int g=0;g<groups;++g) {
-            try { reconstruct(g,dt); } catch (...) { errors[g]=std::current_exception(); }
-        }
-        for (auto& e:errors) if(e) std::rethrow_exception(e);
+        for (int g = 0; g < groups; ++g)
+            failure.attempt(g, [&] { reconstruct(g, dt); });
+        failure.rethrow();
         solveBoundaries();
 #ifdef _OPENMP
 #pragma omp parallel for schedule(static) num_threads(groups) if(groups > 1)
 #endif
-        for(int g=0;g<groups;++g) {
-            try { advance(g,dt); } catch (...) { errors[g]=std::current_exception(); }
-        }
-        for (auto& e:errors) if(e) std::rethrow_exception(e);
+        for (int g = 0; g < groups; ++g)
+            failure.attempt(g, [&] { advance(g, dt); });
+        failure.rethrow();
     }
 
     // Custom boundary and heart solvers run once, outside the parallel loops.
     template<class Boundaries>
     void advanceOneStep(double dt, Boundaries solveBoundaries) {
-        if (device) return deviceStep(dt, solveBoundaries);
-#ifdef _OPENMP
-#pragma omp parallel for schedule(static) num_threads(groups) if(groups > 1)
-#endif
-        for (int g = 0; g < groups; ++g) reconstruct(g, dt);
-        solveBoundaries();
-#ifdef _OPENMP
-#pragma omp parallel for schedule(static) num_threads(groups) if(groups > 1)
-#endif
-        for (int g = 0; g < groups; ++g) advance(g, dt);
+        advanceOneStepChecked(dt, solveBoundaries);
     }
 };

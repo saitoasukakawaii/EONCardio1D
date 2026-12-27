@@ -205,7 +205,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y gfortran libeigen3-dev libyaml-cpp-dev libfftw3-dev libjsoncpp-dev pkg-config
           cmake -S upstream-coupling -B build-cross -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DEON_CARDIO1D_SOURCE_DIR="$PWD" -DEON_CARDIO0D_SOURCE_DIR="$PWD/upstream-cardio0d" -DEONCARDIO1D_ALLOW_FETCH_DEPS=OFF -DUSE_OpenMP=OFF -DHREATS_NATIVE=OFF -DHREATS_STRICT_FP=ON
-          cmake --build build-cross --target test_cardio0d_adapter test_cardio1d_adapter test_native_closed_loop --parallel 2
+          cmake --build build-cross --parallel 2 --target test_cardio0d_adapter test_cardio1d_adapter \
+            test_cardio0d_closed_loop test_native_closed_loop test_native_periodic
       - name: New revision combination and independent audit
         run: |
           mkdir cross-evidence
@@ -213,7 +214,9 @@ jobs:
           git -C upstream-cardio0d rev-parse HEAD > cross-evidence/cardio0d-sha.txt
           git -C upstream-coupling rev-parse HEAD > cross-evidence/coupling-sha.txt
           set +e
-          ctest --test-dir build-cross -R '^coupling_(cardio0d_adapter|cardio1d_adapter|native_closed_loop)$' --output-on-failure > cross-evidence/ctest.log 2>&1
+          ctest --test-dir build-cross --no-tests=error \
+            -R '^coupling_(cardio0d_adapter|cardio1d_adapter|cardio0d_closed_loop|native_closed_loop|native_periodic)$' \
+            --output-on-failure > cross-evidence/ctest.log 2>&1
           rc=$?
           cat cross-evidence/ctest.log
           if [ -f build-cross/native_closed_loop.csv ]; then
@@ -223,9 +226,21 @@ jobs:
           else
             audit=1
           fi
+          periodic=1
+          reconstruction=1
+          if cp build-cross/periodic_previous.csv build-cross/periodic_next.csv build-cross/periodic_metadata.json cross-evidence/; then
+            python3 upstream-coupling/tools/verify_native_periodic.py cross-evidence/periodic_previous.csv \
+              cross-evidence/periodic_next.csv cross-evidence/periodic_metadata.json cross-evidence/periodic-audit.json
+            periodic=$?
+            python3 validation/literature/audit_cross_periodic.py cross-evidence cross-evidence/reconstruction.json
+            reconstruction=$?
+          fi
+          set -e
           printf '%s\n' "$rc" > cross-evidence/ctest.exit
           printf '%s\n' "$audit" > cross-evidence/audit.exit
-          test "$rc" -eq 0 && test "$audit" -eq 0
+          printf '%s\n' "$periodic" > cross-evidence/periodic.exit
+          printf '%s\n' "$reconstruction" > cross-evidence/reconstruction.exit
+          test "$rc" -eq 0 && test "$audit" -eq 0 && test "$periodic" -eq 0 && test "$reconstruction" -eq 0
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -239,11 +254,11 @@ jobs:
       - name: Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3-numpy python3-scipy
+          sudo apt-get install -y python3-numpy python3-scipy python3-yaml
       - name: Independent archive, spatial and constitutive tests
         working-directory: validation/literature
         run: |
-          /usr/bin/python3 -m unittest -v test_inspect_upload test_spatial_metrics test_kroon_reference test_compare_author
+          /usr/bin/python3 -m unittest -v test_inspect_upload test_spatial_metrics test_kroon_reference test_compare_author test_boileau_ends test_reymond test_cross_periodic
   mapped-boileau:
     needs: author-archive
     runs-on: ubuntu-latest
@@ -342,7 +357,9 @@ jobs:
           else
             for tag in 004 002 001; do
               test -s "mapped-evidence/native-$tag/waveforms.csv"
-              /usr/bin/python3 validation/literature/prepare_boileau.py author-data/derived.zip "reuse-input-$tag" --benchmark "$BENCHMARK" --dx "0.$tag"
+              ends=()
+              if [[ "$BENCHMARK" =~ ^[234]$ ]]; then ends=(--observe-ends); fi
+              /usr/bin/python3 validation/literature/prepare_boileau.py author-data/derived.zip "reuse-input-$tag" --benchmark "$BENCHMARK" --dx "0.$tag" "${ends[@]}"
               for f in case.yaml network.yaml inflow.dat; do
                 if ! cmp -s "reuse-input-$tag/b$BENCHMARK/$f" "mapped-evidence/native-$tag/$f"; then
                   rm -rf mapped-evidence
@@ -390,7 +407,9 @@ jobs:
           else
             for tag in 004 002 001; do
               input="mapped-evidence/audit-input-$tag"
-              if /usr/bin/python3 validation/literature/prepare_boileau.py author-data/derived.zip "$input" --benchmark "$BENCHMARK" --dx "0.$tag" &&
+              ends=()
+              if [[ "$BENCHMARK" =~ ^[234]$ ]]; then ends=(--observe-ends); fi
+              if /usr/bin/python3 validation/literature/prepare_boileau.py author-data/derived.zip "$input" --benchmark "$BENCHMARK" --dx "0.$tag" "${ends[@]}" &&
                  { [ "$REUSED" = true ] || build-literature/literature-published-network "$input/b$BENCHMARK/case.yaml" "mapped-evidence/native-$tag" > "mapped-evidence/native-$tag.log" 2>&1; }; then
                 /usr/bin/python3 validation/literature/audit_boileau.py "$input/b$BENCHMARK" --native "mapped-evidence/native-$tag" --out "mapped-evidence/native-$tag.audit.json" || { if [ "$tag" = 001 ]; then rc=1; fi; }
               else
