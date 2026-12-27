@@ -54,6 +54,8 @@ PREAMBLE = r'''
 #include <iostream>
 #include <limits>
 #include <stdexcept>
+#include "BoundaryConstants.h"
+#include "DeviceMath.h"
 #include "eoncardio1d/JunctionRoot.hpp"
 #include "VeinLaw.h"
 #include "eoncardio1d/CuffLaw.hpp"
@@ -136,13 +138,9 @@ template<class Eq> void stenosisPhysics(Eq& eq,const SmallVector& x,const Artery
 
 def generate(root, names):
     h = (root/'include/Artery.h').read_text()
-    constants = (root/'include/solverParameters.h').read_text()
     source = {False: (root/'boundaryConditions.cpp').read_text(),
               True: (root/'ArteryNode.cpp').read_text()}
-    parts = [PREAMBLE]
-    for c in ('gravity', 'Lr'):
-        parts.append(exactly_one(r'^const double '+c+r'\s*=\s*[^;\n]+;', constants, c))
-    parts.extend([FIXTURE, *(method(h, name) for name in METHODS), '};', CHECK])
+    parts = [PREAMBLE, FIXTURE, *(method(h, name) for name in METHODS), '};', CHECK]
     for name in names:
         parts.append(functor(source[name == 'solveStenosis'], name))
     parts.append('int main() try {\nstd::cout<<std::setprecision(12);\nint total=0;')
