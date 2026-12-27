@@ -1,5 +1,7 @@
 # 1D 末梢负载与动静脉闭合小血管树
 
+需要随灌注变化调节末梢时，请参阅[末梢血管网调节](peripheral-regulation.md)。文中列出开关、心动周期与调节时间常数的换算、可用负载和普通 1D 分叉网络示例。
+
 本次基线为 GitHub main 的 5fe902f86646933efe977e8805a8963318662023。新增的 eon-micro 使用原生 EON::Cardio1D 的 CoupledNetwork、血管壁模型、有限体积更新和特征边界。旧 HREATS-TFBLAB 仍负责原算例。新 YAML 请用 eon-micro 运行。
 
 ## 编译与运行

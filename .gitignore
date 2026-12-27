@@ -29,5 +29,7 @@ __pycache__/
 input/**/*Zhat*
 input/**/*Y*
 !input/shock/*.yaml
+!input/regulation/*.yaml
 build/
+/runs/regulation/
 

@@ -439,6 +439,17 @@ if(HREATS_BUILD_TESTS)
             target_compile_options(coupling-micro-check PRIVATE -fno-fast-math)
         endif()
         add_test(NAME coupling-micro COMMAND coupling-micro-check "${CMAKE_CURRENT_SOURCE_DIR}/examples")
+        add_executable(coupling-regulation-check tests/coupling_regulation.cpp)
+        target_link_libraries(coupling-regulation-check PRIVATE EON::Cardio1D)
+        if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+            target_compile_options(coupling-regulation-check PRIVATE -fno-fast-math)
+        endif()
+        add_test(NAME coupling-regulation COMMAND coupling-regulation-check "${CMAKE_CURRENT_SOURCE_DIR}/examples")
+        if(Python3_Interpreter_FOUND)
+            add_test(NAME regulation-cli COMMAND "${Python3_EXECUTABLE}" -B
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/regulation_cli.py" $<TARGET_FILE:${PROJECT_NAME}> $<TARGET_FILE:eon-micro>
+                $<$<BOOL:${EON_LEGACY_SST}>:--legacy-sst>)
+        endif()
         add_executable(coupling-impedance-check tests/coupling_impedance.cpp)
         target_link_libraries(coupling-impedance-check PRIVATE EON::Cardio1D)
         if(USE_OpenMP)
@@ -449,6 +460,9 @@ if(HREATS_BUILD_TESTS)
         set_tests_properties(coupling-impedance PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=2;OMP_DYNAMIC=FALSE")
         add_executable(boileau-loaded-network tests/boileau_loaded_network.cpp)
         target_link_libraries(boileau-loaded-network PRIVATE EON::Cardio1D)
+        if(MINGW)
+            target_link_options(boileau-loaded-network PRIVATE -municode)
+        endif()
         add_test(NAME coupling-mesh-plan COMMAND ${CMAKE_COMMAND}
             "-DEXE=$<TARGET_FILE:boileau-loaded-network>"
             "-DCONFIG=${CMAKE_CURRENT_SOURCE_DIR}/input/cca/cca.yaml"

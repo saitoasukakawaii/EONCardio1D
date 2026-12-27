@@ -1,5 +1,6 @@
 #include "eoncardio1d/Microcirculation.hpp"
 #include <chrono>
+#include <filesystem>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
@@ -37,13 +38,21 @@ int spectrum(char** argv) {
 }
 int main(int argc,char** argv) try {
     if(argc==7 && std::string(argv[1])=="--spectrum") return spectrum(argv);
-    const bool benchmark=argc==4 && std::string(argv[3])=="--benchmark";
-    if(argc!=3 && !benchmark) throw std::invalid_argument("usage: eon-micro input.yaml trace.csv [--benchmark]");
-    const auto cfg=YAML::LoadFile(argv[1]);
+    constexpr auto usage="usage: eon-micro input.yaml trace.csv [--benchmark] [--regulation on|off]";
+    if(argc<3) throw std::invalid_argument(usage);
+    bool benchmark=false;
+    auto cfg=YAML::LoadFile(argv[1]);
+    for(int i=3;i<argc;++i) {
+        const std::string option=argv[i];
+        if(option=="--benchmark") benchmark=true;
+        else if(option=="--regulation" && i+1<argc) regulation::overrideSwitch(cfg,argv[++i]);
+        else throw std::invalid_argument(usage);
+    }
     const auto m=cfg["microcirculation"];
     const auto steps=m["steps"].as<std::size_t>();
+    const auto stride=configValue(m,"outputEvery",std::size_t{1},"microcirculation");
     const double period=cfg["solver"]["Period"].as<double>();
-    if(!steps||!micro::positive(period)) throw std::invalid_argument("invalid duration");
+    if(!steps||!stride||!micro::positive(period)) throw std::invalid_argument("invalid duration or outputEvery");
     using Clock=std::chrono::steady_clock;
     const auto start=Clock::now();
     micro::Network model(cfg);
@@ -56,14 +65,25 @@ int main(int argc,char** argv) try {
         commands.push_back({p["node"].as<std::size_t>(),type=="outflow"?Control::outflow:Control::pressure,0.});
         signal.emplace_back(p["mean"].as<double>(),p["amplitude"].as<double>(0.));
     }
+    std::ofstream feedback;
+    if(!model.regulationStates().empty()) {
+        auto path=std::filesystem::path(argv[2]);
+        path.replace_extension(".regulation.csv");
+        feedback.exceptions(std::ios::badbit|std::ios::failbit);
+        feedback.open(path);
+        regulation::writeHeader(feedback);
+        for(const auto& c:model.regulationStates())
+            regulation::describe(std::cout,c.node,c.controller,steps*model.dt());
+    }
     std::ofstream out(argv[2]);
     out.exceptions(std::ios::badbit|std::ios::failbit);
     out<<std::setprecision(17)<<"time_s,volume1D_m3,residual1D_m3";
     for(const auto& p:model.network().ports()) out<<",P"<<p.node<<"_Pa,Q"<<p.node<<"_out_m3s";
     out<<'\n';
     const auto width=3+2*model.network().ports().size();
-    if(steps>std::vector<double>().max_size()/width) throw std::length_error("trace size");
-    std::vector<double> buffer(benchmark?steps*width:width);
+    const auto rows=1+(steps-1)/stride;
+    if(rows>std::vector<double>().max_size()/width) throw std::length_error("trace size");
+    std::vector<double> buffer(benchmark?rows*width:width);
     auto writeRow=[&](const double* row) {
         out<<row[0];
         for(std::size_t j=1;j<width;++j) out<<','<<row[j];
@@ -75,7 +95,10 @@ int main(int argc,char** argv) try {
         for(std::size_t j=0;j<commands.size();++j) commands[j].value=signal[j].first+wave*signal[j].second;
         const auto r=model.trial(commands);
         model.commit();
-        double* row=buffer.data()+(benchmark?i*width:0);
+        for(const auto& c:model.regulationStates()) if(c.beatComplete)
+            regulation::writeBeat(feedback,c.node,c.controller,model.resistance(c),c.initialResistance);
+        if((i+1)%stride && i+1<steps) continue;
+        double* row=buffer.data()+(benchmark?(i/stride)*width:0);
         row[0]=r.endTime; row[1]=r.volumeAfter; row[2]=r.volumeResidual;
         std::size_t col=3;
         for(const auto& p:r.ports) {
@@ -86,11 +109,12 @@ int main(int argc,char** argv) try {
     }
     if(benchmark) {
         const auto end=Clock::now();
-        for(std::size_t i=0;i<steps;++i) writeRow(buffer.data()+i*width);
+        for(std::size_t i=0;i<rows;++i) writeRow(buffer.data()+i*width);
         using Seconds=std::chrono::duration<double>;
         std::cout<<std::setprecision(12)<<"EON_SECONDS "<<Seconds(ready-start).count()
                  <<' '<<Seconds(end-begin).count()<<'\n';
     }
+    if(feedback.is_open()) feedback.close();
     out.close();
     return 0;
 } catch(const std::exception& e) {std::cerr<<e.what()<<'\n';return 1;}

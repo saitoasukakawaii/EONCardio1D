@@ -1,0 +1,30 @@
+# Two independent artery-to-vein circuits with a balanced, pulsatile pump.
+blood: {rho: 1060, mu: 0.004, sigma: 0.5}
+solver: {Period: 0.8, Ccfl: 0.5, couplingParallel: false}
+regulation: {enabled: true, tau: 24.0, referenceFlow: 7.5e-7}
+network:
+  - {label: artery1, sn: 1, tn: 2, L: 0.10, M: 10, R0: 0.002, E: 500000, h0: 0.0002, Pd: 800, inlet: external, outletType: external}
+  - {label: vein1, sn: 3, tn: 4, L: 0.10, M: 10, R0: 0.002, E: 500000, h0: 0.0002, Pd: 0, vesselType: vein, Pext: 0, Pinit: 400, inlet: external, outletType: external}
+  - {label: artery2, sn: 5, tn: 6, L: 0.10, M: 10, R0: 0.002, E: 500000, h0: 0.0002, Pd: 800, inlet: external, outletType: external}
+  - {label: vein2, sn: 7, tn: 8, L: 0.10, M: 10, R0: 0.002, E: 500000, h0: 0.0002, Pd: 0, vesselType: vein, Pext: 0, Pinit: 400, inlet: external, outletType: external}
+microcirculation:
+  dt: 0.0008
+  steps: 10000
+  outputEvery: 10
+  beds:
+    - type: multiWK
+      artery: 2
+      vein: 3
+      Pa0: 800
+      Pv0: 400
+      Rp: 4.e7
+      Rv: 4.e7
+      Ctotal: 3.667e-10
+      sections:
+        - {R: 3.54e8, C: 1.6e-10, I: 1.8e6, wa: 0.5, wv: -0.5}
+    - {type: pairedTree, artery: 6, vein: 7, Pa0: 800, Pv0: 400, root: 0.002, cutoff: 0.0003, expo: 2.76, asym: 0.41, compactHistory: true}
+  drivers:
+    - {node: 1, control: outflow, mean: -9.2e-7, amplitude: -2.0e-7}
+    - {node: 4, control: outflow, mean:  9.2e-7, amplitude:  2.0e-7}
+    - {node: 5, control: outflow, mean: -9.2e-7, amplitude: -2.0e-7}
+    - {node: 8, control: outflow, mean:  9.2e-7, amplitude:  2.0e-7}

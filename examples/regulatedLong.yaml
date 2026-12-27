@@ -1,0 +1,18 @@
+# Two independent arteries driven by the same flow, simulated for 1800 s.
+# The slow time constant defaults to 300 s. Keep one trace sample per beat.
+blood: {rho: 1055, mu: 0.0049, sigma: 0.5}
+solver: {Period: 0.8, Ccfl: 0.6, couplingParallel: false}
+regulation: {enabled: true, referenceFlow: 1.0e-6}
+network:
+  - {label: artery_wk, sn: 1, tn: 2, L: 0.10, M: 8, R0: 0.002, E: 500000, h0: 0.0002, Pd: 10000, inlet: external, outletType: external}
+  - {label: artery_tree, sn: 3, tn: 4, L: 0.10, M: 8, R0: 0.002, E: 500000, h0: 0.0002, Pd: 10000, inlet: external, outletType: external}
+microcirculation:
+  dt: 0.0008
+  steps: 2250000
+  outputEvery: 1000
+  drivers:
+    - {node: 1, control: outflow, mean: -1.3e-6, amplitude: -4.0e-7}
+    - {node: 3, control: outflow, mean: -1.3e-6, amplitude: -4.0e-7}
+  beds:
+    - {type: RCRL, artery: 2, Pa0: 10000, Pout: 8600, Rp: 1.4e8, Rd: 1.26e9, C: 1.6e-10, I: 3.e6}
+    - {type: singleTree, artery: 4, Pa0: 10000, Pout: 8600, root: 0.002, cutoff: 0.0003, expo: 2.33, asym: 0.4048, compactHistory: true}

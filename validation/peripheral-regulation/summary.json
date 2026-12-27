@@ -1,0 +1,42 @@
+{
+  "example": "regulatedLong.yaml",
+  "T_s": 0.8,
+  "tau_s": 300,
+  "duration_s": 1800,
+  "radiusTolerance": 0,
+  "samples_per_beat": 20,
+  "auto": {
+    "setup_s": 0.0640519,
+    "stepping_s": 20.4846183,
+    "max_abs_sampled_volume_residual_m3": 1.811732336644269e-21
+  },
+  "every": {
+    "setup_s": 0.0731104,
+    "stepping_s": 190.9593291,
+    "max_abs_sampled_volume_residual_m3": 1.9472865595263963e-21
+  },
+  "outlets": {
+    "RCRL": {
+      "node": 2,
+      "auto_updates": 60,
+      "every_updates": 2250,
+      "max_relative_R_error": 0.008506507389392404,
+      "final_relative_R_error": 2.935860148323144e-07,
+      "rms_pressure_error_Pa": 2.20313963692094,
+      "max_abs_pressure_error_Pa": 16.27712210228856,
+      "rms_flow_error_m3_s": 5.1747693335359456e-11,
+      "max_abs_flow_error_m3_s": 2.526855186323621e-09
+    },
+    "singleTree": {
+      "node": 4,
+      "auto_updates": 60,
+      "every_updates": 2250,
+      "max_relative_R_error": 0.009543405740437994,
+      "final_relative_R_error": 3.3067315452495194e-07,
+      "rms_pressure_error_Pa": 2.515567122790264,
+      "max_abs_pressure_error_Pa": 21.935620982634646,
+      "rms_flow_error_m3_s": 1.595914825059061e-10,
+      "max_abs_flow_error_m3_s": 4.948181685243428e-09
+    }
+  }
+}

@@ -186,6 +186,8 @@ def main():
         out,stats,y=fit(data,pair,args.sections,args.starts,args.iterations)
         for key in (['artery','vein','Pa0','Pv0'] if pair else ['artery','Pa0','Pout']):
             out[key]=b[key]
+        if 'regulation' in b:
+            out['regulation']=b['regulation']
         beds[i]=out
         stats.update(fmax=args.fmax,bins=args.bins,sections=len(out['sections']),starts=args.starts,
                      maxEvaluations=args.iterations,dt=cfg['microcirculation']['dt'])

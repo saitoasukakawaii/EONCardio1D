@@ -33,6 +33,8 @@ python scripts/benchmark_cuda.py build/gpu/HREATS-TFBLAB.exe --cases heart55 --t
 新增独立 C++ 链接库 `EON::Cardio1D` 和外部压力/流量端口；原命令行 `HREATS-TFBLAB` 及原算例继续保留。详见 [耦合接口](docs/coupling.md) 与 [本次验证状态](docs/coupling-validation.md)。耦合 v2 已增加全网络响应、宏步事务、历史变量和可选 0D 适配器。详见 [COUPLE1D-06～15 开发与验收状态](docs/coupling-v2.md)。独立测试已通过，完整网络与联合计算待依赖齐备后验证。v4 已通过真实 EONCardio0D 后向欧拉双端口解析桥接测试及新版事务驱动 GitHub CI，详见 [v4 验收记录](docs/coupling-v4.md)。
 ## 微循环与动静脉闭合
 
+**[末梢血管网调节与开关](docs/peripheral-regulation.md)** 支持电阻、二至四元件及多支路 Windkessel、单端和动静脉双端小血管树。调节默认关闭。启动 [Windows 面板](EONCardio1D-Regulation.cmd) 或在 YAML 中设置 `regulation.enabled`。开启后按物理时间推进慢变量，按若干完整心动周期更新负载。[30 分钟算例对照](validation/peripheral-regulation/README.md) 给出相对逐拍更新的阻力和压力差。
+
 [4、8、12、16 支路对比与选阶建议](validation/multiwk-orders/README.md) 包含双端和单端频域误差、1D 压力流量误差、重复计时及可运行参数。
 
 [结构树自动转换为单端或双端 multiWK](docs/fit-multiwk.md)，包含转换脚本、误差说明和双端 16 支路闭环示例。

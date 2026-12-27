@@ -7,6 +7,7 @@
 #include "eoncardio1d/FrontNetwork.hpp"
 #include "eoncardio1d/JunctionDriver.hpp"
 #include "eoncardio1d/Port.hpp"
+#include "eoncardio1d/RegulationConfig.hpp"
 #include "RunOutput.h"
 #include "VesselPlan.h"
 #include <iomanip>
@@ -25,6 +26,9 @@ struct Terminal {
     double first = 0, change = 0, net = 0, drained = 0;
     std::array<WKStep, 2> wk{};
     SDIRKLoad second;
+    std::optional<regulation::Controller> controller;
+    double referenceR2 = 0., meanPressure = 0.;
+    std::size_t outletId = 0;
     bool hasWK() const { return kind == "wk3" || kind == "wk3_implicit" || kind == "wk3_sdirk2"; }
     NetNode *node;
     Terminal(Artery *vessel, bool inlet, const YAML::Node &def, NetNode *n, double period)
@@ -166,6 +170,8 @@ struct Terminal {
                                law.rho, inv, c, p, area);
             z = {f.area, sign * f.outflow};
         }
+        if (controller)
+            meanPressure = (stage ? meanPressure : 0.) + .5 * law.p(z.a);
         net += .5 * dt * sign * z.q;
         if (start) {
             v->A0Star = z.a;
@@ -190,6 +196,7 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
     throw std::invalid_argument("shock output requires text build");
 #else
     const auto net = config["network"], s = config["solver"];
+    const auto master = regulation::settings(config["regulation"]);
     VesselPlan plan(config);
     const auto &vessels = plan.view();
     std::vector<NetNode> nodes;
@@ -224,6 +231,14 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
                                              clock.Period);
             if (b.hasWK() && (opt.ader || opt.fourth))
                 throw std::invalid_argument("dynamic WK3 requires shockTime: ssprk2");
+            if (b.hasWK() && master.enabled) {
+                const auto p = regulation::settings(v["regulation"], master, true);
+                if (p.enabled) {
+                    b.controller.emplace(p, clock.Period);
+                    b.referenceR2 = b.r2;
+                    b.outletId = v["tn"].as<std::size_t>();
+                }
+            }
             if ((b.kind == "circulation") != loop.has_value())
                 throw std::invalid_argument(
                     "closed circulation requires all terminals and a circulation graph");
@@ -233,6 +248,17 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
     }
     RunFiles files;
     const auto dir = files.stage(config["outputDir"].as<std::string>("results/"));
+    std::ofstream regulationLog;
+    for (const auto &b : terminals) if (b.controller) {
+        if (!regulationLog.is_open()) {
+            regulationLog.exceptions(std::ios::badbit | std::ios::failbit);
+            regulationLog.open(dir / "regulation.csv");
+            regulation::writeHeader(regulationLog);
+        }
+        regulation::describe(std::cout, b.outletId, *b.controller, clock.FinalTime);
+    }
+    if (master.enabled && !regulationLog.is_open())
+        std::cout << "Regulation: no active WK3 outlets in shock solver\n";
     VesselOutput output(config, vessels, dir);
     ShockTracker tracker(config, vessels, dir);
     FrontNetwork fronts(config, vessels, dir);
@@ -477,6 +503,19 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
                     } else
                         b.pc += b.change;
                     maxWK = std::max(maxWK, std::abs(b.cc * (b.pc - old) - b.net + b.drained));
+                    // Use the two accepted stages; a rejected CFL trial never
+                    // enters the slow state or the beat ledger.
+                    if (b.controller && b.controller->observe(clock.tstart, clock.tstart + dt,
+                                                               b.net / dt, b.meanPressure)) {
+                        const auto &beat = b.controller->beat();
+                        if (beat.updated) {
+                            b.r2 = b.referenceR2 * beat.resistanceRatio();
+                            if (!(b.r2 > 0 && std::isfinite(b.r2)))
+                                throw std::runtime_error("invalid regulated WK3 resistance");
+                        }
+                        regulation::writeBeat(regulationLog, b.outletId, *b.controller, b.r1 + b.r2,
+                                              b.r1 + b.referenceR2);
+                    }
                 }
             }
             clock.dt = dt;
@@ -502,6 +541,7 @@ int run(const YAML::Node &config, TimeInfo clock, const Options &opt) {
         }
     }
     output.finish();
+    if (regulationLog.is_open()) regulationLog.close();
     tracker.close();
     fronts.close();
     if (coupled)

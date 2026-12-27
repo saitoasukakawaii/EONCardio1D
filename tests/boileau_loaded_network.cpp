@@ -45,13 +45,27 @@ struct Geometry {
     }
     double pressure(std::size_t j,double a) const {return external+diastolic+beta(j)*(std::sqrt(a/area0(j))-1.);}
 };
+// Keep the original Windows path through opening the file. Narrowing a path
+// before YAML::LoadFile can corrupt it when the checkout has a non-ASCII name.
+static YAML::Node readYaml(const fs::path& file) {
+    std::ifstream input(file);
+    if(!input) {
+        const auto bytes=file.u8string();
+        throw YAML::BadFile(std::string(bytes.begin(),bytes.end()));
+    }
+    return YAML::Load(input);
+}
+#ifdef _WIN32
+int wmain(int argc,wchar_t** argv)try {
+#else
 int main(int argc,char** argv)try {
+#endif
     if(argc<5)throw std::invalid_argument("usage: boileau-loaded-network ORIGINAL.yaml dx cycles output.csv [--parallel] [--balanced] [--strict-junction] [--direct-terminal] [--initial-pressure PA] [--initial-load-pressure PA] [--mesh-plan YAML] [--local-time FACTOR] [--reuse-junctions] [--cfl-profile CSV]");
     const fs::path path=argv[1];const double dx=std::stod(argv[2]);const int cycles=std::stoi(argv[3]);
     if(!std::isfinite(dx)||dx<=0||cycles<=0||cycles>100)throw std::invalid_argument("invalid grid/cycles");
     bool parallel=false, balanced=false, strictJunction=false, directTerminal=false, reuseJunctions=false;double initialPressure=0.;std::optional<double> initialLoadPressure;std::optional<fs::path> meshPlan,cflProfile;double localFactor=0.;
     for(int i=5;i<argc;++i) {
-        const std::string arg=argv[i];
+        const auto arg=fs::path(argv[i]).string();
         if(arg=="--parallel")parallel=true;
         else if(arg=="--balanced")balanced=true;
         else if(arg=="--strict-junction")strictJunction=true;
@@ -76,10 +90,10 @@ int main(int argc,char** argv)try {
     if(reuseJunctions&&localFactor==0.)throw std::invalid_argument("junction reuse requires LTS");
     if(cflProfile&&*cflProfile==fs::path(argv[4]))throw std::invalid_argument("CFL profile must differ from trajectory file");
     if(!std::isfinite(initialPressure)||(initialLoadPressure&&!std::isfinite(*initialLoadPressure)))throw std::invalid_argument("invalid initial pressure");
-    auto cfg=YAML::LoadFile(path.string());auto vessels=cfg["network"];
+    auto cfg=readYaml(path);auto vessels=cfg["network"];
     std::map<std::string,int> cellOverrides;
     if(meshPlan) {
-        const auto plan=YAML::LoadFile(meshPlan->string());
+        const auto plan=readYaml(*meshPlan);
         if(!plan.IsMap()||plan.size()==0)throw std::invalid_argument("mesh plan must be a nonempty label-to-cell-count map");
         for(const auto& entry:plan) {
             const auto label=entry.first.as<std::string>();const int count=entry.second.as<int>();
@@ -108,7 +122,7 @@ int main(int argc,char** argv)try {
         const double rd=v["R0"]?rp:v["Rd"].as<double>();
         geometry.push_back({labels.back(),L,rp,rd,v["E"].as<double>(),v["Pext"].as<double>(0.),v["Pd"].as<double>(0.),sigma,v["h0"].as<double>(0.),v["hR"].as<double>(0.),static_cast<std::size_t>(n)});
         if(v["inlet"].as<std::string>("")=="Q"){
-            if(inlet)throw std::invalid_argument("one prescribed inflow supported");inlet.emplace(path.parent_path()/v["inlet file"].as<std::string>());v["inlet"]="external";
+            if(inlet)throw std::invalid_argument("one prescribed inflow supported");inlet.emplace(path.parent_path()/fs::u8path(v["inlet file"].as<std::string>()));v["inlet"]="external";
         }
         auto type=v["outletType"].as<std::string>("");
         if(type.empty())continue;
@@ -129,7 +143,7 @@ int main(int argc,char** argv)try {
     if(reuseJunctions)cfg["solver"]["couplingReuseLocalJunctions"]=true;
     CoupledNetwork net(cfg);std::vector<Outlet> loads;
     for(const auto& p:net.ports())if(p.end==End::outlet)loads.push_back(byNode.at(p.node));
-    std::ofstream out(argv[4]);if(!out)throw std::runtime_error("cannot open CSV");
+    std::ofstream out{fs::path(argv[4])};if(!out)throw std::runtime_error("cannot open CSV");
     out<<std::setprecision(17)<<"cycle,phase,t,volume_1d,storage_load,net_in,net_distal,mass_error";
     for(auto& s:labels)out<<','<<s<<"_mid_p,"<<s<<"_mid_q,"<<s<<"_mid_area";
     for(std::size_t j=0;j<loads.size();++j)out<<",load"<<j<<"_pc,load"<<j<<"_q";

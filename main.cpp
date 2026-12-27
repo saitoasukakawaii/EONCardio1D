@@ -42,6 +42,7 @@
 #include "VesselPlan.h"
 #include "eoncardio1d/ShockNetwork.hpp"
 #include "eoncardio1d/CuffDriver.hpp"
+#include "eoncardio1d/OutletDriver.hpp"
 #include "eoncardio1d/JunctionDriver.hpp"
 #include "ConfigValue.h"
 #include "RunOutput.h"
@@ -146,6 +147,7 @@ int main(int argc, char *argv[]) try {
     // create a cmd parser
     cmdline::parser cmdlineParser;
     cmdlineParser.add<std::string>("input", 'i', "configuration file for input", false, "input/cca.yaml");
+    cmdlineParser.add<std::string>("regulation", 0, "override peripheral regulation (on or off)", false, "off");
     cmdlineParser.add<std::string>("backend", 0, "override solver.backend (cpu or cuda)", false, "cpu");
 
     cmdlineParser.add("verbose", '\0', "verbose to print more log");
@@ -177,6 +179,8 @@ int main(int argc, char *argv[]) try {
     std::cout << "Whether verbose? " << cmdlineParser.exist("verbose") << std::endl;
 
     YAML::Node config = YAML::LoadFile(cmdlineParser.get<std::string>("input"));
+    if (cmdlineParser.exist("regulation"))
+        eon::cardio1d::regulation::overrideSwitch(config, cmdlineParser.get<std::string>("regulation"));
 
     std::string projectName;
     projectName = config["project_name"].as<std::string>("default");
@@ -223,6 +227,7 @@ int main(int argc, char *argv[]) try {
     std::vector<NetNode> NetNodeLists;
     makeTopology(network, NetNodeLists);
     setInletOutletType(network, NetNodeLists, option);
+    eon::cardio1d::OutletDriver::bind(network, NetNodeLists, option);
     setJunctionsType(config, NetNodeLists);
     for (const auto& node : NetNodeLists) {
         if (node.profileData.empty() || node.profileData[0].size() < 2) continue;
@@ -272,6 +277,10 @@ int main(int argc, char *argv[]) try {
     std::filesystem::create_directories(results);
     for (auto* v : view) v->openAdios();
 #endif
+    eon::cardio1d::OutletDriver outlets(config, NetNodeLists, view, timeInfo, results);
+    if ((testCase=="test1" || testCase=="test2" || testCase=="test3") &&
+        (outlets.hasNative() || eon::cardio1d::regulation::settings(config["regulation"]).enabled))
+        throw std::invalid_argument("test1/2/3 override outlet fluxes and cannot run peripheral regulation");
     CuffOutput cuffOutput;
     eon::cardio1d::CuffWindow cuffWindow;
     auto* monitor=cuff.monitored()?&cuffWindow:nullptr;
@@ -303,7 +312,7 @@ int main(int argc, char *argv[]) try {
 #ifndef USE_ADIOS2
     if (heart0D && plan.accelerator()) {
         const bool eligible = testCase == "default" && !option.Pressurization &&
-            !option.useSST && !option.tuneWK && !cuff.enabled() && !junctions.enabled() &&
+            !outlets.requiresHostStep() && !option.useSST && !option.tuneWK && !cuff.enabled() && !junctions.enabled() &&
             configValue(solverConfig, "cudaHeartTree", true, "solver");
         const bool finished = eligible && plan.runDeviceHeart(NetNodeLists, *heart0D, timeInfo,
             option.fixDt, [&](bool sample) {
@@ -328,11 +337,12 @@ int main(int argc, char *argv[]) try {
             if (cuff.enabled()) cuff.apply(timeInfo.tstart - 0.5*timeInfo.dt);
             plan.advanceOneStepChecked(timeInfo.dt, [&] {
                 solveNodesInTeam(artery,NetNodeLists,timeInfo,{},true);
+                outlets.solve(timeInfo.dt);
                 junctions.advance(timeInfo.dt,jrs,timeInfo.tstart-.5*timeInfo.dt,monitor);
             });
             plan.validateState(timeInfo);
             if (cuff.enabled()) maxCuffResidual = std::max(maxCuffResidual,cuff.recordBalance(timeInfo.dt));
-        } else if (ordinary) {
+        } else if (ordinary && !outlets.hasNative()) {
             plan.advanceOneStep(timeInfo, NetNodeLists);
         } else {
             plan.advanceOneStep(timeInfo.dt, [&] {
@@ -344,6 +354,7 @@ int main(int argc, char *argv[]) try {
                     artery[0]->QMStar = 0.0;
                 } else if (testCase != "test2" && testCase != "test3") {
                     plan.solveBoundaryNodes(NetNodeLists, timeInfo);
+                    outlets.solve(timeInfo.dt);
                 }
                 if (option.parameterModel)
                     solveHeartModel(artery, NetNodeLists, heart0D.get(), timeInfo);
@@ -351,6 +362,7 @@ int main(int argc, char *argv[]) try {
             plan.validateState(timeInfo);
         }
 
+        outlets.accept(timeInfo);
         const double cuffPressure = cuff.enabled() ? cuff.apply(timeInfo.tstart) : 0.;
         if (monitor) {
             cuff.sampleWindow(*monitor,timeInfo.tstart,timeInfo.dt);
@@ -395,6 +407,7 @@ int main(int argc, char *argv[]) try {
     output.finish();
 #endif
     if (cuff.enabled()) cuffLog.close();
+    outlets.finish();
     if (monitor) cuffOutput.finish();
     if (junctions.enabled()) {
         std::ofstream report;

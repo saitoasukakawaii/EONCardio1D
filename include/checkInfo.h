@@ -148,6 +148,11 @@ bool checkVessels(const YAML::Node &config, const std::vector<NetNode> &NetNodeL
                         vesselFile << "windkessel boundary" << "\n\n";
                         break;
                     }
+                case NodeBase::COUPLED:
+                    {
+                        vesselFile << "microcirculation boundary" << "\n\n";
+                        break;
+                    }
                 case NodeBase::STRUCTURETREE:
                     {
                         vesselFile << "structure tree boundary" << "\n\n";

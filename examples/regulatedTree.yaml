@@ -1,0 +1,26 @@
+# Synthetic demonstrator. A shorter tau makes several updates visible in 8 s.
+blood: {rho: 1055, mu: 0.0049, sigma: 0.5}
+solver: {Period: 0.8, Ccfl: 0.6, couplingParallel: false}
+regulation:
+  enabled: true
+  tau: 24.0
+  updateCycles: 0  # auto = floor(tau / (10 * Period)) = 3 beats
+  gain: 0.2
+  referenceFlow: 1.0e-6
+  pulsatility: true
+network:
+  - {label: artery, sn: 1, tn: 2, L: 0.10, M: 8, R0: 0.002, E: 500000, h0: 0.0002, Pd: 10000, inlet: external, outletType: external}
+microcirculation:
+  dt: 0.0008
+  steps: 10000
+  drivers:
+    - {node: 1, control: outflow, mean: -1.3e-6, amplitude: -4.0e-7}
+  beds:
+    - type: singleTree
+      artery: 2
+      Pa0: 10000
+      Pout: 8600
+      root: 0.002
+      cutoff: 0.0003
+      expo: 2.33
+      asym: 0.4048

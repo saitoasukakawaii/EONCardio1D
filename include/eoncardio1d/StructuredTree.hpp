@@ -36,6 +36,7 @@ struct Geometry {
 class Tree {
     struct Node { double radius; int left=-1,right=-1; };
     Geometry g;
+    double arterialScale; // functional lumen change; anatomical lengths and topology stay fixed
     std::vector<Node> nodes; // postorder DAG indexed by powers of alpha,beta
     int build(int i,int j,double alpha,double beta,std::map<std::pair<int,int>,int>& index) {
         if(auto it=index.find({i,j});it!=index.end()) return it->second;
@@ -74,9 +75,9 @@ class Tree {
         return {d,-2.*scale*e,d};
     }
 public:
-    explicit Tree(Geometry geometry):g(geometry) {
+    explicit Tree(Geometry geometry,double radiusRatio=1.):g(geometry),arterialScale(radiusRatio) {
         for(double v:{g.root,g.cutoff,g.exponent,g.asymmetry,g.rho,g.mu,g.lengthRatio,
-                      g.arterialEhR,g.venousEhR})
+                      g.arterialEhR,g.venousEhR,arterialScale})
             if(!positive(v)) throw std::invalid_argument("invalid microvascular parameters");
         if(g.asymmetry>1.||g.cutoff>g.root||!std::isfinite(g.leafR)||g.leafR<0.)
             throw std::invalid_argument("invalid branching or terminal resistance");
@@ -89,8 +90,8 @@ public:
         std::vector<Complex> z;
         z.reserve(nodes.size());
         for(auto n:nodes) {
-            const double r=n.radius;
-            const auto y=tube(r,r*g.lengthRatio,g.k1*std::exp(g.k2*r)+g.k3,longitudinal(r,s),s);
+            const double r=n.radius*arterialScale;
+            const auto y=tube(r,n.radius*g.lengthRatio,g.k1*std::exp(g.k2*r)+g.k3,longitudinal(r,s),s);
             Complex load=g.leafR;
             if(n.left>=0) load=1./(1./z[n.left]+1./z[n.right]);
             z.push_back(1./(y.aa-y.av*y.av*load/(1.+y.vv*load)));
@@ -106,7 +107,7 @@ public:
         std::vector<double> c;
         for(auto n:nodes) {
             const double r=n.radius;
-            const double local=1.5*pi*r*r*(arterialLength(r)/g.arterialEhR+14.54*r/g.venousEhR);
+            const double local=1.5*pi*r*r*(arterialScale*arterialScale*arterialLength(r)/g.arterialEhR+14.54*r/g.venousEhR);
             c.push_back(local+(n.left<0?0.:c[n.left]+c[n.right]));
         }
         return c.back();
@@ -116,9 +117,9 @@ public:
         std::vector<Y<Complex>> y;
         y.reserve(nodes.size());
         for(auto n:nodes) {
-            const double r=n.radius,la=arterialLength(r);
+            const double r=n.radius,la=arterialLength(r),ra=r*arterialScale;
             const auto z=longitudinal(r,s);
-            auto a=tube(r,la,g.arterialEhR,z,s);
+            auto a=tube(ra,la,g.arterialEhR,arterialScale==1.?z:longitudinal(ra,s),s);
             const auto v=tube(r,14.54*r,g.venousEhR,z,s);
             if(n.left>=0) a=series(a,y[n.left]+y[n.right]);
             y.push_back(series(a,v));
@@ -127,13 +128,12 @@ public:
     }
 };
 
-// Backward Euler convolution quadrature. Sample Y((1-z)/h) INSIDE the
-// unit disk, never wrap the pressure history around a cardiac period.
-inline std::vector<Y<double>> weights(const Tree& tree,bool paired,double h,std::size_t steps) {
-    if(!positive(h)||!steps||steps>1u<<24) throw std::invalid_argument("invalid CQ grid");
-    std::size_t m=4;
-    while(m<4*steps) m*=2;
-    const double radius=std::pow(1.e-12,1./m);
+// Backward Euler convolution quadrature. Recover causal coefficients of
+// Y((1-z)/h), never wrap the pressure history around a cardiac period.
+inline std::vector<Y<double>> sampleWeights(const Tree& tree,bool paired,double h,std::size_t steps,
+                                            std::size_t m,double radius) {
+    if(!positive(h)||!positive(radius)||radius>1.||!steps||steps>m||m<4||(m&(m-1))||m>(1u<<26))
+        throw std::invalid_argument("invalid CQ sampling grid");
     std::array<std::vector<Complex>,3> data;
     for(auto& x:data) x.resize(m);
     for(std::size_t k=0;k<=m/2;++k) {
@@ -166,5 +166,45 @@ inline std::vector<Y<double>> weights(const Tree& tree,bool paired,double h,std:
             if(!std::isfinite(v)) throw std::runtime_error("nonfinite CQ weight");
     }
     return result;
+}
+
+inline std::vector<Y<double>> weights(const Tree& tree,bool paired,double h,std::size_t steps) {
+    if(!positive(h)||!steps||steps>1u<<24) throw std::invalid_argument("invalid CQ grid");
+    std::size_t m=4;
+    while(m<4*steps) m*=2;
+    return sampleWeights(tree,paired,h,steps,m,std::pow(1.e-12,1./m));
+}
+
+// A long simulation need not sample the entire horizon at every radius change.
+// Resolve the decaying BE kernel on successively larger FFT grids. Check the
+// absolute tail and the independently known first coefficient to detect wrap.
+// Pressure history is retained, even if a later kernel requires more lags.
+inline std::vector<Y<double>> regulatedWeights(const Tree& tree,bool paired,double h,std::size_t steps) {
+    if(!positive(h)||!steps||steps>1u<<24) throw std::invalid_argument("invalid CQ grid");
+    if(steps<=4096) return weights(tree,paired,h,steps);
+    auto norm=[](const Y<double>& y){return std::max({std::abs(y.aa),std::abs(y.av),std::abs(y.vv)});};
+    auto exact=[&](double s){
+        if(!paired) return Y<double>{1./tree.impedance(s).real(),0.,0.};
+        const auto y=tree.paired(s);
+        return Y<double>{y.aa.real(),y.av.real(),y.vv.real()};
+    };
+    const auto dc=exact(0.),first=exact(1./h);
+    const auto tolerance=1.e-10*norm(dc);
+    for(std::size_t m=1024;m<4*steps;m*=2) {
+        auto w=sampleWeights(tree,paired,h,m,m,1.);
+        if(norm({w[0].aa-first.aa,w[0].av-first.av,w[0].vv-first.vv})>tolerance) continue;
+        double tail=0.;
+        while(w.size()>1 && tail+norm(w.back())<=tolerance) {
+            tail+=norm(w.back());
+            w.pop_back();
+        }
+        if(w.size()>m/2) continue;
+        Y<double> sum{};
+        for(auto y:w) sum=sum+y;
+        if(norm({sum.aa-dc.aa,sum.av-dc.av,sum.vv-dc.vv})>2.*tolerance) continue;
+        if(w.size()>steps) w.resize(steps);
+        return w;
+    }
+    return weights(tree,paired,h,steps);
 }
 } // namespace eon::cardio1d::micro
